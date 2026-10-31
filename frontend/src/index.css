@@ -1,0 +1,143 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Desby — système visuel « Terre & Lagune »
+   argile (clay) · lagune (lagoon) · soleil (sun) · sable (sand) · encre (ink)
+   ========================================================================== */
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { font-family: 'Manrope Variable', 'Manrope', system-ui, sans-serif; @apply bg-vert-pale text-navy; }
+  h1, h2, h3, h4 {
+    font-family: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  ::selection { background: #0B1A33; color: #fff; }
+  :focus-visible { outline: 2px solid #6B1D2F; outline-offset: 2px; }
+}
+
+@layer components {
+  /* ---------- Boutons ---------- */
+  .btn-primary, .btn-outline, .btn-success, .btn-dark, .btn-ghost {
+    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-semibold
+           transition-all duration-300 active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+           disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  /* Tous les boutons d'action sont en bleu marine nuit */
+  .btn-primary { @apply bg-navy text-white shadow-soft hover:bg-navy-light hover:shadow-glow hover:-translate-y-0.5 focus-visible:ring-navy/50; }
+  .btn-outline { @apply border-2 border-navy text-navy bg-white hover:bg-navy hover:text-white focus-visible:ring-navy/50; }
+  .btn-success { @apply bg-navy text-white shadow-soft hover:bg-navy-light hover:-translate-y-0.5 focus-visible:ring-navy/50; }
+  .btn-dark { @apply bg-navy text-white hover:bg-navy-soft hover:-translate-y-0.5 focus-visible:ring-navy/40; }
+  .btn-ghost { @apply text-navy hover:bg-vert-soft; }
+  /* Reflet qui balaie le bouton au survol */
+  .btn-primary::after, .btn-success::after, .btn-dark::after {
+    content: ''; position: absolute; inset: 0; width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
+    transform: translateX(-120%) skewX(-20deg); pointer-events: none;
+  }
+  .btn-primary:hover::after, .btn-success:hover::after, .btn-dark:hover::after { animation: shine .8s ease; }
+
+  /* ---------- Cartes ---------- */
+  .card {
+    @apply bg-white rounded-xl p-6 border border-navy/[.06] shadow-soft transition-all duration-300 hover:shadow-card;
+  }
+  /* Carte avec liseré terracotta → lagune qui se déploie */
+  .card-accent { @apply relative overflow-hidden; }
+  .card-accent::before {
+    content: ''; position: absolute; left: 0; top: 0; height: 3px; width: 0;
+    background: #6B1D2F; transition: width .5s ease;
+  }
+  .card-accent:hover::before { width: 100%; }
+
+  /* ---------- Formulaires ---------- */
+  .input-field {
+    @apply w-full px-4 py-3 rounded-md border border-navy/10 bg-white
+           focus:outline-none focus:ring-4 focus:ring-bordeaux/10 focus:border-bordeaux
+           transition-all duration-300 font-body text-navy placeholder:text-navy/35;
+  }
+  .label-field { @apply block text-sm font-semibold text-navy/80 mb-1.5; }
+  .filter-label { @apply block text-[11px] font-extrabold uppercase tracking-[.16em] text-navy/40 mb-3; }
+
+  /* ---------- Typo ---------- */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-bordeaux;
+  }
+  .eyebrow::before { content: ''; @apply h-px w-6 bg-current; }
+  .section-title { @apply font-heading text-3xl sm:text-5xl font-bold text-navy leading-[1.05]; }
+
+  /* ---------- Onglets ---------- */
+  .tab-btn {
+    @apply relative px-5 py-2.5 my-1.5 mx-0.5 rounded-full font-semibold text-sm whitespace-nowrap text-navy/55
+           transition-all duration-300 hover:text-navy hover:bg-vert-soft;
+  }
+  .tab-btn.is-active { @apply text-white bg-navy shadow-soft hover:bg-navy hover:text-white; }
+
+  /* ---------- Divers ---------- */
+  .dot-pulse { animation: ping-soft 1.8s ease-out infinite; border-radius: 9999px; }
+  .modal-backdrop { @apply !m-0 fixed inset-0 bg-navy/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in; }
+  .modal-panel { @apply bg-white rounded-2xl w-full p-8 shadow-elevated relative animate-pop-in max-h-[92vh] overflow-y-auto; }
+}
+
+/* Soulignement de navigation qui se dessine */
+.nav-link { position: relative; padding-bottom: 2px; }
+.nav-link::after {
+  content: ''; position: absolute; left: 0; bottom: -2px; height: 2px; width: 100%; background: #6B1D2F;
+  transform: scaleX(0); transform-origin: right; transition: transform .35s ease;
+}
+.nav-link:hover::after, .nav-link.is-active::after { transform: scaleX(1); transform-origin: left; }
+
+/* Apparition au défilement (hook useReveal) */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,1,.36,1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+.stagger > * { opacity: 0; animation: fade-up .6s cubic-bezier(.22,1,.36,1) forwards; }
+.stagger > *:nth-child(1){animation-delay:.04s}.stagger > *:nth-child(2){animation-delay:.1s}
+.stagger > *:nth-child(3){animation-delay:.16s}.stagger > *:nth-child(4){animation-delay:.22s}
+.stagger > *:nth-child(5){animation-delay:.28s}.stagger > *:nth-child(6){animation-delay:.34s}
+.stagger > *:nth-child(7){animation-delay:.4s}.stagger > *:nth-child(n+8){animation-delay:.46s}
+
+.group:hover .icon-wiggle { animation: wiggle .5s ease-in-out; }
+
+/* Mots découpés par SplitText */
+.split-line { overflow: hidden; padding-bottom: .08em; }
+
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* Barre de défilement */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: #F3FAF5; }
+::-webkit-scrollbar-thumb { background: #CFE6D6; border-radius: 9999px; border: 2px solid #F3FAF5; }
+::-webkit-scrollbar-thumb:hover { background: #6B1D2F; }
+
+/* Masque les anciens boutons de thème verre */
+[title*="Glassmorphism"], button[title*="verre"], button[title*="Verre"] { display: none !important; }
+
+/* Impression du guide : on garde uniquement le contenu */
+@media print {
+  .no-print { display: none !important; }
+  body, html { background: #fff !important; }
+  main { padding: 0 !important; overflow: visible !important; }
+  .card { box-shadow: none !important; border: 1px solid #e5e7eb !important; break-inside: avoid; }
+  section { break-inside: avoid; opacity: 1 !important; transform: none !important; }
+  .h-screen, .overflow-hidden { height: auto !important; overflow: visible !important; }
+  #root > * { display: block !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .reveal, .stagger > * { opacity: 1; transform: none; }
+}
+
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@keyframes loadbar { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
+/* Champs avec icône */
+.field-icon { position: relative; }
+.field-icon > .fi-ico { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); width: 1.1rem; text-align: center; color: rgba(11,26,51,.35); pointer-events: none; transition: color .2s; z-index: 1; }
+.field-icon:focus-within > .fi-ico { color: #6B1D2F; }
+.field-icon > .input-field { padding-left: 2.9rem; }
+.field-icon > input[type="password"], .field-icon > input.has-eye { padding-right: 3rem; }

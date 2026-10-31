@@ -1,0 +1,333 @@
+import CitySelect from '../components/CitySelect';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import api, { errorMessage } from '../services/api';
+import Tabs from '../components/ui/Tabs';
+import { StatusBadge } from '../components/ui/Badge';
+import { SkeletonList, SkeletonStats } from '../components/ui/Skeleton';
+import Chat from '../components/Chat';
+import ContactsPanel from '../components/ContactsPanel';
+import SubscriptionManager from '../components/SubscriptionManager';
+import GuideView from '../components/GuideView';
+import GuideBanner from '../components/GuideBanner';
+import AvatarUploader from '../components/AvatarUploader';
+import { getCategoryEmojiFallback } from '../utils/iconHelper';
+
+const TABS = [
+  { id: 'overview', label: "Vue d'ensemble" },
+  { id: 'bookings', label: 'Réservations' },
+  { id: 'messages', label: 'Messagerie' },
+  { id: 'contacts', label: 'Contacts' },
+  { id: 'favorites', label: 'Favoris' },
+  { id: 'subscription', label: 'Abonnement' },
+  { id: 'profile', label: 'Profil' },
+  { id: 'guide', label: 'Guide' },
+];
+
+const CRITERIA = [
+  ['punctuality_rating', 'Ponctualité'],
+  ['quality_rating', 'Qualité du travail'],
+  ['value_rating', 'Rapport qualité-prix'],
+  ['communication_rating', 'Communication'],
+];
+
+const StarPicker = ({ value, onChange, size = 'text-2xl' }) => (
+  <div className="flex gap-1">
+    {[1, 2, 3, 4, 5].map((n) => (
+      <button key={n} type="button" onClick={() => onChange(n)} className={`${size} transition-transform hover:scale-125 active:scale-90 ${n <= value ? 'text-sun' : 'text-navy/15'}`} aria-label={`${n} étoile${n > 1 ? 's' : ''}`}>
+        <i className="fa-solid fa-star"></i>
+      </button>
+    ))}
+  </div>
+);
+
+const ClientDashboard = () => {
+  const { user, updateProfile } = useAuth();
+  const toast = useToast();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  const currentTab = TABS.find((t) => t.id !== 'overview' && pathname.endsWith(`/${t.id}`))?.id || 'overview';
+  const changeTab = (id) => navigate(id === 'overview' ? '/dashboard' : `/dashboard/${id}`);
+
+  const [bookings, setBookings] = useState(null);
+  const [favorites, setFavorites] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [searchCategory, setSearchCategory] = useState('');
+  const [searchCity, setSearchCity] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  // Avis
+  const [review, setReview] = useState(null); // { bookingId }
+  const [ratings, setRatings] = useState({ rating: 5, punctuality_rating: 5, quality_rating: 5, value_rating: 5, communication_rating: 5 });
+  const [comment, setComment] = useState('');
+
+  // Annulation
+  const [cancel, setCancel] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+
+  // Profil
+  const [profile, setProfile] = useState({ first_name: user.first_name, last_name: user.last_name, city: user.city || '' });
+
+  const loadBookings = useCallback(async () => {
+    try {
+      const res = await api.get('/bookings');
+      setBookings(res.data.bookings);
+    } catch { setBookings((b) => b || []); }
+  }, []);
+
+  const loadFavorites = useCallback(async () => {
+    try {
+      const res = await api.get('/favorites');
+      setFavorites(res.data.favorites);
+    } catch { setFavorites((f) => f || []); }
+  }, []);
+
+  useEffect(() => { loadBookings(); }, [currentTab, loadBookings]);
+  useEffect(() => { if (currentTab === 'favorites') loadFavorites(); }, [currentTab, loadFavorites]);
+  useEffect(() => { api.get('/categories').then((r) => setCategories(r.data.categories)).catch(() => {}); }, []);
+
+  const submitReview = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await api.post('/reviews', { booking_id: review.bookingId, ...ratings, comment });
+      toast(res.data.new_contact ? `Merci ! Votre avis est publié et ${res.data.artisan.first_name} fait maintenant partie de vos contacts.` : 'Merci ! Votre avis est publié.');
+      setReview(null); setComment('');
+      setRatings({ rating: 5, punctuality_rating: 5, quality_rating: 5, value_rating: 5, communication_rating: 5 });
+      loadBookings();
+    } catch (err) { toast(errorMessage(err, 'Publication impossible.'), 'error'); } finally { setBusy(false); }
+  };
+
+  const complete = async (id) => {
+    setBusy(true);
+    try {
+      await api.patch(`/bookings/${id}/status`, { status: 'terminee' });
+      toast("Intervention marquée comme terminée.");
+      await loadBookings();
+      setReview({ bookingId: id });
+    } catch (err) { toast(errorMessage(err, 'Action impossible.'), 'error'); } finally { setBusy(false); }
+  };
+
+  const submitCancel = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api.patch(`/bookings/${cancel}/status`, { status: 'annulee', cancellation_reason: cancelReason });
+      toast('Réservation annulée.');
+      setCancel(null); setCancelReason('');
+      loadBookings();
+    } catch (err) { toast(errorMessage(err, "Annulation impossible."), 'error'); } finally { setBusy(false); }
+  };
+
+  const removeFavorite = async (artisanId) => {
+    try {
+      await api.post(`/favorites/${artisanId}/toggle`);
+      setFavorites((f) => f.filter((a) => a.id !== artisanId));
+      toast('Retiré de vos favoris.');
+    } catch (err) { toast(errorMessage(err), 'error'); }
+  };
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await updateProfile(profile);
+      toast('Profil mis à jour.');
+    } catch (err) { toast(err.message || 'Mise à jour impossible.', 'error'); } finally { setBusy(false); }
+  };
+
+  const search = (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (searchCategory) params.set('category_id', searchCategory);
+    if (searchCity) params.set('city', searchCity);
+    navigate(`/search?${params.toString()}`);
+  };
+
+  const list = bookings || [];
+  const nextBooking = list.filter((b) => b.status === 'confirmee').sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
+  const when = (d) => new Date(d).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' });
+
+  return (
+    <div className="space-y-6">
+      <div className="lg:hidden"><Tabs id="client" current={currentTab} onChange={changeTab} tabs={TABS} /></div>
+
+      {/* ============ VUE D'ENSEMBLE ============ */}
+      {currentTab === 'overview' && (
+        <div className="space-y-6">
+          <GuideBanner role="client" to="/dashboard/guide" />
+          <div className="card !bg-bordeaux text-white !p-8 relative overflow-hidden">
+            <h3 className="font-heading text-3xl font-bold mb-2">Trouvez un artisan qualifié</h3>
+            <p className="text-white/75 text-sm mb-6 max-w-xl">Recherchez par métier et par commune pour réserver une intervention en quelques clics.</p>
+            <form onSubmit={search} className="bg-white p-2 rounded-2xl sm:rounded-full flex flex-col sm:flex-row gap-2">
+              <select value={searchCategory} onChange={(e) => setSearchCategory(e.target.value)} className="flex-1 px-5 py-3 bg-transparent text-navy focus:outline-none">
+                <option value="">Tous les métiers</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{getCategoryEmojiFallback(c.icon)} {c.name}</option>)}
+              </select>
+              <input value={searchCity} onChange={(e) => setSearchCity(e.target.value)} placeholder="Commune (ex : Cocody)" className="flex-1 px-5 py-3 text-navy bg-transparent focus:outline-none sm:border-l border-navy/10" />
+              <button className="btn-primary !px-7"><i className="fa-solid fa-magnifying-glass"></i> Rechercher</button>
+            </form>
+          </div>
+
+          {bookings === null ? <SkeletonStats count={3} /> : (
+            <div className="grid sm:grid-cols-3 gap-5 stagger">
+              {[
+                { label: 'Réservations', v: list.length, icon: 'fa-calendar', c: 'bg-bordeaux text-white' },
+                { label: 'En attente / confirmées', v: list.filter((b) => ['en_attente', 'confirmee'].includes(b.status)).length, icon: 'fa-hourglass-half', c: 'bg-sun-soft text-sun' },
+                { label: 'Terminées', v: list.filter((b) => b.status === 'terminee').length, icon: 'fa-circle-check', c: 'bg-vert-soft text-vert' },
+              ].map((t) => (
+                <div key={t.label} className="card card-accent group">
+                  <span className={`h-11 w-11 rounded-xl flex items-center justify-center ${t.c}`}><i className={`fa-solid ${t.icon} icon-wiggle`}></i></span>
+                  <div className="mt-4 font-heading text-4xl font-extrabold">{t.v}</div>
+                  <div className="text-sm text-navy/55 mt-1">{t.label}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {nextBooking && (
+            <div className="card !bg-vert text-white flex flex-col sm:flex-row justify-between gap-4">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-widest text-white/60">Prochaine intervention</div>
+                <div className="font-heading text-2xl font-bold mt-1">{nextBooking.artisan.first_name} {nextBooking.artisan.last_name}</div>
+                <p className="text-white/80 text-sm mt-1">{nextBooking.category?.name} · {nextBooking.address}</p>
+              </div>
+              <div className="sm:text-right"><div className="font-bold">{when(nextBooking.scheduled_at)}</div></div>
+            </div>
+          )}
+
+          <div className="card">
+            <div className="flex items-center justify-between mb-4"><h3 className="font-heading text-lg font-bold">Demandes récentes</h3><button onClick={() => changeTab('bookings')} className="text-sm font-semibold text-bordeaux hover:underline">Tout voir</button></div>
+            {bookings === null ? <SkeletonList count={2} /> : list.length === 0 ? (
+              <p className="text-center py-8 text-navy/45 text-sm">Aucune demande pour le moment. <Link to="/search" className="text-bordeaux font-semibold hover:underline">Trouver un artisan</Link></p>
+            ) : (
+              <div className="divide-y divide-navy/5">
+                {list.slice(0, 5).map((b) => (
+                  <div key={b.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <div className="flex-1 min-w-[160px]"><div className="font-semibold text-sm">{b.artisan.first_name} {b.artisan.last_name}</div><div className="text-xs text-navy/45">{b.category?.name} · {new Date(b.scheduled_at).toLocaleDateString('fr-FR')}</div></div>
+                    <StatusBadge status={b.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ============ RÉSERVATIONS ============ */}
+      {currentTab === 'bookings' && (
+        bookings === null ? <SkeletonList /> : list.length === 0 ? (
+          <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-calendar text-5xl mb-4 block"></i><p className="font-semibold">Aucune réservation.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Trouver un artisan</Link></div>
+        ) : (
+          <div className="space-y-4 stagger">
+            {list.map((b) => (
+              <div key={b.id} className="card flex flex-col md:flex-row justify-between gap-4">
+                <div className="space-y-2 min-w-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link to={`/artisans/${b.artisan_id}`} className="font-heading font-bold text-lg hover:text-bordeaux">{b.artisan.first_name} {b.artisan.last_name}</Link>
+                    <StatusBadge status={b.status} />
+                  </div>
+                  <p className="text-sm text-navy/70"><i className="fa-solid fa-screwdriver-wrench w-5 text-bordeaux"></i>{b.category?.name} — {b.description}</p>
+                  <p className="text-sm text-navy/70"><i className="fa-regular fa-calendar w-5 text-navy/40"></i>{when(b.scheduled_at)}</p>
+                  {b.estimated_price && <p className="text-sm font-bold text-bordeaux"><i className="fa-solid fa-coins w-5"></i>{Number(b.estimated_price).toLocaleString('fr-FR')} FCFA</p>}
+                  {b.cancellation_reason && <p className="text-xs text-red-600">Motif d'annulation : {b.cancellation_reason}</p>}
+                </div>
+                <div className="flex md:flex-col flex-wrap gap-2 shrink-0 md:w-44">
+                  {['en_attente', 'confirmee'].includes(b.status) && (
+                    <button onClick={() => setCancel(b.id)} className="btn-outline !py-2.5 text-sm !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white">Annuler</button>
+                  )}
+                  {['confirmee', 'en_cours'].includes(b.status) && (
+                    <button disabled={busy} onClick={() => complete(b.id)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-flag-checkered"></i> Terminer</button>
+                  )}
+                  {b.status === 'terminee' && !b.review && (
+                    <button onClick={() => setReview({ bookingId: b.id })} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-star"></i> Laisser un avis</button>
+                  )}
+                  {b.review && <span className="text-sm text-vert font-bold self-center"><i className="fa-solid fa-star text-sun"></i> Évalué ({b.review.rating}/5)</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      {currentTab === 'messages' && <Chat partnerKey="artisan" />}
+      {currentTab === 'contacts' && <ContactsPanel />}
+      {currentTab === 'subscription' && <SubscriptionManager />}
+      {currentTab === 'guide' && <GuideView role="client" embedded />}
+
+      {/* ============ FAVORIS ============ */}
+      {currentTab === 'favorites' && (
+        favorites === null ? <SkeletonList count={3} /> : favorites.length === 0 ? (
+          <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-heart text-5xl mb-4 block"></i><p className="font-semibold">Aucun artisan en favori.</p><p className="text-sm mt-1">Cliquez sur le cœur d'un profil pour le retrouver ici.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Parcourir les artisans</Link></div>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 stagger">
+            {favorites.map((a) => (
+              <div key={a.id} className="card card-accent group relative">
+                <button onClick={() => removeFavorite(a.id)} className="absolute top-4 right-4 h-9 w-9 rounded-full bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white transition-colors" aria-label="Retirer des favoris"><i className="fa-solid fa-heart"></i></button>
+                <div className="flex items-center gap-3">
+                  {a.avatar ? <img src={a.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <div className="h-14 w-14 rounded-2xl bg-navy text-white flex items-center justify-center font-heading font-bold text-lg">{a.first_name[0]}{a.last_name[0]}</div>}
+                  <div><div className="font-heading font-bold text-lg leading-tight">{a.first_name} {a.last_name}</div><div className="text-xs text-navy/50">{(a.artisan_profile?.categories || []).map((c) => c.name).join(' · ') || 'Artisan'}</div></div>
+                </div>
+                <div className="flex items-center justify-between mt-5 pt-4 border-t border-navy/5 text-sm">
+                  <span className="font-bold"><i className="fa-solid fa-star text-sun mr-1"></i>{Number(a.artisan_profile?.average_rating || 0).toFixed(1)}</span>
+                  <span className="text-navy/50"><i className="fa-solid fa-location-dot text-bordeaux mr-1"></i>{a.city || '—'}</span>
+                </div>
+                <Link to={`/artisans/${a.id}`} className="btn-primary w-full mt-4 !py-2.5 text-sm">Voir le profil</Link>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      {/* ============ PROFIL ============ */}
+      {currentTab === 'profile' && (
+        <form onSubmit={saveProfile} className="card max-w-xl space-y-6">
+          <h3 className="font-heading text-xl font-bold">Paramètres du profil</h3>
+          <AvatarUploader />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div><label className="label-field">Prénom</label><input className="input-field" value={profile.first_name} onChange={(e) => setProfile({ ...profile, first_name: e.target.value })} /></div>
+            <div><label className="label-field">Nom</label><input className="input-field" value={profile.last_name} onChange={(e) => setProfile({ ...profile, last_name: e.target.value })} /></div>
+          </div>
+          <div><label className="label-field">Téléphone</label><input disabled value={user.phone} className="input-field !bg-vert-pale !text-navy/50 cursor-not-allowed" /></div>
+          <div><label className="label-field">Ville de résidence</label><CitySelect value={profile.city || ''} onChange={(v) => setProfile({ ...profile, city: v })} /></div>
+          <button disabled={busy} className="btn-primary !py-3">{busy ? 'Enregistrement…' : 'Mettre à jour mon profil'}</button>
+        </form>
+      )}
+
+      {/* ============ MODALE AVIS ============ */}
+      {review && (
+        <div className="modal-backdrop">
+          <form onSubmit={submitReview} className="modal-panel max-w-lg space-y-6">
+            <button type="button" onClick={() => setReview(null)} className="absolute top-5 right-5 h-9 w-9 rounded-full hover:bg-vert-soft" aria-label="Fermer"><i className="fa-solid fa-xmark"></i></button>
+            <div className="text-center"><h3 className="font-heading text-2xl font-bold">Laisser un avis</h3><p className="text-sm text-navy/50 mt-1">Votre retour aide les autres clients à choisir.</p></div>
+            <div className="text-center"><div className="text-xs font-bold uppercase tracking-widest text-navy/40 mb-2">Note globale</div><div className="flex justify-center"><StarPicker size="text-4xl" value={ratings.rating} onChange={(n) => setRatings({ ...ratings, rating: n })} /></div></div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {CRITERIA.map(([key, label]) => (
+                <div key={key} className="space-y-1"><div className="text-xs font-semibold text-navy/60">{label}</div><StarPicker size="text-lg" value={ratings[key]} onChange={(n) => setRatings({ ...ratings, [key]: n })} /></div>
+              ))}
+            </div>
+            <div><label className="label-field">Commentaire</label><textarea rows={4} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Partagez votre expérience avec cet artisan…" className="input-field" /></div>
+            <button disabled={busy} className="btn-primary w-full !py-3.5">{busy ? 'Publication…' : "Publier l'avis"}</button>
+          </form>
+        </div>
+      )}
+
+      {/* ============ MODALE ANNULATION ============ */}
+      {cancel && (
+        <div className="modal-backdrop">
+          <form onSubmit={submitCancel} className="modal-panel max-w-md space-y-5">
+            <button type="button" onClick={() => setCancel(null)} className="absolute top-5 right-5 h-9 w-9 rounded-full hover:bg-vert-soft" aria-label="Fermer"><i className="fa-solid fa-xmark"></i></button>
+            <h3 className="font-heading text-2xl font-bold">Annuler la réservation</h3>
+            <div><label className="label-field">Motif *</label><textarea required rows={3} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} className="input-field" placeholder="Ex : imprévu, problème résolu…" /></div>
+            <button disabled={busy} className="w-full py-3.5 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">{busy ? 'Annulation…' : "Confirmer l'annulation"}</button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ClientDashboard;
