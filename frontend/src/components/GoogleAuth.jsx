@@ -72,8 +72,10 @@ const GoogleAuth = () => {
 
   return (
     <>
-      <div className="flex items-center gap-3 text-xs text-navy/40 font-semibold uppercase tracking-widest">
-        <span className="h-px flex-1 bg-vert-line" />ou<span className="h-px flex-1 bg-vert-line" />
+      <div className="flex items-center gap-4 text-xs text-navy/40 font-medium" aria-hidden="true">
+        <span className="h-px flex-1 bg-navy/10" />
+        <span>ou</span>
+        <span className="h-px flex-1 bg-navy/10" />
       </div>
       <div className="flex justify-center min-h-[44px]">
         {failed ? <p className="text-sm text-navy/50">Google est inaccessible pour le moment.</p> : <div ref={btn} />}

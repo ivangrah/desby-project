@@ -75,6 +75,7 @@ const AuthShell = ({
   children,
   aside,
   wide = false,
+  compact = false, // espacement resserré (panels à onglets type inscription)
   illustration = loginIllustration,
   illustrationAlt = 'Technicien Desby',
   hideLogo = false,
@@ -152,10 +153,11 @@ const AuthShell = ({
 
       <Link
         to="/"
-        className="group fixed top-4 right-4 sm:top-6 sm:right-6 z-50 inline-flex items-center gap-2 pl-3 pr-4 py-2 rounded-full bg-white text-navy text-sm font-semibold shadow-card border border-navy/10 hover:bg-navy hover:text-white hover:-translate-y-0.5 transition-all duration-300"
+        aria-label="Retour à l'accueil"
+        className="group fixed top-4 right-4 sm:top-5 sm:right-6 z-50 inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-semibold text-navy/55 backdrop-blur transition-colors hover:text-bordeaux"
       >
-        <i className="fa-solid fa-arrow-left text-xs transition-transform duration-300 group-hover:-translate-x-1"></i>
-        Retour à l'accueil
+        <i className="fa-solid fa-arrow-left text-[10px] transition-transform duration-300 group-hover:-translate-x-0.5"></i>
+        Accueil
       </Link>
 
       <main className="relative flex flex-col items-center justify-center px-4 sm:px-8 py-10 sm:py-12 lg:flex-row lg:max-h-screen lg:overflow-y-auto">
@@ -208,7 +210,7 @@ const AuthShell = ({
         </div>
 
         {/* ── Formulaire ── */}
-        <div className={`auth-form relative z-10 w-full ${wide ? 'max-w-xl' : 'max-w-md'} space-y-8`}>
+        <div className={`auth-form relative z-10 w-full ${wide ? 'max-w-xl' : 'max-w-md'} ${compact ? 'space-y-5' : 'space-y-8'}`}>
           {title && (
             <div>
               <h1 className="font-heading text-3xl sm:text-4xl font-bold text-navy">{title}</h1>

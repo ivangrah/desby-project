@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import IconField from '../components/IconField';
@@ -12,6 +12,7 @@ import GoogleAuth from '../components/GoogleAuth';
 import { AnimatePresence, motion } from 'framer-motion';
 import api from '../services/api';
 import { getCategoryIcon } from '../utils/iconHelper';
+import { gsap, prefersReducedMotion } from '../lib/motion';
 
 // Composant pour afficher l'erreur sous un champ
 const FieldError = ({ errors, field }) => {
@@ -51,6 +52,39 @@ const Register = () => {
 
   const { register } = useAuth();
   const navigate = useNavigate();
+  const step1Ref = useRef(null);
+  const continueBtnRef = useRef(null);
+
+  // ── Micro-animations GSAP (discret) ──
+  // Titre du panneau : fade léger au chargement de la page
+  useEffect(() => {
+    if (prefersReducedMotion()) return undefined;
+    const h1 = document.querySelector('.auth-form h1');
+    if (!h1) return undefined;
+    const t = gsap.from(h1, { opacity: 0, y: 10, duration: 0.5, ease: 'power2.out' });
+    return () => t.kill();
+  }, []);
+
+  // Les deux cartes « Qui êtes-vous ? » entrent en cascade (stagger 0,12)
+  useEffect(() => {
+    if (step !== 1 || prefersReducedMotion()) return undefined;
+    const ctx = gsap.context(() => {
+      gsap.from('.role-card', {
+        opacity: 0, y: 24, duration: 0.6, stagger: 0.12, ease: 'power2.out',
+        clearProps: 'opacity,transform',
+      });
+    }, step1Ref);
+    return () => ctx.revert();
+  }, [step]);
+
+  // Le bouton Continuer pulse subtilement quand une carte est sélectionnée
+  useEffect(() => {
+    if (step !== 1 || !role || prefersReducedMotion() || !continueBtnRef.current) return undefined;
+    const t = gsap.to(continueBtnRef.current, {
+      scale: 1.045, duration: 0.9, repeat: -1, yoyo: true, ease: 'sine.inOut',
+    });
+    return () => { t.kill(); gsap.set(continueBtnRef.current, { scale: 1 }); };
+  }, [step, role]);
 
   useEffect(() => {
     const fetchCats = async () => {
@@ -226,6 +260,7 @@ const Register = () => {
   return (
     <AuthShell
       wide
+      compact
       title="Créer votre compte"
       subtitle="Rejoignez Desby en quelques étapes."
       illustration={registerIllustration}
@@ -243,8 +278,6 @@ const Register = () => {
         </>
       }
     >
-        {step === 1 && <GoogleAuth />}
-
         {/* Indicateur d'étapes */}
         <div className="flex items-center gap-3">
           {[...Array(maxSteps)].map((_, i) => (
@@ -278,33 +311,68 @@ const Register = () => {
         >
         {/* STEP 1: Role Selection */}
         {step === 1 && (
-          <div className="space-y-6">
+          <div ref={step1Ref} className="space-y-5">
             <div className="font-semibold text-navy">Qui êtes-vous ?</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <button
                 type="button"
                 onClick={() => { setRole('client'); clearFieldError('role'); }}
-                className={`relative p-6 border-2 rounded-2xl bg-white text-center flex flex-col items-center justify-center space-y-4 hover:border-bordeaux/50 hover:-translate-y-1 hover:shadow-card active:scale-[.98] transition-all duration-300 ${
-                  role === 'client' ? 'border-bordeaux shadow-card' : hasError('role') ? 'border-red-400' : 'border-vert-line'
+                aria-pressed={role === 'client'}
+                className={`role-card relative p-6 border-2 rounded-2xl bg-white text-center flex flex-col items-center justify-center space-y-4 hover:-translate-y-1 hover:shadow-card active:scale-[.98] transition-all duration-300 ${
+                  role === 'client'
+                    ? 'border-bordeaux shadow-elevated scale-[1.02]'
+                    : hasError('role') ? 'border-red-400 hover:border-bordeaux/50' : 'border-vert-line hover:border-bordeaux/50'
                 }`}
               >
                 <span className={`h-16 w-16 rounded-2xl flex items-center justify-center text-2xl transition-all duration-500 ${role === 'client' ? 'bg-bordeaux text-white rotate-[-8deg] scale-110' : 'bg-vert-soft text-vert'}`}><i className="fa-solid fa-house-user"></i></span>
                 <span className="font-heading text-xl font-bold text-navy">Je suis un Client</span>
                 <span className="text-xs text-navy/60">Je cherche des artisans professionnels et qualifiés.</span>
+                <AnimatePresence>
+                  {role === 'client' && (
+                    <motion.span
+                      initial={{ scale: 0, rotate: -90 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      exit={{ scale: 0, rotate: 90 }}
+                      transition={{ type: 'spring', stiffness: 400, damping: 18 }}
+                      className="absolute top-3 right-3 h-6 w-6 rounded-full bg-bordeaux text-white grid place-items-center shadow-md"
+                      aria-hidden="true"
+                    >
+                      <i className="fa-solid fa-check text-[10px]"></i>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
               <button
                 type="button"
                 onClick={() => { setRole('artisan'); clearFieldError('role'); }}
-                className={`relative p-6 border-2 rounded-2xl bg-white text-center flex flex-col items-center justify-center space-y-4 hover:border-bordeaux/50 hover:-translate-y-1 hover:shadow-card active:scale-[.98] transition-all duration-300 ${
-                  role === 'artisan' ? 'border-bordeaux shadow-card' : hasError('role') ? 'border-red-400' : 'border-vert-line'
+                aria-pressed={role === 'artisan'}
+                className={`role-card relative p-6 border-2 rounded-2xl bg-white text-center flex flex-col items-center justify-center space-y-4 hover:-translate-y-1 hover:shadow-card active:scale-[.98] transition-all duration-300 ${
+                  role === 'artisan'
+                    ? 'border-bordeaux shadow-elevated scale-[1.02]'
+                    : hasError('role') ? 'border-red-400 hover:border-bordeaux/50' : 'border-vert-line hover:border-bordeaux/50'
                 }`}
               >
                 <span className={`h-16 w-16 rounded-2xl flex items-center justify-center text-2xl transition-all duration-500 ${role === 'artisan' ? 'bg-bordeaux text-white rotate-[-8deg] scale-110' : 'bg-vert-soft text-vert'}`}><i className="fa-solid fa-screwdriver-wrench"></i></span>
                 <span className="font-heading text-xl font-bold text-navy">Je suis un Artisan</span>
                 <span className="text-xs text-navy/60">Je propose mes services qualifiés sur la plateforme.</span>
+                <AnimatePresence>
+                  {role === 'artisan' && (
+                    <motion.span
+                      initial={{ scale: 0, rotate: -90 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      exit={{ scale: 0, rotate: 90 }}
+                      transition={{ type: 'spring', stiffness: 400, damping: 18 }}
+                      className="absolute top-3 right-3 h-6 w-6 rounded-full bg-bordeaux text-white grid place-items-center shadow-md"
+                      aria-hidden="true"
+                    >
+                      <i className="fa-solid fa-check text-[10px]"></i>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
             </div>
             <FieldError errors={fieldErrors} field="role" />
+            <GoogleAuth />
           </div>
         )}
 
@@ -490,6 +558,7 @@ const Register = () => {
 
           <button
             type="button"
+            ref={continueBtnRef}
             onClick={step === maxSteps ? handleRegister : handleNext}
             disabled={submitting}
             className="btn-primary !px-8 !py-2.5"
