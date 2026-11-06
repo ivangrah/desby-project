@@ -1,15 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { Star, Quote, ChevronLeft, ChevronRight } from 'lucide-react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FadeUp } from '../components/ui/Reveal';
 import { Sticker, PhotoSticker } from '../components/ui/Sticker';
 import plumberSticker from '../assets/plumber-sticker.png';
 import electrician from '../assets/electrician.jpg';
 import creativeBg from '../assets/creative-bg.jpeg';
-
-// Plugin scroll officiel gsap 3.15 (sous-module gsap/ScrollTrigger)
-gsap.registerPlugin(ScrollTrigger);
 
 
 
@@ -63,26 +58,9 @@ export default function Testimonials() {
   const [index, setIndex] = useState(0);
   const count = TESTIMONIALS.length;
   const go = (dir) => setIndex((i) => (i + dir + count) % count);
-  const rootRef = useRef(null);
-
-  // La carte visible se révèle au scroll (et rejoue au retour dans le viewport)
-  useEffect(() => {
-    if (!rootRef.current) return;
-    const ctx = gsap.context(() => {
-      const card = rootRef.current.querySelector('.t-slide.is-active figure');
-      if (!card) return;
-      gsap.fromTo(card,
-        { y: 40, opacity: 0 },
-        {
-          y: 0, opacity: 1, duration: 0.7, ease: 'power2.out',
-          scrollTrigger: { trigger: rootRef.current, start: 'top 80%', toggleActions: 'play none none restart' },
-        });
-    }, rootRef);
-    return () => ctx.revert();
-  }, []);
 
   return (
-    <section ref={rootRef} className="relative brand-surface-bordeaux bg-bordeaux text-white overflow-hidden">
+    <section className="relative brand-surface-bordeaux bg-bordeaux text-white overflow-hidden">
       <img
         src={creativeBg}
         alt=""
@@ -114,7 +92,7 @@ export default function Testimonials() {
           </p>
         </FadeUp>
 
-        <div className="t-slider relative">
+        <div className="t-slider relative max-w-2xl mx-auto">
           <div
             className="t-track"
             style={{ transform: `translateX(-${index * 100}%)` }}
@@ -124,19 +102,23 @@ export default function Testimonials() {
                 key={t.name}
                 className={`t-slide ${i === index ? 'is-active' : ''}`}
               >
-                <figure className="t-card flex flex-col justify-between gap-6 rounded-xl border border-white/10 bg-white/[0.06] backdrop-blur-[2px] p-7">
-                  <div className="space-y-4">
-                    <Quote className="h-5 w-5 text-[#F2A33A]" strokeWidth={1.8} />
-                    <blockquote className="text-white/85 leading-relaxed">« {t.quote} »</blockquote>
+                <figure className="t-card flex min-h-[300px] flex-col justify-between gap-8 rounded-3xl border border-white/15 bg-navy/60 p-8 sm:p-10 shadow-elevated backdrop-blur-xl">
+                  <div className="space-y-5">
+                    <Quote className="h-9 w-9 text-sun" strokeWidth={1.5} />
+                    <blockquote className="text-lg sm:text-xl leading-relaxed text-white/95">
+                      « {t.quote} »
+                    </blockquote>
                   </div>
-                  <figcaption className="flex items-center gap-3 pt-2 border-t border-white/10">
-                    <span className="h-10 w-10 shrink-0 rounded-full bg-white text-bordeaux flex items-center justify-center text-sm font-bold">
+                  <figcaption className="flex items-center gap-4 border-t border-white/10 pt-5">
+                    <span className="h-12 w-12 shrink-0 rounded-full bg-sun text-bordeaux ring-2 ring-white/25 flex items-center justify-center font-heading text-sm font-extrabold">
                       {t.initials}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-bold text-white">{t.name} <span className="font-medium text-white/60">· {t.role}</span></span>
-                      <span className="block text-xs text-white/60">{t.city}</span>
-                      <span className="mt-1 block"><Rating n={5} /></span>
+                      <span className="block text-sm font-bold text-white">
+                        {t.name} <span className="font-medium text-white/55">· {t.role}</span>
+                      </span>
+                      <span className="block text-xs text-white/55">{t.city}</span>
+                      <span className="mt-1.5 block"><Rating n={5} /></span>
                     </span>
                   </figcaption>
                 </figure>

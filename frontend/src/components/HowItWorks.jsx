@@ -50,16 +50,16 @@ export default function HowItWorks() {
         gsap.fromTo(el,
           { y: 40, opacity: 0 },
           {
-            y: 0, opacity: 1, duration: 0.6, delay: i * 0.12, ease: 'power2.out',
-            scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none restart' },
+            y: 0, opacity: 1, duration: 0.9, delay: i * 0.18, ease: 'power2.out',
+            scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none restart' },
           });
       });
       gsap.utils.toArray('.t-trust-item').forEach((el, i) => {
         gsap.fromTo(el,
           { y: 28, opacity: 0 },
           {
-            y: 0, opacity: 1, duration: 0.5, delay: (i % 3) * 0.08, ease: 'power2.out',
-            scrollTrigger: { trigger: el, start: 'top 92%', toggleActions: 'play none none restart' },
+            y: 0, opacity: 1, duration: 0.8, delay: (i % 3) * 0.15, ease: 'power2.out',
+            scrollTrigger: { trigger: el, start: 'top 94%', toggleActions: 'play none none restart' },
           });
       });
     }, rootRef);

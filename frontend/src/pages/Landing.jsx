@@ -53,7 +53,7 @@ const Landing = () => {
       const scatter = {
         x: rand(-460, 460), y: rand(-460, 460), rotation: rand(-640, 640), scale: 0, opacity: 0,
       };
-      const assemble = (chars, { stagger = 0.0125, duration = 0.75, delay = 0, trigger = null, onDone = null } = {}) => {
+      const assemble = (chars, { stagger = 0.02, duration = 0.95, delay = 0, trigger = null, onDone = null } = {}) => {
         gsap.set(chars, scatter);
         gsap.to(chars, {
           x: 0, y: 0, opacity: 1, scale: 1, rotation: 0,

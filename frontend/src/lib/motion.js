@@ -82,8 +82,8 @@ export function attachScrubReveal(scope = document) {
         ease: 'power3.out',
         scrollTrigger: {
           trigger: el,
-          start: 'top 85%',
-          end: 'top 40%',
+          start: 'top 95%',
+          end: 'top 20%',
           scrub: 1,
         },
       });
