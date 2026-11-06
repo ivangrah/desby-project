@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import api from '../../services/api';
+import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 const DAYS = [
@@ -38,7 +38,7 @@ export default function AvailabilityEditor() {
       setConfigured(true);
       toast('Planning enregistré. Les clients voient vos créneaux libres.');
     } catch (e) {
-      toast(e.response?.data?.message || "Erreur d'enregistrement.", 'error');
+      toast(errorMessage(e, "Erreur d'enregistrement."), 'error');
     } finally { setSaving(false); }
   };
 

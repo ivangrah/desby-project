@@ -69,7 +69,8 @@ class ArtisanStatsController extends Controller
 
     public function reviews(Request $request)
     {
-        $reviews = Review::where('artisan_id', $request->user()->id)->with(['client', 'booking.category'])->latest()->get();
+        // Colonnes limitées : l'artisan ne doit pas recevoir email/téléphone/statut KYC des clients
+        $reviews = Review::where('artisan_id', $request->user()->id)->with(['client:id,first_name,last_name,avatar', 'booking.category'])->latest()->get();
         return response()->json(['reviews' => $reviews]);
     }
 
@@ -91,7 +92,7 @@ class ArtisanStatsController extends Controller
             return response()->json(['message' => 'Un boost est déjà actif.'], 422);
         }
 
-        $profile->update(['boosted_until' => now()->addDay()]);
+        $profile->forceFill(['boosted_until' => now()->addDay()])->save();
         $sub->increment('boosts_used');
 
         return response()->json(['message' => 'Boost activé pendant 24 heures.', 'boosted_until' => $profile->boosted_until]);

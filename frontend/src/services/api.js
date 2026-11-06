@@ -3,8 +3,7 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
   headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json'
+    'Accept': 'application/json',
   },
   timeout: 20000,
 });
@@ -40,6 +39,8 @@ api.interceptors.response.use(
       emit('unverified');
     } else if (response.status === 403 && response.data?.suspended) {
       emit('suspended', { message: response.data.message });
+    } else if (response.status === 403 && response.data?.kyc_required) {
+      emit('kyc_required', { kyc_status: response.data.kyc_status });
     } else if (response.status === 422 && response.data?.upgrade) {
       emit('upgrade', { message: response.data.message });
     } else if (response.status >= 500) {
@@ -49,11 +50,17 @@ api.interceptors.response.use(
   }
 );
 
+// Message technique ? (chemin de fichier, classe PHP, trace SQL…) Ne doit jamais
+// atteindre l'utilisateur : on retombe sur le message générique.
+const TECHNICAL = /(\w+\\)+\w+::|Argument #\d+|on line \d+|SQLSTATE\[|\/(?:home|var|usr|etc|opt|srv)\//;
+
 // Message lisible à partir d'une erreur Axios (validation Laravel incluse)
 export const errorMessage = (error, fallback = 'Une erreur est survenue.') => {
   const data = error?.response?.data;
-  if (data?.errors) return Object.values(data.errors)[0][0];
-  return data?.message || (error?.response ? fallback : 'Connexion impossible. Vérifiez votre réseau.');
+  const msg = data?.errors ? Object.values(data.errors)[0][0] : data?.message;
+  if (msg && !TECHNICAL.test(msg)) return msg;
+  if (error?.response) return fallback;
+  return 'Connexion impossible. Vérifiez votre réseau.';
 };
 
 export default api;

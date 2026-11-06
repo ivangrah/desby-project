@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import CursorFollower from '../components/CursorFollower';
 import logo from '../assets/logo.png';
 import { startSmoothScroll, stopSmoothScroll, scrollToTarget, scrollToTop, ScrollTrigger } from '../lib/motion';
 
@@ -45,8 +44,7 @@ const PublicLayout = () => {
     `nav-link text-sm font-semibold transition-colors duration-300 ${isActive ? 'text-bordeaux is-active' : 'text-navy/75 hover:text-navy'}`;
 
   return (
-    <div className="flex flex-col min-h-screen bg-vert-pale">
-      <CursorFollower />
+    <div className="flex flex-col min-h-screen bg-transparent">
       {/* En-tête flottant */}
       <header className="no-print fixed top-0 inset-x-0 z-50 px-3 sm:px-6 pt-3">
         <div
@@ -62,8 +60,8 @@ const PublicLayout = () => {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-8 whitespace-nowrap">
-            <NavLink to="/search" className={navLink}>Trouver un artisan</NavLink>
-            <NavLink to="/pricing" className={navLink}>Offres artisans</NavLink>
+            <NavLink to="/search" className={navLink}>Trouver un technicien</NavLink>
+            <NavLink to="/pricing" className={navLink}>Offres techniciens</NavLink>
             <Link to="/#how-it-works" className="nav-link text-sm font-semibold text-navy/75 hover:text-navy transition-colors">Comment ça marche</Link>
             <NavLink to="/guide" className={navLink}>Aide</NavLink>
           </nav>
@@ -85,7 +83,7 @@ const PublicLayout = () => {
                 <Link to="/register" className="btn-primary !py-2 !px-5 text-sm">S'inscrire</Link>
               </>
             )}
-            <button className="lg:hidden h-10 w-10 rounded-full hover:bg-vert-soft flex items-center justify-center" onClick={() => setOpen(!open)} aria-label="Menu">
+            <button className="lg:hidden h-10 w-10 rounded-full hover:bg-bordeaux-soft flex items-center justify-center" onClick={() => setOpen(!open)} aria-label="Menu">
               <i className={`fa-solid ${open ? 'fa-xmark' : 'fa-bars'}`}></i>
             </button>
           </div>
@@ -101,13 +99,13 @@ const PublicLayout = () => {
               className="lg:hidden max-w-7xl mx-auto mt-2 bg-white rounded-2xl shadow-elevated p-3 flex flex-col"
             >
               {[
-                ['/search', 'Trouver un artisan', 'fa-magnifying-glass'],
-                ['/pricing', 'Offres artisans', 'fa-crown'],
+                ['/search', 'Trouver un technicien', 'fa-magnifying-glass'],
+                ['/pricing', 'Offres techniciens', 'fa-crown'],
                 ['/#how-it-works', 'Comment ça marche', 'fa-circle-question'],
                 ['/guide', "Guide d'utilisation", 'fa-book-open'],
                 ...(isAuthenticated ? [] : [['/login', 'Connexion', 'fa-right-to-bracket']]),
               ].map(([to, label, icon]) => (
-                <Link key={to} to={to} className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-vert-soft font-semibold">
+                <Link key={to} to={to} className="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-bordeaux-soft font-semibold">
                   <i className={`fa-solid ${icon} w-5 text-bordeaux`}></i> {label}
                 </Link>
               ))}
@@ -126,72 +124,135 @@ const PublicLayout = () => {
       </main>
 
       {/* Pied de page */}
-      <footer className="no-print bg-bordeaux text-white relative overflow-hidden">
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
-            <div className="md:col-span-5 space-y-5">
+      <footer className="no-print brand-surface-bordeaux bg-bordeaux text-white relative overflow-hidden">
+        {/* Halo décoratif */}
+        <div className="pointer-events-none absolute -top-24 -left-24 h-[360px] w-[360px] rounded-full bg-sun/[0.06] blur-[100px]" />
+        <div className="pointer-events-none absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-white/[0.04] blur-[120px]" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Bandeau supérieur : marque + newsletter */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 py-14 border-b border-white/10">
+            <div className="lg:col-span-5 space-y-5">
               <div className="flex items-center gap-3">
-                <img src={logo} alt="Desby" className="h-11 w-11 rounded-full object-cover ring-2 ring-white/10" />
-                <span className="font-heading text-3xl font-extrabold">Desby<span className="text-sun">.</span></span>
+                <img src={logo} alt="Desby" className="h-11 w-11 rounded-full object-cover ring-2 ring-white/15" />
+                <span className="font-heading text-3xl font-extrabold leading-none">Desby<span className="text-sun">.</span></span>
               </div>
-              <p className="text-sm text-white/65 max-w-sm leading-relaxed">
-                La plateforme ivoirienne pour trouver, réserver et évaluer des artisans qualifiés, en toute confiance.
+              <p className="text-sm text-white/70 max-w-md leading-relaxed">
+                La plateforme ivoirienne pour trouver, réserver et évaluer des techniciens qualifiés — en toute confiance, avec paiement sécurisé par escrow.
               </p>
               <div className="flex gap-2">
-                {['fa-facebook-f', 'fa-instagram', 'fa-whatsapp', 'fa-tiktok'].map((i) => (
-                  <span key={i} className="h-10 w-10 rounded-full bg-white/5 hover:bg-navy flex items-center justify-center transition-all duration-300 hover:-translate-y-1 cursor-pointer">
-                    <i className={`fa-brands ${i} text-sm`}></i>
-                  </span>
+                {[
+                  ['fa-facebook-f', 'Facebook'],
+                  ['fa-instagram', 'Instagram'],
+                  ['fa-whatsapp', 'WhatsApp'],
+                  ['fa-tiktok', 'TikTok'],
+                  ['fa-linkedin-in', 'LinkedIn'],
+                ].map(([icon, label]) => (
+                  <a key={icon} href="#" aria-label={label} className="h-10 w-10 rounded-full bg-white/5 hover:bg-sun hover:text-bordeaux flex items-center justify-center transition-all duration-300 hover:-translate-y-1">
+                    <i className={`fa-brands ${icon} text-sm`}></i>
+                  </a>
                 ))}
               </div>
             </div>
-            <div className="md:col-span-3">
-              <h3 className="font-heading text-sm font-bold uppercase tracking-widest text-sun mb-4">Explorer</h3>
+
+            <div className="lg:col-span-7">
+              <div className="rounded-3xl bg-white/[0.06] border border-white/10 p-6 sm:p-7">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[11px] font-bold uppercase tracking-widest text-sun mb-1">Newsletter</div>
+                    <div className="font-heading text-lg font-bold leading-tight">Restez informé des nouveautés Desby</div>
+                    <p className="text-sm text-white/60 mt-1">Conseils, offres et lancements de fonctionnalités — sans spam.</p>
+                  </div>
+                  <form className="flex flex-col sm:flex-row gap-2 sm:w-[360px] shrink-0" onSubmit={(e) => e.preventDefault()}>
+                    <input
+                      type="email"
+                      placeholder="votre@email.ci"
+                      className="flex-1 min-w-0 px-4 py-3 rounded-full bg-white/10 border border-white/15 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-sun/60"
+                    />
+                    <button type="submit" className="px-5 py-3 rounded-full bg-sun text-bordeaux font-semibold text-sm hover:bg-white transition-colors duration-200 shrink-0">
+                      S'abonner
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Grille de liens */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 py-12">
+            <div>
+              <h3 className="font-heading text-xs font-bold uppercase tracking-widest text-sun mb-4">Explorer</h3>
               <ul className="space-y-2.5 text-sm text-white/70">
-                <li><Link to="/search" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Trouver un artisan</Link></li>
-                <li><Link to="/pricing" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Offres artisans</Link></li>
+                <li><Link to="/search" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Trouver un technicien</Link></li>
+                <li><Link to="/pricing" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Offres techniciens</Link></li>
                 <li><Link to="/register" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Devenir partenaire</Link></li>
                 <li><Link to="/guide" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Guide d'utilisation</Link></li>
               </ul>
             </div>
-            <div className="md:col-span-4">
-              <h3 className="font-heading text-sm font-bold uppercase tracking-widest text-sun mb-4">Contact</h3>
+            <div>
+              <h3 className="font-heading text-xs font-bold uppercase tracking-widest text-sun mb-4">Techniciens</h3>
               <ul className="space-y-2.5 text-sm text-white/70">
-                <li><i className="fa-solid fa-location-dot w-5 text-white/50"></i> Abidjan, Côte d'Ivoire</li>
+                <li><Link to="/register" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Créer mon profil</Link></li>
+                <li><Link to="/pricing" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Abonnements</Link></li>
+                <li><Link to="/#how-it-works" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Comment ça marche</Link></li>
+                <li><Link to="/guide" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Aide & support</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-heading text-xs font-bold uppercase tracking-widest text-sun mb-4">Contact</h3>
+              <ul className="space-y-2.5 text-sm text-white/70">
+                <li className="flex items-start gap-2"><i className="fa-solid fa-location-dot w-4 mt-0.5 text-white/50"></i> Abidjan, Côte d'Ivoire</li>
+                <li className="flex items-start gap-2"><i className="fa-solid fa-envelope w-4 mt-0.5 text-white/50"></i> contact@desby.ci</li>
+                <li className="flex items-start gap-2"><i className="fa-solid fa-phone w-4 mt-0.5 text-white/50"></i> +225 07 00 00 00 00</li>
+                <li className="flex items-start gap-2"><i className="fa-solid fa-clock w-4 mt-0.5 text-white/50"></i> Lun–Sam, 8h–18h</li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="font-heading text-xs font-bold uppercase tracking-widest text-sun mb-4">Légal</h3>
+              <ul className="space-y-2.5 text-sm text-white/70">
+                <li><a href="#" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Conditions d'utilisation</a></li>
+                <li><a href="#" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Politique de confidentialité</a></li>
+                <li><a href="#" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Mentions légales</a></li>
+                <li><a href="#" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Cookies</a></li>
               </ul>
             </div>
           </div>
+
           {/* Crédit du développeur */}
-          <div className="mt-12 rounded-3xl bg-white/[.07] border border-white/10 p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center gap-6">
-            <div className="flex items-center gap-4 lg:flex-1 min-w-0">
-              <span className="h-14 w-14 shrink-0 rounded-2xl bg-white text-bordeaux flex items-center justify-center text-2xl"><i className="fa-solid fa-code"></i></span>
-              <div className="min-w-0">
-                <div className="text-[11px] font-bold uppercase tracking-widest text-sun">Conçu et développé par</div>
-                <div className="font-heading text-xl sm:text-2xl font-extrabold leading-tight">GRAH DESIRE JEAN IVAN</div>
-                <div className="text-sm text-white/70">Développeur Fullstack Web &amp; Mobile</div>
+          <div className="py-8 border-t border-white/10">
+            <div className="rounded-3xl bg-white/[.07] border border-white/10 p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center gap-6">
+              <div className="flex items-center gap-4 lg:flex-1 min-w-0">
+                <span className="h-14 w-14 shrink-0 rounded-2xl bg-white text-bordeaux flex items-center justify-center text-2xl"><i className="fa-solid fa-code"></i></span>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold uppercase tracking-widest text-sun">Conçu et développé par</div>
+                  <div className="font-heading text-xl sm:text-2xl font-extrabold leading-tight">GRAH DESIRE JEAN IVAN</div>
+                  <div className="text-sm text-white/70">Développeur Fullstack Web &amp; Mobile</div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <a href="mailto:desirejeanivangrah@gmail.com" className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white hover:text-bordeaux text-sm font-semibold transition-colors break-all">
+                  <i className="fa-solid fa-envelope"></i>desirejeanivangrah@gmail.com
+                </a>
+                <a href="tel:+2250566289394" className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white hover:text-bordeaux text-sm font-semibold transition-colors">
+                  <i className="fa-solid fa-phone"></i>05 66 28 93 94
+                </a>
+                <a href="tel:+2250799925931" className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white hover:text-bordeaux text-sm font-semibold transition-colors">
+                  <i className="fa-solid fa-phone"></i>07 99 92 59 31
+                </a>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2.5">
-              <a href="mailto:desirejeanivangrah@gmail.com" className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white hover:text-bordeaux text-sm font-semibold transition-colors break-all">
-                <i className="fa-solid fa-envelope"></i>desirejeanivangrah@gmail.com
-              </a>
-              <a href="tel:+2250566289394" className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white hover:text-bordeaux text-sm font-semibold transition-colors">
-                <i className="fa-solid fa-phone"></i>05 66 28 93 94
-              </a>
-              <a href="tel:+2250799925931" className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white hover:text-bordeaux text-sm font-semibold transition-colors">
-                <i className="fa-solid fa-phone"></i>07 99 92 59 31
-              </a>
-            </div>
           </div>
-          <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between gap-2 text-xs text-white/50">
+
+          {/* Barre inférieure */}
+          <div className="py-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-white/50">
             <span>&copy; {new Date().getFullYear()} Desby. Tous droits réservés.</span>
+            <span className="flex items-center gap-4">
+              <a href="#" className="hover:text-white transition-colors">Confidentialité</a>
+              <a href="#" className="hover:text-white transition-colors">CGU</a>
+              <a href="#" className="hover:text-white transition-colors">Cookies</a>
+            </span>
             <span>Développé par GRAH DESIRE JEAN IVAN · Abidjan</span>
           </div>
-        </div>
-        <div aria-hidden className="relative select-none flex justify-center font-heading font-extrabold text-[22vw] leading-[.75] text-white/10 -mb-[3vw]">
-          {'desby'.split('').map((l, i) => (
-            <span key={i} className="inline-block transition-all duration-500 ease-[cubic-bezier(.34,1.56,.64,1)] hover:-translate-y-[4vw] hover:text-white/30 hover:-rotate-6">{l}</span>
-          ))}
         </div>
       </footer>
     </div>

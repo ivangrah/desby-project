@@ -97,7 +97,7 @@ class AdminSystemController extends Controller
             'admin_id' => $request->user()->id, 'title' => $data['title'], 'body' => $data['body'], 'audience' => $data['audience'],
             'user_id' => $data['audience'] === 'user' ? $data['user_id'] : null, 'level' => $data['level'],
             'is_banner' => $data['is_banner'] ?? false, 'is_active' => true,
-            'expires_at' => !empty($data['expires_in_hours']) ? now()->addHours($data['expires_in_hours']) : null,
+            'expires_at' => !empty($data['expires_in_hours']) ? now()->addHours((int) $data['expires_in_hours']) : null,
             'recipients' => $recipients->count(),
         ]);
 
@@ -132,7 +132,7 @@ class AdminSystemController extends Controller
     public function auditLogs(Request $request)
     {
         $q = AuditLog::with('admin')->latest();
-        if ($request->filled('action')) $q->where('action', 'like', $request->action . '%');
+        if ($request->filled('action')) $q->where('action', 'like', addcslashes($request->action, '%_\\') . '%');
 
         return response()->json(['logs' => $q->paginate(20)]);
     }

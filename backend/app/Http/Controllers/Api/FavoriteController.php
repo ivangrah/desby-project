@@ -34,6 +34,10 @@ class FavoriteController extends Controller
         if (!$already && ($msg = Entitlements::blocked($user, 'favorites_limit', 'favorites', 'favoris'))) {
             return response()->json(['message' => $msg, 'upgrade' => true], 422);
         }
+        // Ajouter en favori impossible si le technicien est suspendu (retrait autorisé)
+        if (!$already && $artisan->isSuspended()) {
+            return response()->json(['message' => 'Ce technicien est suspendu.'], 422);
+        }
 
         $result = $user->favoriteArtisans()->toggle($artisan->id);
         $isFavorite = count($result['attached']) > 0;

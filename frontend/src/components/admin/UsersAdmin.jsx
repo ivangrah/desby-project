@@ -97,7 +97,7 @@ export default function UsersAdmin() {
       >
         <div className="flex flex-col sm:flex-row gap-3 mb-5">
           <div className="relative flex-1"><i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-navy/30"></i><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nom, email ou téléphone…" className="input-field !pl-11" /></div>
-          <select value={role} onChange={(e) => setRole(e.target.value)} className="input-field sm:!w-48"><option value="">Tous les rôles</option><option value="client">Clients</option><option value="artisan">Artisans</option><option value="admin">Administrateurs</option></select>
+          <select value={role} onChange={(e) => setRole(e.target.value)} className="input-field sm:!w-48"><option value="">Tous les rôles</option><option value="client">Clients</option><option value="artisan">Techniciens</option><option value="admin">Administrateurs</option></select>
         </div>
 
         {rows === null ? <SkeletonTable /> : rows.length === 0 ? <Empty icon="fa-user">Aucun utilisateur ne correspond à cette recherche.</Empty> : (
@@ -128,7 +128,7 @@ export default function UsersAdmin() {
       <Modal open={!!detail} onClose={() => setDetail(null)} title={detail && `${detail.user.first_name} ${detail.user.last_name}`} subtitle={detail && detail.user.email} size="max-w-xl">
         {detail && (() => { const u = detail.user; const st = detail.stats; return (
           <div className="space-y-5">
-            <div className="flex flex-wrap gap-2"><Pill tone={ROLE_TONE[u.role]}>{u.role}</Pill>{u.suspended_at ? <Pill tone="red">Suspendu</Pill> : <Pill tone="green">Actif</Pill>}{u.artisan_profile && <Pill tone={u.artisan_profile.is_approved ? 'green' : 'amber'}>{u.artisan_profile.verification_status}</Pill>}{u.subscription && !u.subscription.plan.endsWith('free') && <Pill tone="bordeaux">Plan {u.subscription.plan.replace('client_', '')}</Pill>}</div>
+            <div className="flex flex-wrap gap-2"><Pill tone={ROLE_TONE[u.role]}>{u.role === 'artisan' ? 'technicien' : u.role}</Pill>{u.suspended_at ? <Pill tone="red">Suspendu</Pill> : <Pill tone="green">Actif</Pill>}{u.artisan_profile && <Pill tone={u.artisan_profile.is_approved ? 'green' : 'amber'}>{u.artisan_profile.verification_status}</Pill>}{u.subscription && !u.subscription.plan.endsWith('free') && <Pill tone="bordeaux">Plan {u.subscription.plan.replace('client_', '')}</Pill>}</div>
             {u.suspended_at && <div className="rounded-xl bg-red-50 text-red-700 text-sm p-3">Suspendu le {fdatetime(u.suspended_at)} — {u.suspension_reason}</div>}
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
               <div><dt className="text-navy/40 text-xs">Téléphone</dt><dd className="font-semibold">{u.phone}</dd></div>
@@ -169,7 +169,7 @@ export default function UsersAdmin() {
             </div>
             {!editing.id && (
               <div className="grid sm:grid-cols-2 gap-4">
-                <Field label="Rôle *"><select className="input-field" value={editing.role} onChange={set('role')}><option value="client">Client</option><option value="artisan">Artisan</option><option value="admin">Administrateur</option></select></Field>
+                <Field label="Rôle *"><select className="input-field" value={editing.role} onChange={set('role')}><option value="client">Client</option><option value="artisan">Technicien</option><option value="admin">Administrateur</option></select></Field>
                 <Field label="Mot de passe" hint="Laissez vide pour en générer un"><input type="text" className="input-field" value={editing.password} onChange={set('password')} placeholder="Auto-généré" />{err('password')}</Field>
               </div>
             )}

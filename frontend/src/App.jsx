@@ -28,7 +28,7 @@ const Maintenance = lazy(() => import('./pages/errors/Maintenance'));
 
 const CLIENT_TABS = ['bookings', 'messages', 'contacts', 'favorites', 'subscription', 'profile', 'guide'];
 const ARTISAN_TABS = ['bookings', 'messages', 'contacts', 'portfolio', 'availability', 'stats', 'reviews', 'profile', 'subscription', 'guide'];
-const ADMIN_TABS = ['pending', 'users', 'bookings', 'categories', 'reviews', 'plans', 'billing', 'announcements', 'system', 'guide'];
+const ADMIN_TABS = ['pending', 'kyc', 'users', 'bookings', 'litiges', 'categories', 'reviews', 'plans', 'billing', 'announcements', 'system', 'guide'];
 
 const App = () => {
   const { maintenance, online } = useStatus();
@@ -42,6 +42,8 @@ const App = () => {
     <>
       <StatusBars />
       <Suspense fallback={<PageLoader />}>
+        {/* Fond de marque commun : le motif bordeaux/crème est présent sur toutes les pages */}
+        <div className="brand-surface min-h-screen">
         {blocked ? <Maintenance /> : (
           <Routes>
             <Route element={<PublicLayout />}>
@@ -78,6 +80,7 @@ const App = () => {
             <Route path="*" element={<NotFound />} />
           </Routes>
         )}
+        </div>
       </Suspense>
     </>
   );

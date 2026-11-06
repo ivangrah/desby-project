@@ -52,10 +52,10 @@ export default function ContactsPanel() {
         <h3 className="font-heading text-2xl font-bold">Pas encore de contacts</h3>
         <p className="text-navy/55 mt-2 max-w-md mx-auto">
           {isClient
-            ? "Quand une intervention est terminée et que vous avez noté l'artisan, il rejoint automatiquement vos contacts : vous pourrez le rappeler en un clic."
+            ? "Quand une intervention est terminée et que vous avez noté le technicien, il rejoint automatiquement vos contacts : vous pourrez le rappeler en un clic."
             : "Quand un client termine une intervention et vous note, il rejoint automatiquement vos contacts : vous pourrez échanger et le retrouver facilement."}
         </p>
-        {isClient && <Link to="/search" className="btn-primary mt-6 inline-flex">Trouver un artisan</Link>}
+        {isClient && <Link to="/search" className="btn-primary mt-6 inline-flex">Trouver un technicien</Link>}
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function ContactsPanel() {
     <div className="space-y-5">
       <div className="card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-heading text-xl font-bold">{isClient ? 'Mes artisans de confiance' : 'Mes clients'}</h3>
+          <h3 className="font-heading text-xl font-bold">{isClient ? 'Mes techniciens de confiance' : 'Mes clients'}</h3>
           <p className="text-sm text-navy/55 mt-1">{contacts.length} contact{contacts.length > 1 ? 's' : ''} · ajoutés automatiquement après chaque marché conclu et noté.</p>
         </div>
         <div className="relative sm:w-64"><i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-navy/30"></i><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" className="input-field !pl-11 !py-2.5" /></div>
@@ -78,7 +78,7 @@ export default function ContactsPanel() {
                 {c.avatar ? <img src={c.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <div className="h-14 w-14 rounded-2xl bg-navy text-white flex items-center justify-center font-heading font-bold text-lg">{c.first_name[0]}{c.last_name[0]}</div>}
                 <div className="min-w-0 flex-1">
                   <div className="font-heading font-bold text-lg leading-tight truncate">{c.first_name} {c.last_name}</div>
-                  <div className="text-xs text-navy/50 truncate">{isClient ? ((c.categories || []).join(' · ') || 'Artisan') : 'Client'}{c.city ? ` · ${c.city}` : ''}</div>
+                  <div className="text-xs text-navy/50 truncate">{isClient ? ((c.categories || []).join(' · ') || 'Technicien') : 'Client'}{c.city ? ` · ${c.city}` : ''}</div>
                 </div>
                 <button onClick={() => remove(c)} className="h-8 w-8 rounded-full text-navy/25 hover:text-red-600 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100" title="Retirer des contacts" aria-label="Retirer des contacts"><i className="fa-solid fa-user-minus text-xs"></i></button>
               </div>

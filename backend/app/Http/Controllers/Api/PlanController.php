@@ -50,6 +50,7 @@ class PlanController extends Controller
             'search_boost' => ['boolean'],
             'analytics' => ['boolean'],
             'priority_support' => ['boolean'],
+            'guarantee' => ['boolean'], // intervention garantie 30 jours (offres technicien)
             'perks' => ['nullable', 'array', 'max:12'],
             'perks.*.text' => ['required', 'string', 'max:140'],
             'perks.*.included' => ['required', 'boolean'],
@@ -62,6 +63,7 @@ class PlanController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
+        $data['guarantee'] = !empty($data['guarantee']) && $data['audience'] === 'artisan'; // garantie réservée aux offres technicien
         if (!empty($data['is_popular'])) {
             Plan::where('audience', $data['audience'])->update(['is_popular' => false]);
         }
@@ -80,9 +82,14 @@ class PlanController extends Controller
             $data['audience'] = $plan->audience;
             $data['price'] = 0;
             $data['is_active'] = true;
+            $data['guarantee'] = false; // l'offre gratuite ne bénéficie pas de la garantie
         } elseif ($data['audience'] !== $plan->audience && Subscription::where('plan', $plan->code)->exists()) {
             return response()->json(['message' => "Impossible de changer le public d'une offre qui a déjà des abonnés."], 422);
         }
+        if (!array_key_exists('guarantee', $data)) {
+            $data['guarantee'] = $plan->guarantee;
+        }
+        $data['guarantee'] = (bool) $data['guarantee'] && $data['audience'] === 'artisan';
         if (!empty($data['is_popular'])) {
             Plan::where('id', '!=', $plan->id)->where('audience', $data['audience'])->update(['is_popular' => false]);
         }

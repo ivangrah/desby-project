@@ -68,10 +68,10 @@ class ReviewController extends Controller
             $totalReviews = Review::where('artisan_id', $booking->artisan_id)->count();
             $averageRating = Review::where('artisan_id', $booking->artisan_id)->avg('rating');
 
-            $artisanProfile->update([
+            $artisanProfile->forceFill([
                 'total_reviews' => $totalReviews,
                 'average_rating' => round($averageRating, 2)
-            ]);
+            ])->save();
         }
 
         Notifier::send($booking->artisan, 'review.new', 'Nouvel avis', $user->first_name . ' vous a donné ' . $review->rating . '/5.', '/artisan/dashboard/reviews');

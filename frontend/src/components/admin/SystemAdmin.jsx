@@ -75,7 +75,7 @@ export default function SystemAdmin() {
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Arrêter toute la plateforme ?" subtitle="À utiliser en cas de panne, d'incident de sécurité ou de mise à jour importante.">
         <div className="space-y-4">
           <ul className="text-sm text-navy/70 space-y-2">
-            <li><i className="fa-solid fa-circle-xmark text-red-500 w-5"></i>Clients et artisans seront bloqués immédiatement.</li>
+            <li><i className="fa-solid fa-circle-xmark text-red-500 w-5"></i>Clients et techniciens seront bloqués immédiatement.</li>
             <li><i className="fa-solid fa-envelope text-bordeaux w-5"></i>{notify ? 'Tous les utilisateurs recevront un email et une notification.' : "Aucun message ne sera envoyé (case décochée)."}</li>
             <li><i className="fa-solid fa-circle-check text-vert w-5"></i>Vous restez connecté et gardez tous vos accès.</li>
             <li><i className="fa-solid fa-circle-check text-vert w-5"></i>Les paiements en cours (Genius Pay) continuent d'être enregistrés.</li>

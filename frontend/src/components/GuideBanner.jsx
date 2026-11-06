@@ -8,7 +8,7 @@ export default function GuideBanner({ role, to }) {
   if (hidden) return null;
 
   const close = () => { setHidden(true); try { localStorage.setItem(key, '1'); } catch { /* stockage indisponible */ } };
-  const text = { client: 'Trouver un artisan, réserver, négocier un prix : tout est expliqué pas à pas.', artisan: 'Profil, portfolio, planning, demandes, abonnement : prenez 5 minutes pour bien démarrer.', admin: 'Validation, comptes, offres, facturation, maintenance et mise en production : le mode d’emploi complet.' }[role];
+  const text = { client: 'Trouver un technicien, réserver, négocier un prix : tout est expliqué pas à pas.', artisan: 'Profil, portfolio, planning, demandes, abonnement : prenez 5 minutes pour bien démarrer.', admin: 'Validation, comptes, offres, facturation, maintenance et mise en production : le mode d’emploi complet.' }[role];
 
   return (
     <div className="card !p-5 flex flex-wrap items-center gap-4 !bg-vert-soft !border-vert-line animate-fade-up">

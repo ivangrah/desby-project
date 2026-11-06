@@ -53,7 +53,7 @@ export default function BillingAdmin() {
 
   const submitGrant = async (e) => {
     e.preventDefault();
-    if (!grant.user) return toast('Choisissez un artisan.', 'error');
+    if (!grant.user) return toast('Choisissez un technicien.', 'error');
     setBusy(true);
     try {
       const r = await api.post('/admin/subscriptions/grant', { user_id: grant.user.id, plan: grant.plan, days: grant.days || undefined, amount: grant.amount || 0, note: grant.note || undefined });
@@ -63,7 +63,7 @@ export default function BillingAdmin() {
   };
 
   const refund = async (t) => {
-    if (!window.confirm(`Marquer la transaction ${t.invoice_number || t.reference} comme remboursée ? L'artisan repassera au plan gratuit.`)) return;
+    if (!window.confirm(`Marquer la transaction ${t.invoice_number || t.reference} comme remboursée ? Le technicien repassera au plan gratuit.`)) return;
     try { const r = await api.post(`/admin/transactions/${t.id}/refund`); toast(r.data.message); load(meta.page); } catch (err) { toast(errorMessage(err), 'error'); }
   };
 
@@ -98,13 +98,13 @@ export default function BillingAdmin() {
 
         {view === 'transactions' && (<>
           <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
-            <input className="input-field !py-2.5 lg:col-span-2" placeholder="Artisan, facture, référence…" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
+            <input className="input-field !py-2.5 lg:col-span-2" placeholder="Technicien, facture, référence…" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
             <select className="input-field !py-2.5" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}><option value="">Tous statuts</option>{Object.entries(STATUS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}</select>
             <input type="date" className="input-field !py-2.5" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} title="Du" />
             <input type="date" className="input-field !py-2.5" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} title="Au" />
           </div>
           {rows === null ? <SkeletonTable /> : rows.length === 0 ? <Empty icon="fa-file-invoice">Aucune transaction.</Empty> : (
-            <Table head={['Date', 'Facture', 'Artisan', 'Offre', 'Montant', 'Statut', '']}>
+            <Table head={['Date', 'Facture', 'Technicien', 'Offre', 'Montant', 'Statut', '']}>
               {rows.map((t) => { const [label, tone] = STATUS[t.status] || [t.status, 'neutral']; return (
                 <tr key={t.id} className="hover:bg-vert-pale/60">
                   <td className="px-3 py-3 text-xs">{fdatetime(t.created_at)}</td>
@@ -126,7 +126,7 @@ export default function BillingAdmin() {
 
         {view === 'subscriptions' && (<>
           <div className="flex flex-wrap gap-3 mb-5">
-            <select className="input-field !py-2.5 !w-auto" value={subFilter.audience} onChange={(e) => setSubFilter({ ...subFilter, audience: e.target.value })}><option value="">Clients et artisans</option><option value="client">Clients</option><option value="artisan">Artisans</option></select>
+            <select className="input-field !py-2.5 !w-auto" value={subFilter.audience} onChange={(e) => setSubFilter({ ...subFilter, audience: e.target.value })}><option value="">Clients et techniciens</option><option value="client">Clients</option><option value="artisan">Techniciens</option></select>
             <select className="input-field !py-2.5 !w-auto" value={subFilter.state} onChange={(e) => setSubFilter({ ...subFilter, state: e.target.value })}><option value="">Tous les états</option><option value="active">Actifs (renouvelables)</option><option value="cancelled">Résiliés (fin de période)</option><option value="expired">Échus</option></select>
           </div>
           {subs === null ? <SkeletonTable /> : subs.length === 0 ? <Empty icon="fa-crown">Aucun abonné payant pour le moment.</Empty> : (
@@ -147,17 +147,17 @@ export default function BillingAdmin() {
         </>)}
       </Section>
 
-      <Modal open={!!grant} onClose={() => setGrant(null)} title="Attribuer une formule" subtitle="Geste commercial ou paiement reçu hors ligne : l'artisan est notifié et une facture est créée.">
+      <Modal open={!!grant} onClose={() => setGrant(null)} title="Attribuer une formule" subtitle="Geste commercial ou paiement reçu hors ligne : le technicien est notifié et une facture est créée.">
         {grant && (
           <form onSubmit={submitGrant} className="space-y-4">
             <Field label="Compte *">
               {grant.user ? <div className="flex items-center justify-between bg-vert-soft rounded-xl px-4 py-3"><span className="font-semibold">{grant.user.first_name} {grant.user.last_name}</span><button type="button" onClick={() => setGrant({ ...grant, user: null, term: '' })} className="text-xs font-bold text-bordeaux">Changer</button></div> : (
-                <div className="relative"><input className="input-field" placeholder="Rechercher un client ou un artisan…" value={grant.term} onChange={(e) => searchArtisan(e.target.value)} />
-                  {artisans.length > 0 && <div className="absolute z-10 mt-1 w-full bg-white rounded-xl shadow-elevated overflow-hidden">{artisans.map((a) => <button type="button" key={a.id} onClick={() => { setGrant({ ...grant, user: a, plan: (plans.find((p) => p.price > 0 && p.audience === a.role) || {}).code || '' }); setArtisans([]); }} className="w-full text-left px-4 py-2.5 hover:bg-vert-pale text-sm"><strong>{a.first_name} {a.last_name}</strong> <span className="text-navy/40">· {a.role === 'client' ? 'client' : 'artisan'} · {a.city || a.email}</span></button>)}</div>}
+                <div className="relative"><input className="input-field" placeholder="Rechercher un client ou un technicien…" value={grant.term} onChange={(e) => searchArtisan(e.target.value)} />
+                  {artisans.length > 0 && <div className="absolute z-10 mt-1 w-full bg-white rounded-xl shadow-elevated overflow-hidden">{artisans.map((a) => <button type="button" key={a.id} onClick={() => { setGrant({ ...grant, user: a, plan: (plans.find((p) => p.price > 0 && p.audience === a.role) || {}).code || '' }); setArtisans([]); }} className="w-full text-left px-4 py-2.5 hover:bg-vert-pale text-sm"><strong>{a.first_name} {a.last_name}</strong> <span className="text-navy/40">· {a.role === 'client' ? 'client' : 'technicien'} · {a.city || a.email}</span></button>)}</div>}
                 </div>)}
             </Field>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="Formule *" hint={grant.user ? `Offres ${grant.user.role === 'client' ? 'clients' : 'artisans'} uniquement` : 'Choisissez d\'abord le compte'}><select className="input-field" value={grant.plan} onChange={(e) => setGrant({ ...grant, plan: e.target.value })}>{plans.filter((p) => p.price > 0 && (!grant.user || p.audience === grant.user.role)).map((p) => <option key={p.code} value={p.code}>{p.name} · {p.audience === 'client' ? 'client' : 'artisan'} ({fcfa(p.price)})</option>)}</select></Field>
+              <Field label="Formule *" hint={grant.user ? `Offres ${grant.user.role === 'client' ? 'clients' : 'techniciens'} uniquement` : 'Choisissez d\'abord le compte'}><select className="input-field" value={grant.plan} onChange={(e) => setGrant({ ...grant, plan: e.target.value })}>{plans.filter((p) => p.price > 0 && (!grant.user || p.audience === grant.user.role)).map((p) => <option key={p.code} value={p.code}>{p.name} · {p.audience === 'client' ? 'client' : 'technicien'} ({fcfa(p.price)})</option>)}</select></Field>
               <Field label="Durée (jours)" hint="Vide = durée de l'offre"><input type="number" min="1" className="input-field" value={grant.days} onChange={(e) => setGrant({ ...grant, days: e.target.value })} /></Field>
               <Field label="Montant encaissé (FCFA)" hint="0 = offert"><input type="number" min="0" className="input-field" value={grant.amount} onChange={(e) => setGrant({ ...grant, amount: e.target.value })} /></Field>
               <Field label="Note interne"><input className="input-field" maxLength={200} placeholder="Ex : paiement Wave" value={grant.note} onChange={(e) => setGrant({ ...grant, note: e.target.value })} /></Field>

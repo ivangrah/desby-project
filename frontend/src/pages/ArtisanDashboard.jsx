@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext';
 import api, { errorMessage } from '../services/api';
 import Tabs from '../components/ui/Tabs';
 import { StatusBadge } from '../components/ui/Badge';
+import ProgressBar from '../components/ui/ProgressBar';
 import { SkeletonList, SkeletonStats } from '../components/ui/Skeleton';
 import Chat from '../components/Chat';
 import ContactsPanel from '../components/ContactsPanel';
@@ -17,6 +18,8 @@ import AvatarUploader from '../components/AvatarUploader';
 import SubscriptionManager from '../components/SubscriptionManager';
 import GuideView from '../components/GuideView';
 import GuideBanner from '../components/GuideBanner';
+import KycBanner from '../components/KycBanner';
+import KycModal from '../components/KycModal';
 
 const TABS = [
   { id: 'overview', label: "Vue d'ensemble" },
@@ -66,6 +69,26 @@ const ArtisanDashboard = () => {
   const [refuseTarget, setRefuseTarget] = useState(null);
   const [refuseReason, setRefuseReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [artisanTracking, setArtisanTracking] = useState({}); // bookingId -> { client lat/lng }
+
+  // KYC
+  const [kycStatus, setKycStatus] = useState(user.kyc_status || 'none');
+  const [kycRejectionReason, setKycRejectionReason] = useState('');
+  const [kycModal, setKycModal] = useState(false);
+
+  // Disponibilité en direct (visible immédiatement dans la recherche)
+  const [availableNow, setAvailableNow] = useState(true);
+  const [toggling, setToggling] = useState(false);
+  useEffect(() => { api.get('/artisan/availability').then((r) => setAvailableNow(!!r.data.available_now)).catch(() => {}); }, []);
+
+  const toggleAvailability = async () => {
+    setToggling(true);
+    try {
+      const r = await api.post('/artisan/availability', { available_now: !availableNow });
+      setAvailableNow(r.data.available_now);
+      toast(r.data.message);
+    } catch (e) { toast(errorMessage(e, 'Changement impossible.'), 'error'); } finally { setToggling(false); }
+  };
 
   const loadBookings = useCallback(async () => {
     try {
@@ -77,7 +100,36 @@ const ArtisanDashboard = () => {
   }, []);
 
   useEffect(() => { loadBookings(); }, [currentTab, loadBookings]);
+
+  // Suivi client : position GPS partagée par le client (pour trouver le domicile)
+  useEffect(() => {
+    const enCours = (bookings || []).filter((b) => b.status === 'en_cours');
+    if (enCours.length === 0) { setArtisanTracking({}); return; }
+    let cancelled = false;
+    const fetchAll = async () => {
+      const results = await Promise.all(enCours.map((b) =>
+        api.get(`/bookings/${b.id}/tracking`).then((r) => [b.id, r.data]).catch(() => [b.id, null])
+      ));
+      if (cancelled) return;
+      const next = {};
+      results.forEach(([id, d]) => { if (d) next[id] = d; });
+      setArtisanTracking(next);
+    };
+    fetchAll();
+    const iv = setInterval(fetchAll, 30000);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, [bookings]);
   useEffect(() => { api.get('/categories').then((r) => setCategories(r.data.categories)).catch(() => {}); }, []);
+
+  // KYC status
+  const loadKyc = useCallback(async () => {
+    try {
+      const r = await api.get('/kyc/status');
+      setKycStatus(r.data.kyc_status);
+      if (r.data.document?.rejection_reason) setKycRejectionReason(r.data.document.rejection_reason);
+    } catch { /* silencieux */ }
+  }, []);
+  useEffect(() => { loadKyc(); }, [loadKyc]);
 
   const act = async (fn, okMsg) => {
     setBusy(true);
@@ -105,6 +157,62 @@ const ArtisanDashboard = () => {
     e.preventDefault();
     const ok = await act(() => api.patch(`/bookings/${refuseTarget}/status`, { status: 'annulee', cancellation_reason: refuseReason }), 'Réservation refusée.');
     if (ok) { setRefuseTarget(null); setRefuseReason(''); }
+  };
+
+  const startIntervention = async (b) => {
+    let eta = 15;
+    const input = window.prompt('Temps estimé d\'arrivée (minutes) ?', '15');
+    if (input === null) return; // annulé
+    const parsed = parseInt(input, 10);
+    if (!isNaN(parsed) && parsed > 0) eta = parsed;
+
+    let lat = null, lng = null;
+    if (navigator.geolocation) {
+      try {
+        const pos = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 8000, maximumAge: 60000 });
+        });
+        lat = pos.coords.latitude;
+        lng = pos.coords.longitude;
+      } catch { /* géoloc optionnelle */ }
+    }
+
+    await act(() => api.patch(`/bookings/${b.id}/status`, {
+      status: 'en_cours',
+      eta_minutes: eta,
+      latitude: lat,
+      longitude: lng,
+    }), `Intervention démarrée — arrivée estimée dans ${eta} min.`);
+  };
+
+  const downloadDevis = async (b) => {
+    try {
+      const r = await api.get(`/devis/booking/${b.id}/pdf`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([r.data], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desby-devis-${b.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast('Devis généré.');
+    } catch (e) { toast(errorMessage(e, 'Génération du devis impossible.'), 'error'); }
+  };
+
+  const downloadFacture = async (b) => {
+    try {
+      const r = await api.get(`/invoices/booking/${b.id}/pdf`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([r.data], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desby-facture-${b.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast('Facture générée.');
+    } catch (e) { toast(errorMessage(e, 'Génération de la facture impossible.'), 'error'); }
   };
 
   const saveProfile = async (e) => {
@@ -149,6 +257,10 @@ const ArtisanDashboard = () => {
 
   return (
     <div className="space-y-6">
+      {/* KYC Banner */}
+      <KycBanner kycStatus={kycStatus} rejectionReason={kycRejectionReason} onVerify={() => setKycModal(true)} />
+      <KycModal open={kycModal} onClose={() => setKycModal(false)} onSuccess={loadKyc} />
+
       <div className="lg:hidden"><Tabs id="artisan" current={currentTab} onChange={changeTab} tabs={TABS} /></div>
 
       {/* ============ VUE D'ENSEMBLE ============ */}
@@ -172,6 +284,28 @@ const ArtisanDashboard = () => {
             </div>
           )}
 
+          {/* Disponibilité en direct */}
+          <div className={`card flex flex-col sm:flex-row sm:items-center justify-between gap-4 !border-2 transition-colors ${availableNow ? '!border-vert bg-vert-soft/50' : '!border-navy/10'}`}>
+            <div className="flex items-center gap-4">
+              <span className={`h-12 w-12 rounded-2xl flex items-center justify-center text-xl ${availableNow ? 'bg-vert text-white' : 'bg-navy/10 text-navy/50'}`}><i className="fa-solid fa-signal"></i></span>
+              <div>
+                <h4 className="font-heading font-bold text-lg">{availableNow ? 'Vous êtes disponible' : 'Vous êtes en mission'}</h4>
+                <p className="text-sm text-navy/60">{availableNow ? 'Visible comme « Disponible » dans la recherche des clients.' : 'Masqué des résultats « disponibles maintenant » jusqu\'à votre retour.'}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={availableNow}
+              disabled={toggling}
+              onClick={toggleAvailability}
+              className={`relative h-9 w-20 rounded-full transition-colors duration-300 shrink-0 ${availableNow ? 'bg-vert' : 'bg-navy/25'} disabled:opacity-60`}
+            >
+              <span className={`absolute top-1 h-7 w-7 rounded-full bg-white shadow transition-all duration-300 ${availableNow ? 'left-11' : 'left-1'}`}></span>
+              <span className="sr-only">Basculer ma disponibilité</span>
+            </button>
+          </div>
+
           {user.artisan_profile?.is_approved === false || profile.is_approved === false ? (
             <div className="card !border-sun/50 bg-sun-soft flex gap-4 items-start">
               <i className="fa-solid fa-hourglass-half text-xl mt-1"></i>
@@ -182,7 +316,7 @@ const ArtisanDashboard = () => {
           {done < profileChecklist.length && (
             <div className="card">
               <div className="flex items-center justify-between mb-3"><h4 className="font-heading font-bold text-lg">Complétez votre profil</h4><span className="text-sm font-bold text-bordeaux">{done}/{profileChecklist.length}</span></div>
-              <div className="h-2 rounded-full bg-vert-soft overflow-hidden mb-4"><div className="h-full bg-bordeaux rounded-full transition-all duration-700" style={{ width: `${(done / profileChecklist.length) * 100}%` }}></div></div>
+              <div className="h-2 rounded-full bg-vert-soft overflow-hidden mb-4"><ProgressBar value={done} max={profileChecklist.length} bg="bordeaux" height="2" /></div>
               <div className="flex flex-wrap gap-2">
                 {profileChecklist.map((c) => (
                   <button key={c.label} onClick={() => changeTab(c.to)} className={`text-sm font-semibold px-3.5 py-2 rounded-full border-2 transition-colors ${c.ok ? 'border-vert-line bg-vert-soft text-vert' : 'border-navy/10 hover:border-bordeaux hover:text-bordeaux'}`}>
@@ -194,7 +328,7 @@ const ArtisanDashboard = () => {
           )}
 
           {pending.length > 0 && (
-            <div className="card !bg-bordeaux text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="card !bg-bordeaux brand-surface-bordeaux text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div><h4 className="font-heading text-xl font-bold">{pending.length} demande{pending.length > 1 ? 's' : ''} en attente de réponse</h4><p className="text-sm text-white/70 mt-1">Répondre vite améliore votre visibilité et vos chances d'être choisi.</p></div>
               <button onClick={() => changeTab('bookings')} className="btn-outline !bg-white !border-white !text-bordeaux hover:!bg-navy hover:!text-white hover:!border-navy shrink-0">Voir les demandes</button>
             </div>
@@ -215,6 +349,7 @@ const ArtisanDashboard = () => {
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="font-heading font-bold text-lg">{b.client.first_name} {b.client.last_name}</span>
                       {b.client_badge && <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sun-soft text-navy" title="Ce client a un abonnement Premium : répondre en priorité"><i className="fa-solid fa-crown text-sun mr-1"></i>Client Premium</span>}
+                      {b.client_loyalty_badge && <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-bordeaux-soft text-bordeaux" title="Client régulier sur Desby"><i className="fa-solid fa-medal mr-1"></i>{b.client_loyalty_badge}</span>}
                       <StatusBadge status={b.status} />
                       {b.category && <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-vert-soft text-vert">{b.category.name}</span>}
                     </div>
@@ -232,10 +367,51 @@ const ArtisanDashboard = () => {
                       </>
                     )}
                     {b.status === 'confirmee' && (
-                      <button disabled={busy} onClick={() => act(() => api.patch(`/bookings/${b.id}/status`, { status: 'en_cours' }), 'Intervention démarrée.')} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-play"></i> Démarrer</button>
+                      <button disabled={busy} onClick={() => startIntervention(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-play"></i> Démarrer</button>
+                    )}
+                    {(b.status === 'confirmee' || b.status === 'terminee') && (
+                      <button onClick={() => downloadDevis(b)} className="btn-outline !py-2.5 text-sm !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white"><i className="fa-solid fa-file-pdf"></i> Générer le devis</button>
+                    )}
+                    {b.status === 'terminee' && (
+                      <button onClick={() => downloadFacture(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-file-invoice-dollar"></i> Générer la facture</button>
+                    )}
+                    {b.escrow_status === 'held' && b.status === 'terminee' && (
+                      <span className="text-xs text-navy/55 font-semibold self-center">En attente de validation du client pour la libération des fonds.</span>
                     )}
                     {b.status === 'en_cours' && <span className="text-xs text-navy/55 font-semibold self-center">Le client validera la fin des travaux.</span>}
+                    {b.status === 'en_cours' && artisanTracking[b.id] && artisanTracking[b.id].client?.latitude && (
+                      <div className="w-full rounded-2xl bg-bordeaux-soft p-3 text-navy mt-2">
+                        <div className="flex items-center gap-2 font-bold text-bordeaux">
+                          <i className="fa-solid fa-location-dot animate-pulse"></i>
+                          Position du client partagée
+                        </div>
+                        <div className="text-sm text-navy/70 mt-1">
+                          Le client a partagé sa position pour que vous trouviez son domicile.
+                          {artisanTracking[b.id].client?.first_name && <span className="block text-xs text-navy/50 mt-0.5">Partagé par {artisanTracking[b.id].client.first_name}</span>}
+                          {artisanTracking[b.id].client?.location_shared_at && (
+                            <span className="block text-xs text-navy/50 mt-0.5">
+                              <i className="fa-regular fa-clock mr-1"></i>Dernière mise à jour : {new Date(artisanTracking[b.id].client.location_shared_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
+                  {b.escrow_status === 'held' && (
+                    <p className="text-xs font-semibold text-navy/60 md:w-full"><i className="fa-solid fa-lock text-bordeaux mr-1"></i>Fonds bloqués via escrow — libération après validation client.</p>
+                  )}
+                  {b.escrow_status === 'disputed' && (
+                    <p className="text-xs font-semibold text-red-600 md:w-full"><i className="fa-solid fa-triangle-exclamation mr-1"></i>Litige ouvert par le client — la plateforme examine la situation. Les fonds restent bloqués.</p>
+                  )}
+                  {b.escrow_status === 'refunded' && (
+                    <p className="text-xs font-semibold text-navy/60 md:w-full"><i className="fa-solid fa-rotate-left mr-1"></i>Litige résolu : remboursement du client au titre de la garantie.</p>
+                  )}
+                  {b.escrow_status === 'released' && (
+                    <p className="text-xs font-semibold text-vert md:w-full"><i className="fa-solid fa-circle-check mr-1"></i>Paiement libéré par le client.</p>
+                  )}
+                  {b.escrow_status === 'reprise' && (
+                    <p className="text-xs font-semibold text-bordeaux md:w-full"><i className="fa-solid fa-arrows-rotate mr-1"></i>Reprise confiée à un autre technicien par la plateforme (garantie Satisfait ou Refait).</p>
+                  )}
                 </div>
               ))}
             </div>
@@ -253,7 +429,7 @@ const ArtisanDashboard = () => {
       {/* ============ PROFIL ============ */}
       {currentTab === 'profile' && (
         <form onSubmit={saveProfile} className="card max-w-3xl space-y-6">
-          <h3 className="font-heading text-xl font-bold">Mon profil artisan</h3>
+          <h3 className="font-heading text-xl font-bold">Mon profil technicien</h3>
           <AvatarUploader />
 
           <div className="grid sm:grid-cols-2 gap-4">

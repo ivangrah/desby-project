@@ -55,5 +55,30 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('messages', fn (Request $r) => [
             Limit::perMinute(30)->by('msg|' . ($r->user()?->id ?? $r->ip()))->response($tooMany('Vous envoyez trop de messages. Patientez un instant.')),
         ]);
+
+        // Réservations : évite le spam de demandes envoyées aux techniciens
+        RateLimiter::for('bookings', fn (Request $r) => [
+            Limit::perMinute(6)->by('book|' . ($r->user()?->id ?? $r->ip()))->response($tooMany('Trop de demandes de réservation. Patientez un instant.')),
+        ]);
+
+        // Avis : limite le brigading de notes et de réponses
+        RateLimiter::for('reviews', fn (Request $r) => [
+            Limit::perMinute(5)->by('rev|' . ($r->user()?->id ?? $r->ip()))->response($tooMany('Trop d\'avis envoyés. Patientez un instant.')),
+        ]);
+
+        // Paiements : limite la création de transactions et les appels vers la passerelle
+        RateLimiter::for('payments', fn (Request $r) => [
+            Limit::perMinute(5)->by('pay|' . ($r->user()?->id ?? $r->ip()))->response($tooMany('Trop de tentatives de paiement. Patientez une minute.')),
+        ]);
+
+        // Uploads d'avatar : évite de remplir le disque
+        RateLimiter::for('avatar', fn (Request $r) => [
+            Limit::perMinute(3)->by('ava|' . ($r->user()?->id ?? $r->ip()))->response($tooMany('Trop d\'envois d\'image. Patientez un instant.')),
+        ]);
+
+        // Dossier KYC : quelques essais suffisent (les documents sont volumineux)
+        RateLimiter::for('kyc', fn (Request $r) => [
+            Limit::perMinutes(10, 8)->by('kyc|' . ($r->user()?->id ?? $r->ip()))->response($tooMany('Trop de tentatives d\'envoi de vos documents. Patientez quelques minutes avant de réessayer.')),
+        ]);
     }
 }

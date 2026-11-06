@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PaymentTransaction;
 use App\Models\Plan;
 use App\Services\Entitlements;
+use App\Services\Loyalty;
 use App\Services\Notifier;
 use Illuminate\Http\Request;
 
@@ -41,6 +42,8 @@ class SubscriptionController extends Controller
             'total_days' => $totalDays,
             'will_renew' => $paid && !$sub?->cancelled_at,
             'usage' => Entitlements::usage($user),
+            'loyalty_discount' => $user->role === 'client' ? Loyalty::discount($user) : 0,
+            'loyalty_badge' => $user->role === 'client' ? Loyalty::badge($user) : null,
             'pending_payment' => $pending ? ['reference' => $pending->reference, 'plan' => $pending->subscription_plan, 'amount' => $pending->amount, 'created_at' => $pending->created_at] : null,
             'plans' => Plan::where('audience', $audience)->where('is_active', true)->orderBy('sort_order')->get(),
         ]);

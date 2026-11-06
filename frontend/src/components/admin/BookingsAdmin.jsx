@@ -40,7 +40,7 @@ export default function BookingsAdmin() {
         <option value="">Tous les statuts</option><option value="en_attente">En attente</option><option value="confirmee">Confirmée</option><option value="en_cours">En cours</option><option value="terminee">Terminée</option><option value="annulee">Annulée</option>
       </select>}>
       {rows === null ? <SkeletonTable /> : rows.length === 0 ? <Empty icon="fa-calendar">Aucune réservation.</Empty> : (
-        <Table head={['#', 'Client', 'Artisan', 'Métier', 'Date prévue', 'Prix', 'Statut', '']}>
+        <Table head={['#', 'Client', 'Technicien', 'Métier', 'Date prévue', 'Prix', 'Statut', '']}>
           {rows.map((b) => (
             <tr key={b.id} className="hover:bg-vert-pale/60">
               <td className="px-3 py-3 font-bold text-navy/40">#{b.id}</td>
@@ -57,7 +57,7 @@ export default function BookingsAdmin() {
       )}
       <Pagination page={meta.page} last={meta.last} onChange={load} />
 
-      <Modal open={!!target} onClose={() => setTarget(null)} title={`Annuler la réservation #${target?.id}`} subtitle="Le client et l'artisan seront notifiés.">
+      <Modal open={!!target} onClose={() => setTarget(null)} title={`Annuler la réservation #${target?.id}`} subtitle="Le client et le technicien seront notifiés.">
         <form onSubmit={cancel} className="space-y-4">
           <Field label="Motif *"><textarea required rows={3} value={reason} onChange={(e) => setReason(e.target.value)} className="input-field" placeholder="Ex : litige, suspicion de fraude…" /></Field>
           <button disabled={busy} className="w-full py-3.5 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">{busy ? 'Annulation…' : "Annuler la réservation"}</button>

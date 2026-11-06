@@ -3,15 +3,13 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import api from '../services/api';
+import { usePlans } from '../hooks/useApi';
 import PageHeader from '../components/PageHeader';
 import { Skeleton } from '../components/ui/Skeleton';
 
-const fcfa = (n) => Number(n).toLocaleString('fr-FR');
-
 const AUDIENCES = [
-  { id: 'client', label: 'Je cherche des artisans', icon: 'fa-user' },
-  { id: 'artisan', label: 'Je suis artisan', icon: 'fa-screwdriver-wrench' },
+  { id: 'client', label: 'Je cherche des techniciens', icon: 'fa-user' },
+  { id: 'artisan', label: 'Je suis technicien', icon: 'fa-screwdriver-wrench' },
 ];
 
 const Pricing = () => {
@@ -19,25 +17,22 @@ const Pricing = () => {
   const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-
   const ownAudience = user?.role === 'client' ? 'client' : user?.role === 'artisan' ? 'artisan' : null;
   const [audience, setAudience] = useState(params.get('audience') || ownAudience || 'artisan');
-  const [plans, setPlans] = useState(null);
+  const { plans, isLoading: plansLoading, skeletonKey: plansSkeleton } = usePlans(audience);
   const [currentCode, setCurrentCode] = useState(null);
 
-  useEffect(() => { if (ownAudience && !params.get('audience')) setAudience(ownAudience); }, [ownAudience]); // eslint-disable-line react-hooks/exhaustive-deps
-
   useEffect(() => {
-    let stale = false;   // ignore la réponse d'un public qu'on a quitté entre-temps
-    setPlans(null);
-    api.get('/plans', { params: { audience } }).then((r) => { if (!stale) setPlans(r.data.plans); }).catch(() => { if (!stale) setPlans([]); });
-    return () => { stale = true; };
-  }, [audience]);
+    if (ownAudience && !params.get('audience')) setAudience(ownAudience);
+  }, [ownAudience]);
 
-  // Offre actuelle de l'utilisateur connecté (y compris l'offre gratuite par défaut)
+  // Offre actuelle de l'utilisateur connecté
   useEffect(() => {
     if (!ownAudience) return;
-    api.get('/subscription').then((r) => setCurrentCode(r.data.plan?.code)).catch(() => {});
+    import('../services/api').then((mod) => {
+      const api2 = mod.default;
+      api2.get('/subscription').then((r) => setCurrentCode(r.data.plan?.code)).catch(() => {});
+    });
   }, [ownAudience]);
 
   const switchAudience = (a) => { setAudience(a); setParams({ audience: a }, { replace: true }); };
@@ -46,8 +41,8 @@ const Pricing = () => {
 
   const choose = (plan) => {
     if (!isAuthenticated) { toast('Créez un compte ou connectez-vous pour souscrire.', 'info'); return navigate(`/register`); }
-    if (mismatch) return toast(`Ces offres sont réservées aux ${audience === 'client' ? 'clients' : 'artisans'}.`, 'error');
-    navigate(manageTo);   // le paiement, le renouvellement et la résiliation se font dans « Mon abonnement »
+    if (mismatch) return toast(`Ces offres sont réservées aux ${audience === 'client' ? 'clients' : 'techniciens'}.`, 'error');
+    navigate(manageTo);
   };
 
   return (
@@ -64,7 +59,7 @@ const Pricing = () => {
         <div className="inline-flex p-1.5 bg-white rounded-full shadow-soft border border-navy/5 max-w-full overflow-x-auto">
           {AUDIENCES.map((a) => (
             <button key={a.id} onClick={() => switchAudience(a.id)} className={`relative px-5 sm:px-7 py-3 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${audience === a.id ? 'text-white' : 'text-navy/55 hover:text-navy'}`}>
-              {audience === a.id && <motion.span layoutId="aud-pill" className="absolute inset-0 rounded-full bg-navy" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
+              {audience === a.id && <motion.span layoutId="aud-pill" className="absolute inset-0 rounded-full bg-bordeaux" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
               <span className="relative"><i className={`fa-solid ${a.icon} mr-2`}></i>{a.label}</span>
             </button>
           ))}
@@ -72,17 +67,22 @@ const Pricing = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 items-stretch">
-        {plans === null ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-[30rem] !rounded-2xl" />) : plans.length === 0 ? (
+        {plans === null && !plansLoading ? [...Array(3)].map((_, i) => <Skeleton key={i} className="h-[30rem] !rounded-2xl" />) : plansLoading ? (
+          <div className="col-span-full text-center py-12">
+            <span className="animate-spin h-8 w-8 mx-auto border-2 border-bordeaux rounded-full"></span>
+            <p className="mt-4 text-navy/50">Chargement des offres...</p>
+          </div>
+        ) : plans.length === 0 ? (
           <p className="col-span-full text-center text-navy/50 py-12">Les offres sont momentanément indisponibles.</p>
         ) : plans.map((plan) => {
           const isCurrent = currentCode === plan.code;
           return (
             <div key={`${audience}-${plan.id}`} className={`card card-accent flex flex-col justify-between !p-8 relative animate-fade-up ${plan.is_popular ? '!border-2 !border-bordeaux shadow-elevated' : ''}`}>
-              {plan.is_popular && <span className="absolute -top-3.5 right-6 bg-vert text-white px-3 py-1 text-xs font-bold uppercase rounded-full dot-pulse">Recommandé</span>}
+              {plan.is_popular && <span className="absolute -top-3.5 right-6 bg-vert text-white px-3 py-1 text-xs font-bold uppercase rounded-full">Recommandé</span>}
               {isCurrent && <span className="absolute -top-3.5 left-6 bg-bordeaux text-white px-3 py-1 text-xs font-bold uppercase rounded-full">Votre offre</span>}
               <div className="space-y-6">
                 <div><h3 className="font-heading text-2xl font-bold">{plan.name}</h3><p className="text-sm text-navy/50 mt-1">{plan.description}</p></div>
-                <div className="flex items-baseline gap-1"><span className="font-heading text-5xl font-extrabold text-bordeaux">{plan.price === 0 ? '0' : fcfa(plan.price)}</span><span className="text-navy/50 font-semibold">FCFA{plan.price > 0 ? ` / ${plan.duration_days === 30 ? 'mois' : `${plan.duration_days} jours`}` : ''}</span></div>
+                <div className="flex items-baseline gap-1"><span className="font-heading text-5xl font-extrabold text-bordeaux">{plan.price === 0 ? '0' : Number(plan.price).toLocaleString('fr-FR')}</span><span className="text-navy/50 font-semibold">FCFA{plan.price > 0 ? ` / ${plan.duration_days === 30 ? 'mois' : `${plan.duration_days} jours`}` : ''}</span></div>
                 <ul className="space-y-3.5 border-t border-navy/5 pt-6">
                   {(plan.perks || []).map((f, i) => (
                     <li key={i} className="flex items-start text-sm">
@@ -97,7 +97,7 @@ const Pricing = () => {
               ) : plan.price === 0 ? (
                 <Link to={isAuthenticated ? manageTo : '/register'} className="btn-outline mt-8 w-full">{isAuthenticated ? 'Voir mon abonnement' : 'Commencer gratuitement'}</Link>
               ) : (
-                <button onClick={() => choose(plan)} disabled={mismatch} className={`mt-8 w-full ${plan.is_popular ? 'btn-primary' : 'btn-outline'} disabled:opacity-40`}>{mismatch ? `Réservé aux ${audience === 'client' ? 'clients' : 'artisans'}` : isAuthenticated ? `Choisir ${plan.name}` : "S'inscrire pour souscrire"}</button>
+                <button onClick={() => choose(plan)} disabled={mismatch} className={`mt-8 w-full ${plan.is_popular ? 'btn-primary' : 'btn-outline'} disabled:opacity-40`}>{mismatch ? `Réservé aux ${audience === 'client' ? 'clients' : 'techniciens'}` : isAuthenticated ? `Choisir ${plan.name}` : "S'inscrire pour souscrire"}</button>
               )}
             </div>
           );

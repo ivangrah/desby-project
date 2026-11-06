@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../services/api';
+import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import ProgressBar from '../ui/ProgressBar';
 import { gsap, prefersReducedMotion } from '../../lib/motion';
 
 const fcfa = (n) => `${Math.round(n).toLocaleString('fr-FR')} FCFA`;
@@ -33,7 +34,7 @@ export default function StatsPanel() {
       const r = await api.post('/artisan/boost');
       toast(r.data.message);
       load();
-    } catch (e) { toast(e.response?.data?.message || 'Boost impossible.', 'error'); }
+    } catch (e) { toast(errorMessage(e, 'Boost impossible.'), 'error'); }
   };
 
   if (!data) return <div className="card h-64 animate-pulse" />;
@@ -69,9 +70,8 @@ export default function StatsPanel() {
                   <div key={m.label} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group" title={`${m.requests} demandes · ${fcfa(m.revenue)}`}>
                     <span className="text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">{m.requests}</span>
                     <div className="w-full flex flex-col justify-end h-full">
-                      <div className="bar-fill w-full rounded-t-xl bg-bordeaux group-hover:bg-navy transition-colors relative overflow-hidden" style={{ height: `${Math.max(6, (m.requests / max) * 100)}%` }}>
-                        <div className="absolute bottom-0 inset-x-0 bg-white/25" style={{ height: `${m.requests ? (m.completed / m.requests) * 100 : 0}%` }}></div>
-                      </div>
+                      <ProgressBar value={m.requests} max={max} bg="bordeaux" height="2" />
+                        <ProgressBar value={m.completed} max={m.requests} bg="vert" height="2" />
                     </div>
                     <span className="text-xs font-semibold text-navy/50 capitalize">{m.label}</span>
                   </div>
@@ -97,13 +97,13 @@ export default function StatsPanel() {
             <>
               <div className="my-4">
                 <div className="flex justify-between text-xs font-bold mb-1.5"><span>Boosts utilisés</span><span>{data.boost.used}/{data.boost.total}</span></div>
-                <div className="h-2 rounded-full bg-vert-soft overflow-hidden"><div className="h-full bg-bordeaux rounded-full transition-all" style={{ width: `${(data.boost.used / data.boost.total) * 100}%` }}></div></div>
+                <ProgressBar value={data.boost.used} max={data.boost.total} bg="bordeaux" height="2" />
+                {data.boost.active_until ? (
+                  <div className="rounded-xl bg-vert-soft text-vert text-sm font-semibold p-3 text-center"><i className="fa-solid fa-bolt mr-1"></i>Actif jusqu'à {new Date(data.boost.active_until).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</div>
+                ) : (
+                  <button onClick={boost} disabled={data.boost.used >= data.boost.total} className="btn-primary w-full disabled:opacity-50">Activer un boost</button>
+                )}
               </div>
-              {data.boost.active_until ? (
-                <div className="rounded-xl bg-vert-soft text-vert text-sm font-semibold p-3 text-center"><i className="fa-solid fa-bolt mr-1"></i>Actif jusqu'à {new Date(data.boost.active_until).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</div>
-              ) : (
-                <button onClick={boost} disabled={data.boost.used >= data.boost.total} className="btn-primary w-full disabled:opacity-50">Activer un boost</button>
-              )}
             </>
           ) : (
             <Link to="/pricing" className="btn-outline w-full mt-4">Passer à Premium</Link>

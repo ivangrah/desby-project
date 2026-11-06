@@ -6,6 +6,8 @@ import PhoneField from '../components/PhoneField';
 import CitySelect from '../components/CitySelect';
 import { phoneError } from '../data/geo';
 import AuthShell from '../components/AuthShell';
+// Illustration propre à l'inscription (l'ingénieur/constructeur)
+import registerIllustration from '../assets/register-engineer.png';
 import GoogleAuth from '../components/GoogleAuth';
 import { AnimatePresence, motion } from 'framer-motion';
 import api from '../services/api';
@@ -226,6 +228,8 @@ const Register = () => {
       wide
       title="Créer votre compte"
       subtitle="Rejoignez Desby en quelques étapes."
+      illustration={registerIllustration}
+      illustrationAlt="Ingénieur Desby"
       aside={
         <>
           <h2 className="font-heading text-4xl font-bold leading-tight">
@@ -490,13 +494,7 @@ const Register = () => {
             disabled={submitting}
             className="btn-primary !px-8 !py-2.5"
           >
-            {submitting ? (
-              <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-white"></div>
-            ) : step === maxSteps ? (
-              'Finaliser l\'inscription'
-            ) : (
-              'Continuer'
-            )}
+            {step === maxSteps ? 'Finaliser l\'inscription' : 'Continuer'}
           </button>
         </div>
     </AuthShell>

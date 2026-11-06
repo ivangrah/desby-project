@@ -17,9 +17,7 @@ export default function ServerError({ error, onRetry }) {
         </>
       }
     >
-      {import.meta.env.DEV && error && (
-        <pre className="text-left text-xs bg-white rounded-xl p-4 overflow-auto max-h-40 text-red-600">{String(error?.stack || error)}</pre>
-      )}
+      {null}
     </ErrorScreen>
   );
 }

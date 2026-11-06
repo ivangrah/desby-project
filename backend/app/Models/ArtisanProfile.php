@@ -18,6 +18,12 @@ class ArtisanProfile extends Model
         'experience_years',
         'intervention_zones',
         'pricing',
+    ];
+
+    // Champs sensibles (approbation, stats, boost) : jamais assignables de masse —
+    // ils ne changent que via forceFill, dans des endpoints contrôlés (admin,
+    // revue d'avis, boost), pour empêcher toute auto-approbation ou triche.
+    public const PRIVILEGED_FIELDS = [
         'is_approved',
         'average_rating',
         'total_reviews',

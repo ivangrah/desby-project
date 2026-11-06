@@ -9,28 +9,72 @@
 
 @layer base {
   html { -webkit-font-smoothing: antialiased; }
-  body { font-family: 'Manrope Variable', 'Manrope', system-ui, sans-serif; @apply bg-vert-pale text-navy; }
+  body { font-family: 'Manrope Variable', 'Manrope', system-ui, sans-serif; @apply bg-bordeaux-soft text-navy; }
   h1, h2, h3, h4 {
     font-family: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
     letter-spacing: -0.02em;
   }
-  ::selection { background: #0B1A33; color: #fff; }
+  ::selection { background: #6B1D2F; color: #fff; }
   :focus-visible { outline: 2px solid #6B1D2F; outline-offset: 2px; }
 }
 
 @layer components {
+  /* ---------- Fond de marque : motif organique bordeaux / crème ----------
+     Appliqué à la racine de l'application : toutes les pages (accueil,
+     recherche, tarifs, aide, tableau de bord, connexion…) partagent la même
+     identité. Le voile clair garantit la lisibilité du contenu par-dessus. */
+  .brand-surface {
+    background-color: #fbf5f0;
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.88)),
+      url('./assets/auth-blobs.jpg');
+    background-size: cover, cover;
+    background-position: center top, center top;
+    background-repeat: no-repeat, no-repeat;
+    background-attachment: scroll, scroll;
+  }
+
+  /* Variante bordeaux : le même motif, voilé de bordeaux pour rester sombre
+     et lisible. À poser sur les sections/aplats de marque. */
+  .brand-surface-bordeaux {
+    background-color: #6b1d2f;
+    background-image:
+      linear-gradient(180deg, rgba(107, 29, 47, 0.86), rgba(78, 21, 34, 0.9)),
+      url('./assets/auth-blobs.jpg');
+    background-size: cover, cover;
+    background-position: center, center;
+    background-repeat: no-repeat, no-repeat;
+    background-attachment: scroll, scroll;
+  }
+
   /* ---------- Boutons ---------- */
   .btn-primary, .btn-outline, .btn-success, .btn-dark, .btn-ghost {
     @apply relative overflow-hidden inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-semibold
            transition-all duration-300 active:scale-[.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
            disabled:opacity-60 disabled:cursor-not-allowed;
   }
-  /* Tous les boutons d'action sont en bleu marine nuit */
-  .btn-primary { @apply bg-navy text-white shadow-soft hover:bg-navy-light hover:shadow-glow hover:-translate-y-0.5 focus-visible:ring-navy/50; }
-  .btn-outline { @apply border-2 border-navy text-navy bg-white hover:bg-navy hover:text-white focus-visible:ring-navy/50; }
-  .btn-success { @apply bg-navy text-white shadow-soft hover:bg-navy-light hover:-translate-y-0.5 focus-visible:ring-navy/50; }
-  .btn-dark { @apply bg-navy text-white hover:bg-navy-soft hover:-translate-y-0.5 focus-visible:ring-navy/40; }
-  .btn-ghost { @apply text-navy hover:bg-vert-soft; }
+  /* Les boutons d'action portent la couleur de marque : bordeaux */
+  .btn-primary { @apply text-white shadow-soft hover:shadow-glow hover:-translate-y-0.5 focus-visible:ring-bordeaux/50; }
+  .btn-success { @apply text-white shadow-soft hover:-translate-y-0.5 focus-visible:ring-bordeaux/50; }
+  .btn-dark { @apply text-white hover:-translate-y-0.5 focus-visible:ring-bordeaux/40; }
+  .btn-outline { @apply border-2 border-bordeaux text-bordeaux bg-white hover:bg-bordeaux hover:text-white hover:-translate-y-0.5 focus-visible:ring-bordeaux/50; }
+  .btn-ghost { @apply text-navy hover:bg-bordeaux/10; }
+  /* Motif organique bordeaux/crème posé sur les aplats de marque des boutons :
+     le voile bordeaux garde la lisibilité du texte blanc, le motif se devine. */
+  .btn-primary, .btn-success, .btn-dark {
+    background-color: #6b1d2f;
+    background-image:
+      linear-gradient(180deg, rgba(107, 29, 47, 0.72), rgba(78, 21, 34, 0.78)),
+      url('./assets/auth-blobs.jpg');
+    background-size: cover, cover;
+    background-position: center, center;
+    background-repeat: no-repeat, no-repeat;
+  }
+  .btn-primary:hover, .btn-success:hover, .btn-dark:hover {
+    background-image:
+      linear-gradient(180deg, rgba(107, 29, 47, 0.6), rgba(88, 24, 39, 0.66)),
+      url('./assets/auth-blobs.jpg');
+  }
   /* Reflet qui balaie le bouton au survol */
   .btn-primary::after, .btn-success::after, .btn-dark::after {
     content: ''; position: absolute; inset: 0; width: 40%;
@@ -40,10 +84,12 @@
   .btn-primary:hover::after, .btn-success:hover::after, .btn-dark:hover::after { animation: shine .8s ease; }
 
   /* ---------- Cartes ---------- */
-  .card {
-    @apply bg-white rounded-xl p-6 border border-navy/[.06] shadow-soft transition-all duration-300 hover:shadow-card;
+  /* Fond blanc uni pour une lecture parfaite, même sur les aplats de marque bordeaux. */
+  .card, .modal-panel {
+    @apply rounded-xl p-6 border border-navy/[.06] shadow-soft transition-all duration-300;
+    background-color: #ffffff;
   }
-  /* Carte avec liseré terracotta → lagune qui se déploie */
+  /* Variante carte avec liseré terracotta → lagune qui se déploie */
   .card-accent { @apply relative overflow-hidden; }
   .card-accent::before {
     content: ''; position: absolute; left: 0; top: 0; height: 3px; width: 0;
@@ -51,16 +97,37 @@
   }
   .card-accent:hover::before { width: 100%; }
 
-  /* ---------- Formulaires ---------- */
-  .input-field {
-    @apply w-full px-4 py-3 rounded-md border border-navy/10 bg-white
-           focus:outline-none focus:ring-4 focus:ring-bordeaux/10 focus:border-bordeaux
-           transition-all duration-300 font-body text-navy placeholder:text-navy/35;
+  /* Carte de marque : fond blanc uni, bordure subtile */
+  .brand-card {
+    @apply rounded-xl p-6 border border-navy/[.08] shadow-soft transition-all duration-300;
+    background-color: #ffffff;
+  }
+  /* Barre de recherche de marque : fond blanc uni, bordure bordeaux légère */
+  .brand-search {
+    @apply p-2 rounded-2xl sm:rounded-full flex flex-col sm:flex-row gap-2;
+    background-color: #ffffff;
+    border: 1px solid rgba(107, 29, 47, 0.18);
   }
   .label-field { @apply block text-sm font-semibold text-navy/80 mb-1.5; }
   .filter-label { @apply block text-[11px] font-extrabold uppercase tracking-[.16em] text-navy/40 mb-3; }
 
+  /* Liseré bordeaux autour des barres de recherche flottantes. */
+  .brand-search { border: 1px solid rgba(107, 29, 47, 0.18); }
+
+  /* ---------- Champs de formulaire ---------- */
+  .input-field {
+    @apply w-full px-4 py-3 rounded-md border border-navy/15
+           focus:outline-none focus:ring-4 focus:ring-bordeaux/15 focus:border-bordeaux
+           transition-all duration-300 font-body text-navy placeholder:text-navy/40;
+    background-color: #faf8f5;
+    &::placeholder { color: #navy/50; }
+  }
+
   /* ---------- Typo ---------- */
+  .brand-card {
+    @apply rounded-xl p-6 border border-navy/[.08] shadow-soft transition-all duration-300;
+    background-color: #faf8f5;
+  }
   .eyebrow {
     @apply inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-bordeaux;
   }
@@ -70,14 +137,49 @@
   /* ---------- Onglets ---------- */
   .tab-btn {
     @apply relative px-5 py-2.5 my-1.5 mx-0.5 rounded-full font-semibold text-sm whitespace-nowrap text-navy/55
-           transition-all duration-300 hover:text-navy hover:bg-vert-soft;
+           transition-all duration-300 hover:text-navy hover:bg-bordeaux-soft;
   }
-  .tab-btn.is-active { @apply text-white bg-navy shadow-soft hover:bg-navy hover:text-white; }
+  .tab-btn.is-active {
+    @apply text-white shadow-soft hover:text-white;
+    background-color: #6b1d2f;
+    background-image:
+      linear-gradient(180deg, rgba(107, 29, 47, 0.72), rgba(78, 21, 34, 0.78)),
+      url('./assets/auth-blobs.jpg');
+    background-size: cover, cover;
+  }
 
   /* ---------- Divers ---------- */
   .dot-pulse { animation: ping-soft 1.8s ease-out infinite; border-radius: 9999px; }
-  .modal-backdrop { @apply !m-0 fixed inset-0 bg-navy/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in; }
+  .modal-backdrop { @apply !m-0 fixed inset-0 bg-bordeaux-dark/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in; }
   .modal-panel { @apply bg-white rounded-2xl w-full p-8 shadow-elevated relative animate-pop-in max-h-[92vh] overflow-y-auto; }
+
+  /* ---------- Kit texte animé « smoke text » (adapté de la démo CSS3) ----------
+     Le blur du demo devient un halo bordeaux ; GSAP pilote les keyframes. */
+  .word-slot { position: relative; display: inline-block; }
+  .word-cycle {
+    position: absolute; left: 0; top: 0; opacity: 0;
+    transform-origin: center; will-change: transform, filter, opacity;
+  }
+
+  /* ---------- Icônes « badge lumineux » (adapté de la démo spin/glow) ----------
+     Disque coloré qui pivote à 360° au survol et s'illumine d'un halo. */
+  .icon-orb {
+    --orb: #6b1d2f;
+    --orb-glow: rgba(107, 29, 47, .42);
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 9999px; cursor: default;
+    border: .18em solid var(--orb);
+    color: var(--orb);
+    transition: all .5s ease;
+    will-change: transform;
+  }
+  .icon-orb:hover, .group:hover .icon-orb {
+    transform: rotate(360deg);
+    color: var(--orb); border-color: var(--orb);
+    text-shadow: 0 0 1px var(--orb);
+    box-shadow: 0 0 17px var(--orb-glow);
+  }
+  .icon-orb-sun { --orb: #F2A33A; --orb-glow: rgba(242, 163, 58, .48); }
 }
 
 /* Soulignement de navigation qui se dessine */
@@ -109,8 +211,8 @@ html.lenis, html.lenis body { height: auto; }
 
 /* Barre de défilement */
 ::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: #F3FAF5; }
-::-webkit-scrollbar-thumb { background: #CFE6D6; border-radius: 9999px; border: 2px solid #F3FAF5; }
+::-webkit-scrollbar-track { background: #F6EDEC; }
+::-webkit-scrollbar-thumb { background: #E0C4CA; border-radius: 9999px; border: 2px solid #F6EDEC; }
 ::-webkit-scrollbar-thumb:hover { background: #6B1D2F; }
 
 /* Masque les anciens boutons de thème verre */
@@ -141,3 +243,43 @@ html.lenis, html.lenis body { height: auto; }
 .field-icon:focus-within > .fi-ico { color: #6B1D2F; }
 .field-icon > .input-field { padding-left: 2.9rem; }
 .field-icon > input[type="password"], .field-icon > input.has-eye { padding-right: 3rem; }
+
+
+/* ---------- Bandeau défilant des métiers ---------- */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.animate-marquee { animation: marquee 38s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-marquee { animation: none; } }
+
+/* ---------- Slider d'avis — animation carte « image card » adaptée ----------
+   Glissement fluide (cubic-bezier marque) + apparition « blur → net » / contenu
+   qui monte, en adaptation de la démo image-card. */
+.t-slider { position: relative; }
+.t-track {
+  display: flex;
+  width: 100%;
+  transition: transform .8s cubic-bezier(.19, 1, .22, 1);
+  will-change: transform;
+}
+.t-slide { position: relative; min-width: 100%; }
+.t-slide .t-card {
+  will-change: transform, opacity, filter;
+}
+.t-slide.is-active .t-card { animation: tCardIn .8s cubic-bezier(.19, 1, .22, 1) both; }
+@keyframes tCardIn {
+  0% { opacity: 0; filter: blur(10px); transform: translateX(60px) scale(.97); }
+  60% { opacity: .85; }
+  100% { opacity: 1; filter: blur(0); transform: translateX(0) scale(1); }
+}
+.t-nav-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 9999px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.06);
+  color: #fff; cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform .35s cubic-bezier(.19,1,.22,1), background .35s ease, box-shadow .35s ease, opacity .35s ease;
+}
+.t-nav-btn:hover { background: rgba(255,255,255,.14); transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,.25); }
+.t-nav-btn:focus-visible { outline: 2px solid #F2A33A; outline-offset: 3px; }
+.t-nav-btn:disabled { opacity: .35; cursor: default; transform: none; box-shadow: none; }
+

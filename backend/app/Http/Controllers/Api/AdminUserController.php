@@ -55,7 +55,7 @@ class AdminUserController extends Controller
 
         $plain = $data['password'] ?? Str::password(12, true, true, true, false);
 
-        $user = User::create([
+        $user = User::forceCreate([
             'first_name' => $data['first_name'],
             'last_name' => $data['last_name'],
             'email' => $data['email'],
@@ -68,7 +68,7 @@ class AdminUserController extends Controller
         ]);
 
         if ($user->role === 'artisan') {
-            $profile = ArtisanProfile::create([
+            $profile = ArtisanProfile::forceCreate([
                 'user_id' => $user->id, 'is_approved' => true, 'verification_status' => 'verified', 'approved_at' => now(),
                 'pricing' => ['min' => 0, 'max' => 0, 'type' => 'intervention'], 'intervention_zones' => [],
             ]);
@@ -113,7 +113,7 @@ class AdminUserController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
         $this->guardSelfAndAdmins($request, $user, 'suspendre');
 
-        $user->update(['suspended_at' => now(), 'suspension_reason' => $data['reason']]);
+        $user->forceFill(['suspended_at' => now(), 'suspension_reason' => $data['reason']])->save();
         $user->tokens()->delete(); // déconnexion immédiate
         Audit::log('user.suspend', 'user', $user->id, ['reason' => $data['reason']]);
 
@@ -122,7 +122,7 @@ class AdminUserController extends Controller
 
     public function unsuspend(User $user)
     {
-        $user->update(['suspended_at' => null, 'suspension_reason' => null]);
+        $user->forceFill(['suspended_at' => null, 'suspension_reason' => null])->save();
         Audit::log('user.unsuspend', 'user', $user->id);
         Notifier::send($user, 'account.restored', 'Compte rétabli', 'Votre compte Desby est de nouveau actif.', '/');
 
@@ -159,7 +159,7 @@ class AdminUserController extends Controller
         }
 
         $old = $user->role;
-        $user->update(['role' => $data['role']]);
+        $user->forceFill(['role' => $data['role']])->save();
         $user->tokens()->delete();
         Audit::log('user.role', 'user', $user->id, ['from' => $old, 'to' => $data['role']]);
 

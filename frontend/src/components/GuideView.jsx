@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { GUIDES } from '../data/guide';
 import { scrollToTarget } from '../lib/motion';
+import ProgressBar from './ui/ProgressBar';
 
 // Texte enrichi minimal : **gras** et `code`
 const Rich = ({ text }) => (
@@ -76,24 +77,26 @@ export default function GuideView({ role, embedded = false }) {
   return (
     <div ref={root} className="space-y-6">
       {/* En-tête + recherche */}
-      <div className="card !bg-bordeaux text-white !p-7 sm:!p-9 relative overflow-hidden no-print">
+      <div className="card !bg-bordeaux brand-surface-bordeaux text-white !p-7 sm:!p-9 relative overflow-hidden no-print">
         <i className={`fa-solid ${guide.icon} absolute -right-4 -bottom-6 text-[9rem] text-white/[.07]`}></i>
-        <div className="relative max-w-2xl">
-          <span className="eyebrow !text-white/70">Centre d'aide</span>
-          <h2 className="font-heading text-3xl sm:text-4xl font-extrabold mt-2">{guide.title}</h2>
-          <p className="text-white/75 mt-2">{guide.subtitle}</p>
-          <div className="relative mt-6">
-            <i className="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-navy/35"></i>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher dans le guide… (ex : annuler, paiement, avis)"
-              className="w-full pl-12 pr-12 py-3.5 rounded-full text-navy bg-white shadow-elevated focus:outline-none focus:ring-4 focus:ring-white/30"
-              aria-label="Rechercher dans le guide"
-            />
-            {query && <button onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full text-navy/40 hover:bg-vert-soft" aria-label="Effacer"><i className="fa-solid fa-xmark"></i></button>}
+        <div className="relative max-w-2xl flex items-center justify-between">
+          <div>
+            <span className="eyebrow !text-white/70">Centre d'aide</span>
+            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold mt-2">{guide.title}</h2>
+            <p className="text-white/75 mt-2">{guide.subtitle}</p>
           </div>
-          {q && <p className="text-sm text-white/70 mt-3">{sections.length + faq.length} résultat{sections.length + faq.length > 1 ? 's' : ''} pour « {query} »</p>}
+          <nav className="flex gap-2">
+            {role !== 'client' && (
+              <button onClick={() => window.location.hash = ''} className="px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors" aria-label="Retour au sommaire">
+                ← Sommaire
+              </button>
+            )}
+            {role !== 'client' && (
+              <button onClick={() => window.location.hash = ''} className="px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors" aria-label="Changer de guide">
+                📚 Autres guides
+              </button>
+            )}
+          </nav>
         </div>
       </div>
 
@@ -104,7 +107,7 @@ export default function GuideView({ role, embedded = false }) {
             <div><h3 className="font-heading text-xl font-bold"><i className="fa-solid fa-bolt text-sun mr-2"></i>Démarrage rapide</h3><p className="text-sm text-navy/50">Cochez au fur et à mesure : votre progression est mémorisée.</p></div>
             <span className="text-sm font-bold text-bordeaux">{progress}%</span>
           </div>
-          <div className="h-2 rounded-full bg-vert-soft overflow-hidden mb-5"><div className="h-full bg-bordeaux rounded-full transition-all duration-700" style={{ width: `${progress}%` }}></div></div>
+          <ProgressBar value={progress} max={100} bg="bordeaux" height="2" />
           <div className="grid sm:grid-cols-2 gap-3">
             {guide.quickstart.map((s, i) => {
               const ok = done.includes(i);

@@ -1,7 +1,7 @@
 {
-  "name": "Desby — Artisans vérifiés en Côte d'Ivoire",
+  "name": "Desby — Techniciens vérifiés en Côte d'Ivoire",
   "short_name": "Desby",
-  "description": "Trouvez, réservez et évaluez des artisans qualifiés en Côte d'Ivoire.",
+  "description": "Trouvez, réservez et évaluez des techniciens qualifiés en Côte d'Ivoire.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

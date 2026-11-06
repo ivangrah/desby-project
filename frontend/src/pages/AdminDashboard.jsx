@@ -5,20 +5,24 @@ import AdminOverview from '../components/admin/AdminOverview';
 import PendingArtisans from '../components/admin/PendingArtisans';
 import UsersAdmin from '../components/admin/UsersAdmin';
 import BookingsAdmin from '../components/admin/BookingsAdmin';
+import LitigesAdmin from '../components/admin/LitigesAdmin';
 import CategoriesAdmin from '../components/admin/CategoriesAdmin';
 import ReviewsAdmin from '../components/admin/ReviewsAdmin';
 import PlansAdmin from '../components/admin/PlansAdmin';
 import BillingAdmin from '../components/admin/BillingAdmin';
 import AnnouncementsAdmin from '../components/admin/AnnouncementsAdmin';
 import SystemAdmin from '../components/admin/SystemAdmin';
+import KycAdmin from '../components/admin/KycAdmin';
 import GuideView from '../components/GuideView';
 import GuideBanner from '../components/GuideBanner';
 
 const TABS = [
   { id: 'overview', label: "Vue d'ensemble" },
-  { id: 'pending', label: 'Artisans' },
+  { id: 'pending', label: 'Techniciens' },
+  { id: 'kyc', label: 'KYC' },
   { id: 'users', label: 'Utilisateurs' },
   { id: 'bookings', label: 'Réservations' },
+  { id: 'litiges', label: 'Litiges' },
   { id: 'categories', label: 'Métiers' },
   { id: 'reviews', label: 'Avis' },
   { id: 'plans', label: 'Offres' },
@@ -38,8 +42,10 @@ const AdminDashboard = () => {
     overview: <div className="space-y-6"><GuideBanner role="admin" to="/admin/dashboard/guide" /><AdminOverview goTo={goTo} /></div>,
     guide: <GuideView role="admin" embedded />,
     pending: <PendingArtisans />,
+    kyc: <KycAdmin />,
     users: <UsersAdmin />,
     bookings: <BookingsAdmin />,
+    litiges: <LitigesAdmin />,
     categories: <CategoriesAdmin />,
     reviews: <ReviewsAdmin />,
     plans: <PlansAdmin />,

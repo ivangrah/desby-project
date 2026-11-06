@@ -2,9 +2,10 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { Draggable } from 'gsap/Draggable';
+import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import Lenis from 'lenis';
 
-gsap.registerPlugin(ScrollTrigger, SplitText, Draggable);
+gsap.registerPlugin(ScrollTrigger, SplitText, Draggable, MotionPathPlugin);
 
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,4 +62,4 @@ export function burst(x, y, icons = ['fa-wrench', 'fa-hammer', 'fa-bolt', 'fa-st
   }
 }
 
-export { gsap, ScrollTrigger, SplitText, Draggable };
+export { gsap, ScrollTrigger, SplitText, Draggable, MotionPathPlugin };

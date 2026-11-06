@@ -3,7 +3,7 @@ import logo from '../assets/logo.png';
 // Écran de chargement des pages (chargées à la demande) : logo qui respire + barre
 export default function PageLoader({ label = 'Chargement…', inline = false }) {
   return (
-    <div className={`${inline ? 'py-24' : 'min-h-screen'} flex flex-col items-center justify-center gap-5 bg-vert-pale`}>
+    <div className={`${inline ? 'py-24' : 'min-h-screen'} flex flex-col items-center justify-center gap-5 bg-transparent`}>
       <div className="relative">
         <span className="absolute inset-0 rounded-full bg-bordeaux/20 animate-ping"></span>
         <img src={logo} alt="" className="relative h-16 w-16 rounded-full object-cover ring-4 ring-white shadow-card" />

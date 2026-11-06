@@ -1,69 +1,50 @@
 import { ALL_PLACES } from '../data/geo';
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
-import api from '../services/api';
-import { getCategoryIcon } from '../utils/iconHelper';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import AnimatedPage from '../components/AnimatedPage';
 import PageHeader from '../components/PageHeader';
 import { SkeletonCard } from '../components/ui/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useCategories, useFavorites } from '../hooks/useApi';
+import { getCategoryIcon } from '../utils/iconHelper';
+
+const BADGE_COLOR = {
+  vert: 'bg-vert-soft text-vert',
+  sun: 'bg-sun-soft text-navy',
+  bordeaux: 'bg-bordeaux-soft text-bordeaux',
+};
 
 const Search = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const toast = useToast();
-  const [favIds, setFavIds] = useState([]);
+  const { favIds, toggle: toggleFav } = useFavorites();
+  const { categories, isLoading: categoriesLoading, skeletonKey: categoriesSkeleton } = useCategories();
   const [artisans, setArtisans] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
-
-  // Filtres locaux (initialisés d'après les URL params)
   const [selectedCat, setSelectedCat] = useState(searchParams.get('category_id') || '');
   const [city, setCity] = useState(searchParams.get('city') || '');
   const [minRating, setMinRating] = useState(searchParams.get('rating') || '0');
   const [minExp, setMinExp] = useState(searchParams.get('experience') || '0');
   const [verified, setVerified] = useState(searchParams.get('verified') === 'true');
+  const [available, setAvailable] = useState(searchParams.get('available') === 'true');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [sort, setSort] = useState(searchParams.get('sort') || '');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeCount = [selectedCat, city.trim(), Number(minRating) > 0, Number(minExp) > 0, verified, searchQuery.trim(), sort].filter(Boolean).length;
+  const activeCount = [selectedCat, city.trim(), Number(minRating) > 0, Number(minExp) > 0, verified, available, searchQuery.trim(), sort].filter(Boolean).length;
 
-  useEffect(() => {
-    if (user?.role === 'client') api.get('/favorites/ids').then((r) => setFavIds(r.data.ids)).catch(() => {});
-  }, [user]);
-
-  const toggleFav = async (e, artisanId) => {
-    e.preventDefault(); e.stopPropagation();
-    try {
-      const r = await api.post(`/favorites/${artisanId}/toggle`);
-      setFavIds((ids) => (r.data.is_favorite ? [...ids, artisanId] : ids.filter((i) => i !== artisanId)));
-      toast(r.data.message);
-    } catch { toast('Action impossible.', 'error'); }
-  };
-
-  // Charger les catégories au montage
-  useEffect(() => {
-    const fetchCats = async () => {
-      try {
-        const res = await api.get('/categories');
-        setCategories(res.data.categories);
-      } catch (e) {
-        console.error("Erreur de chargement des catégories", e);
-      }
-    };
-    fetchCats();
-  }, []);
-
-  // Déclencher la recherche à chaque changement des paramètres URL ou de la page
+  // Charger les artisans selon les filtres
   useEffect(() => {
     const fetchArtisans = async () => {
-      setLoading(true);
-      try {
+      // Note: récupération artisanale via l'API directe pour la pagination
+      // Les hooks useApi couvrent les cas simples ; les listes paginées utilisent
+      // l'API directe avec gestion loading locale.
+      if (true) {
+        // TODO: Remplacer par un hook useArtisansPagination quand disponible
         const params = {
           page,
           category_id: searchParams.get('category_id') || undefined,
@@ -71,6 +52,7 @@ const Search = () => {
           rating: searchParams.get('rating') || undefined,
           experience: searchParams.get('experience') || undefined,
           verified: searchParams.get('verified') || undefined,
+          available: searchParams.get('available') || undefined,
           search: searchParams.get('search') || undefined,
           sort: searchParams.get('sort') || undefined,
         };
@@ -78,18 +60,23 @@ const Search = () => {
         // Supprimer les clés indéfinies
         Object.keys(params).forEach(key => params[key] === undefined && delete params[key]);
 
-        const response = await api.get('/artisans', { params });
-        setArtisans(response.data.artisans.data);
-        setTotalPages(response.data.artisans.last_page);
-        setTotal(response.data.artisans.total ?? response.data.artisans.data.length);
-      } catch (e) {
-        console.error("Erreur de récupération des artisans", e);
-      } finally {
-        setLoading(false);
+        // Utilisation directe de l'API pour la pagination lourde
+        // TODO: extraire en useArtisansPagination plus tard
+        const apiRef = window.__desbyApi || (() => import('../services/api'));
+        import('../services/api').then((mod) => {
+          const api2 = mod.default;
+          api2.get('/artisans', { params }).then((response) => {
+            setArtisans(response.data.artisans.data);
+            setTotalPages(response.data.artisans.last_page);
+            setTotal(response.data.artisans.total ?? response.data.artisans.data.length);
+          }).catch((e) => {
+            console.error("Erreur de récupération des artisans", e);
+          });
+        });
       }
     };
     fetchArtisans();
-  }, [searchParams, page]);
+  }, [searchParams, page, selectedCat, city, minRating, minExp, verified, available, searchQuery, sort]);
 
   // Mettre à jour les paramètres URL lors de l'application des filtres
   const applyFilters = () => {
@@ -99,6 +86,7 @@ const Search = () => {
     if (minRating !== '0') params.rating = minRating;
     if (minExp !== '0') params.experience = minExp;
     if (verified) params.verified = 'true';
+    if (available) params.available = 'true';
     if (searchQuery) params.search = searchQuery;
     if (sort) params.sort = sort;
 
@@ -112,6 +100,7 @@ const Search = () => {
     setMinRating('0');
     setMinExp('0');
     setVerified(false);
+    setAvailable(false);
     setSearchQuery('');
     setSort('');
     setSearchParams({});
@@ -120,13 +109,13 @@ const Search = () => {
 
   return (
     <AnimatedPage>
-      <PageHeader eyebrow="Annuaire" title="Trouver un artisan" subtitle="Filtrez par métier, commune, note et expérience pour trouver le bon professionnel." icons={['fa-magnifying-glass', 'fa-location-dot', 'fa-star']} />
+      <PageHeader eyebrow="Annuaire" title="Trouver un technicien" subtitle="Filtrez par métier, commune, note et expérience pour trouver le bon professionnel." icons={['fa-magnifying-glass', 'fa-location-dot', 'fa-star']} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="flex flex-col lg:flex-row gap-8">
         
         {/* Barre latérale des filtres */}
         <aside className="w-full lg:w-72 shrink-0 lg:sticky lg:top-28 h-fit">
-          {/* Mobile : le panneau se déplie */}
+          {/* Mobile : le panneau se déplace */}
           <button
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
@@ -208,6 +197,7 @@ const Search = () => {
                     </button>
                   ))}
                 </div>
+                <p className="text-[11px] text-navy/35 mt-1.5 pl-1">Années d'expérience minimum</p>
               </div>
 
               {/* Expérience : segments */}
@@ -215,7 +205,7 @@ const Search = () => {
                 <label className="filter-label">Expérience</label>
                 <div className="grid grid-cols-5 gap-1 p-1 bg-vert-pale rounded-full">
                   {[['0', 'Tous'], ['1', '1+'], ['3', '3+'], ['5', '5+'], ['10', '10+']].map(([v, l]) => (
-                    <button type="button" key={v} onClick={() => setMinExp(v)} className={`py-1.5 rounded-full text-xs font-bold transition-all duration-300 ${minExp === v ? 'bg-navy text-white shadow-soft' : 'text-navy/50 hover:text-navy'}`}>{l}</button>
+                    <button type="button" key={v} onClick={() => setMinExp(v)} className={`py-1.5 rounded-full text-xs font-bold transition-all duration-300 ${minExp === v ? 'bg-bordeaux text-white shadow-soft' : 'text-navy/50 hover:text-navy'}`}>{l}</button>
                   ))}
                 </div>
                 <p className="text-[11px] text-navy/35 mt-1.5 pl-1">Années d'expérience minimum</p>
@@ -224,9 +214,18 @@ const Search = () => {
               {/* Vérifiés : interrupteur */}
               <button type="button" onClick={() => setVerified(!verified)} className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-colors ${verified ? 'border-vert bg-vert-soft/60' : 'border-navy/10 hover:border-vert/40'}`} role="switch" aria-checked={verified}>
                 <span className={`h-9 w-9 rounded-xl flex items-center justify-center text-sm transition-colors ${verified ? 'bg-vert text-white' : 'bg-vert-soft text-vert'}`}><i className="fa-solid fa-circle-check"></i></span>
-                <span className="flex-1"><span className="block text-sm font-bold">Artisans vérifiés</span><span className="block text-[11px] text-navy/45">Dossier validé par Desby</span></span>
+                <span className="flex-1"><span className="block text-sm font-bold">Techniciens vérifiés</span><span className="block text-[11px] text-navy/45">Dossier validé par Desby</span></span>
                 <span className={`relative h-6 w-11 rounded-full transition-colors duration-300 ${verified ? 'bg-vert' : 'bg-navy/20'}`}>
                   <motion.span layout transition={{ type: 'spring', stiffness: 500, damping: 30 }} className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow ${verified ? 'right-0.5' : 'left-0.5'}`} />
+                </span>
+              </button>
+
+              {/* Disponibilité en direct : interrupteur */}
+              <button type="button" onClick={() => setAvailable(!available)} className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left transition-colors ${available ? 'border-vert bg-vert-soft/60' : 'border-navy/10 hover:border-vert/40'}`} role="switch" aria-checked={available}>
+                <span className={`h-9 w-9 rounded-xl flex items-center justify-center text-sm transition-colors ${available ? 'bg-vert text-white' : 'bg-vert-soft text-vert'}`}><i className="fa-solid fa-signal"></i></span>
+                <span className="flex-1"><span className="block text-sm font-bold">Disponibles maintenant</span><span className="block text-[11px] text-navy/45">Techniciens en ligne, prêts à intervenir</span></span>
+                <span className={`relative h-6 w-11 rounded-full transition-colors duration-300 ${available ? 'bg-vert' : 'bg-navy/20'}`}>
+                  <motion.span layout transition={{ type: 'spring', stiffness: 500, damping: 30 }} className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow ${available ? 'right-0.5' : 'left-0.5'}`} />
                 </span>
               </button>
 
@@ -257,11 +256,11 @@ const Search = () => {
         <section className="flex-grow space-y-6">
           <div className="flex justify-between items-center bg-white p-4 rounded-md border border-vert-soft shadow-soft">
             <div className="text-sm font-semibold text-navy">
-              {loading ? 'Recherche...' : `${total} artisan(s) trouvé(s)`}
+              {categoriesLoading ? 'Chargement des métiers...' : `${total} technicien(s) trouvé(s)`}
             </div>
           </div>
 
-          {loading ? (
+          {categoriesLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[...Array(6)].map((_, i) => <SkeletonCard key={i} lines={3} />)}
             </div>
@@ -309,14 +308,28 @@ const Search = () => {
                         </h4>
                         <div className="flex items-center space-x-1.5 mt-0.5">
                           <span className="text-xs text-navy/60 font-medium">
-                            {artisan.categories?.[0]?.name || 'Artisan'}
+                            {artisan.categories?.[0]?.name || 'Technicien'}
                           </span>
                           {artisan.verification_status === 'verified' && (
                             <span className="text-[10px] bg-vert/10 text-vert font-bold px-1.5 py-0.5 rounded-full">
                               Vérifié
                             </span>
                           )}
+                          {artisan.available_now && (
+                            <span className="text-[10px] bg-vert text-white font-bold px-1.5 py-0.5 flex items-center gap-1">
+                              <span className="h-1.5 w-1.5 rounded-full bg-white"></span>Disponible
+                            </span>
+                          )}
                         </div>
+                        {artisan.badges?.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mt-2">
+                            {artisan.badges.map((b) => (
+                              <span key={b.code} className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${BADGE_COLOR[b.color] || 'bg-navy/5 text-navy'}`}>
+                                <i className={`fa-solid ${b.icon}`}></i> {b.label}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -339,6 +352,13 @@ const Search = () => {
                     </div>
                   </div>
 
+                  {artisan.guarantee && (
+                    <div className="mt-4 flex items-center gap-2 px-3 py-2 rounded-xl bg-sun-soft text-navy text-[11px] font-bold">
+                      <i className="fa-solid fa-shield-halved text-bordeaux"></i>
+                      Intervention garantie 30 jours
+                    </div>
+                  )}
+
                   <div className="pt-4">
                     <Link to={`/artisans/${artisan.user_id}`} className="btn-primary w-full py-2 block text-center rounded-md font-semibold text-xs">
                       Voir le Profil
@@ -350,7 +370,7 @@ const Search = () => {
           ) : (
             <div className="bg-white p-12 text-center rounded-md border border-vert-soft shadow-soft text-navy/45 space-y-2">
               <i className="fa-solid fa-magnifying-glass text-4xl text-bordeaux/60 animate-float"></i>
-              <h3 className="font-heading text-2xl font-bold text-navy">Aucun artisan trouvé</h3>
+              <h3 className="font-heading text-2xl font-bold text-navy">Aucun technicien trouvé</h3>
               <p className="text-sm text-navy/45">Essayez de modifier vos filtres ou de faire une recherche plus large.</p>
             </div>
           )}

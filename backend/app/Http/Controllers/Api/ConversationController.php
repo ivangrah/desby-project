@@ -79,16 +79,38 @@ class ConversationController extends Controller
         $request->validate([
             'artisan_id' => ['required_without:conversation_id', 'exists:users,id'],
             'conversation_id' => ['nullable', 'exists:conversations,id'],
-            'content' => ['required_without_all:attachment,offer_amount', 'nullable', 'string', 'max:2000'],
+            'content' => ['required_without_all:attachment,offer_amount,quote_items', 'nullable', 'string', 'max:2000'],
             'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'booking_id' => ['nullable', 'exists:bookings,id'],
             'offer_amount' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+            // Devis détaillé : lignes chiffrées. Le total n'est PAS pris du client,
+            // il est recalculé côté serveur à partir de ces lignes.
+            'quote_items' => ['nullable', 'array', 'min:1', 'max:30'],
+            'quote_items.*.label' => ['required', 'string', 'min:2', 'max:120'],
+            'quote_items.*.qty' => ['required', 'integer', 'min:1', 'max:10000'],
+            'quote_items.*.unit_price' => ['required', 'integer', 'min:0', 'max:100000000'],
         ], [
             'offer_amount.integer' => 'Le montant doit être un nombre entier en FCFA.',
             'offer_amount.min' => 'Le montant doit être supérieur à 0.',
+            'quote_items.max' => 'Un devis ne peut pas dépasser 30 lignes.',
+            'quote_items.*.label.max' => 'L\'intitulé d\'une ligne est trop long.',
+            'quote_items.*.unit_price.integer' => 'Le prix unitaire doit être un nombre entier en FCFA.',
         ]);
 
         $user = $request->user();
+        $quoteItems = $request->quote_items ?: null;
+
+        // Seul un technicien peut établir un devis
+        if ($quoteItems && $user->role !== 'artisan') {
+            return response()->json(['message' => 'Seuls les techniciens peuvent établir un devis.'], 403);
+        }
+        // Un devis est toujours accompagné de son document PDF
+        if ($quoteItems && !$request->hasFile('attachment')) {
+            return response()->json(['message' => 'Joignez le document PDF du devis.'], 422);
+        }
+        if ($quoteItems && $request->hasFile('attachment') && $request->file('attachment')->getClientOriginalExtension() !== 'pdf') {
+            return response()->json(['message' => 'Un devis doit être joint au format PDF.'], 422);
+        }
         $conversationId = $request->conversation_id;
 
         if (!$conversationId) {
@@ -97,6 +119,22 @@ class ConversationController extends Controller
                 || ($user->role === 'artisan' && $other->role === 'client');
             if (!$validPair) {
                 return response()->json(['message' => 'Conversation impossible avec cet utilisateur.'], 422);
+            }
+            // Mêmes règles que l'ouverture d'une conversation : pas de contact avec
+            // un technicien non approuvé ni avec un utilisateur suspendu
+            if ($other->isSuspended()) {
+                return response()->json(['message' => 'Cet utilisateur est suspendu.'], 422);
+            }
+            if ($other->role === 'artisan' && !($other->artisanProfile?->is_approved)) {
+                return response()->json(['message' => 'Ce technicien n\'est pas encore approuvé.'], 422);
+            }
+            if ($request->booking_id) {
+                $ownBooking = Booking::where('id', $request->booking_id)
+                    ->where(fn ($q) => $q->where('client_id', $user->id)->orWhere('artisan_id', $user->id))
+                    ->exists();
+                if (!$ownBooking) {
+                    return response()->json(['message' => 'Réservation inconnue.'], 422);
+                }
             }
             // Créer ou trouver une conversation existante
             $client_id = $user->role === 'client' ? $user->id : $request->artisan_id; // Si l'artisan envoie le premier message
@@ -130,11 +168,21 @@ class ConversationController extends Controller
         $type = 'text';
         $fileUrl = null;
 
-        // Offre de prix : doit concerner une réservation encore ouverte entre ces deux personnes
+        // Offre de prix ou devis : doit concerner une réservation encore ouverte entre ces deux personnes
         $offerAmount = $request->offer_amount;
         $bookingId = null;
+        if ($quoteItems) {
+            // Devis : total recalculé par le serveur (jamais accepté tel quel du client)
+            $type = 'quote';
+            $offerAmount = (int) collect($quoteItems)->sum(fn ($l) => ((int) $l['qty']) * ((int) $l['unit_price']));
+            if ($offerAmount < 1 || $offerAmount > 100000000) {
+                return response()->json(['message' => 'Le total du devis est hors limites.'], 422);
+            }
+        }
         if ($offerAmount) {
-            $type = 'offer';
+            if (!$quoteItems) {
+                $type = 'offer';
+            }
             if ($request->booking_id) {
                 $booking = Booking::find($request->booking_id);
                 $sameParties = $booking && $booking->client_id === $conversation->client_id && $booking->artisan_id === $conversation->artisan_id;
@@ -147,13 +195,14 @@ class ConversationController extends Controller
             if ($user->role === 'client' && ($msg = Entitlements::blocked($user, 'offers_limit', 'offers', 'offres de prix ce mois-ci'))) {
                 return response()->json(['message' => $msg, 'upgrade' => true], 422);
             }
-            Message::where('conversation_id', $conversation->id)->where('type', 'offer')->where('offer_status', 'pending')
+            Message::where('conversation_id', $conversation->id)->whereIn('type', ['offer', 'quote'])->where('offer_status', 'pending')
                 ->update(['offer_status' => 'declined']);
         }
         if ($request->hasFile('attachment')) {
             $file = $request->file('attachment');
-            $fileUrl = Storage::disk('public')->url($file->store('messages', 'public'));
-            $type = str_starts_with($file->getMimeType(), 'image/') ? 'image' : 'file';
+            // Disque privé : l'accès se fait uniquement par URL signée
+            $fileUrl = $file->store('messages', 'local');
+            $type = $quoteItems ? 'quote' : (str_starts_with($file->getMimeType(), 'image/') ? 'image' : 'file');
         }
 
         $message = Message::create([
@@ -164,11 +213,16 @@ class ConversationController extends Controller
             'file_url' => $fileUrl,
             'offer_amount' => $offerAmount,
             'offer_status' => $offerAmount ? 'pending' : null,
+            'quote_items' => $quoteItems,
             'booking_id' => $bookingId,
         ]);
 
         $recipientId = $conversation->client_id === $user->id ? $conversation->artisan_id : $conversation->client_id;
-        Notifier::send(User::find($recipientId), 'message.new', ($offerAmount ? 'Offre de prix de ' : 'Nouveau message de ') . $user->first_name, $offerAmount ? number_format($offerAmount, 0, ',', ' ') . ' FCFA proposés' . ($request->content ? ' — ' . \Illuminate\Support\Str::limit($request->content, 60) : '') : ($request->content ? \Illuminate\Support\Str::limit($request->content, 80) : 'Pièce jointe envoyée'),
+        Notifier::send(User::find($recipientId), 'message.new',
+            ($quoteItems ? 'Devis de ' : ($offerAmount ? 'Offre de prix de ' : 'Nouveau message de ')) . $user->first_name,
+            $quoteItems
+                ? number_format($offerAmount, 0, ',', ' ') . ' FCFA sur ' . count($quoteItems) . ' ligne' . (count($quoteItems) > 1 ? 's' : '')
+                : ($offerAmount ? number_format($offerAmount, 0, ',', ' ') . ' FCFA proposés' . ($request->content ? ' — ' . \Illuminate\Support\Str::limit($request->content, 60) : '') : ($request->content ? \Illuminate\Support\Str::limit($request->content, 80) : 'Pièce jointe envoyée')),
             User::find($recipientId)?->role === 'artisan' ? '/artisan/dashboard/messages' : '/dashboard/messages');
 
         // Mettre à jour last_message_at
@@ -316,9 +370,10 @@ class ConversationController extends Controller
         $conversation = $message->conversation;
         $this->authorizeConversation($request, $conversation);
 
-        abort_unless($message->type === 'offer' && $message->offer_status === 'pending', 422, "Cette offre n'est plus en attente.");
+        abort_unless(in_array($message->type, ['offer', 'quote']) && $message->offer_status === 'pending', 422, "Cette offre n'est plus en attente.");
         abort_if($message->sender_id === $user->id, 403, 'Vous ne pouvez pas répondre à votre propre offre.');
 
+        $isQuote = $message->type === 'quote';
         $accepted = $data['action'] === 'accept';
         $message->update(['offer_status' => $accepted ? 'accepted' : 'declined']);
 
@@ -331,11 +386,16 @@ class ConversationController extends Controller
 
         $amount = number_format($message->offer_amount, 0, ',', ' ') . ' FCFA';
         $sender = User::find($message->sender_id);
-        Notifier::send($sender, 'message.new', $accepted ? 'Offre acceptée' : 'Offre refusée',
-            $user->first_name . ($accepted ? " a accepté votre offre de $amount." : " a refusé votre offre de $amount."),
+        $word = $isQuote ? 'devis' : 'offre';
+        Notifier::send($sender, 'message.new',
+            $accepted ? ($isQuote ? 'Devis accepté' : 'Offre acceptée') : ($isQuote ? 'Devis refusé' : 'Offre refusée'),
+            $user->first_name . ($accepted ? " a accepté votre $word de $amount." : " a refusé votre $word de $amount."),
             $sender?->role === 'artisan' ? '/artisan/dashboard/messages' : '/dashboard/messages');
 
-        return response()->json(['message' => $accepted ? 'Offre acceptée.' : 'Offre refusée.', 'data' => $message->fresh()]);
+        return response()->json([
+            'message' => $accepted ? ($isQuote ? 'Devis accepté.' : 'Offre acceptée.') : ($isQuote ? 'Devis refusé.' : 'Offre refusée.'),
+            'data' => $message->fresh(),
+        ]);
     }
 
     private function authorizeConversation(Request $request, Conversation $conversation): void

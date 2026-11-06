@@ -26,14 +26,32 @@ class Booking extends Model
         'estimated_price',
         'final_price',
         'cancellation_reason',
+        // Escrow / garantie « Satisfait ou Refait »
+        'escrow_status',
+        'paid_at',
+        'released_at',
+        'parent_booking_id',
+        'guarantee_claimed',
+        // Tracking « style VTC »
+        'eta_minutes',
+        'artisan_latitude',
+        'artisan_longitude',
+        'tracking_active',
+        'location_shared_at',
     ];
 
     protected $casts = [
         'scheduled_at' => 'datetime',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
+        'paid_at' => 'datetime',
+        'released_at' => 'datetime',
         'estimated_price' => 'float',
         'final_price' => 'float',
+        'guarantee_claimed' => 'boolean',
+        'tracking_active' => 'boolean',
+        'eta_minutes' => 'integer',
+        'location_shared_at' => 'datetime',
     ];
 
     public function client(): BelongsTo

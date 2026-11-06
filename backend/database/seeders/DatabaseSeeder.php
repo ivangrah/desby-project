@@ -79,7 +79,7 @@ class DatabaseSeeder extends Seeder
         }
 
         // 2. Création de l'Administrateur
-        $admin = User::create([
+        $admin = User::forceCreate([
             'first_name' => 'Admin',
             'last_name' => 'Desby',
             'email' => 'admin@desby.ci',
@@ -92,7 +92,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 3. Création des Clients
-        $client = User::create([
+        $client = User::forceCreate([
             'first_name' => 'Aminata',
             'last_name' => 'Kone',
             'email' => 'client@desby.ci',
@@ -112,7 +112,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($clientNames as $cData) {
-            $clients[] = User::create([
+            $clients[] = User::forceCreate([
                 'first_name' => $cData[0],
                 'last_name' => $cData[1],
                 'email' => $cData[2],
@@ -126,7 +126,7 @@ class DatabaseSeeder extends Seeder
         }
 
         // 4. Création des Artisans
-        $artisan1 = User::create([
+        $artisan1 = User::forceCreate([
             'first_name' => 'Kouame',
             'last_name' => 'Jean-Baptiste',
             'email' => 'artisan@desby.ci',
@@ -141,7 +141,7 @@ class DatabaseSeeder extends Seeder
         $artisanProfiles = [];
         
         // Profil Artisan 1 (Plombier)
-        $profile1 = ArtisanProfile::create([
+        $profile1 = ArtisanProfile::forceCreate([
             'user_id' => $artisan1->id,
             'bio' => 'Plombier professionnel avec plus de 12 ans d\'expérience. Spécialisé en recherche de fuites, dépannage express et pose de sanitaires. Travail rapide et propre sur tout Abidjan.',
             'experience_years' => 12,
@@ -199,7 +199,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($artisanData as $aData) {
-            $artisan = User::create([
+            $artisan = User::forceCreate([
                 'first_name' => $aData[0],
                 'last_name' => $aData[1],
                 'email' => $aData[2],
@@ -211,7 +211,7 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ]);
 
-            $profile = ArtisanProfile::create([
+            $profile = ArtisanProfile::forceCreate([
                 'user_id' => $artisan->id,
                 'bio' => $aData[6],
                 'experience_years' => $aData[7],

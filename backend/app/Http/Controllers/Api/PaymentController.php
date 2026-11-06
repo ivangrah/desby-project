@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\PaymentTransaction;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -44,12 +45,22 @@ class PaymentController extends Controller
 
         $plan = $planModel->code;
         $amount = $planModel->price;
+        $originalAmount = null;
+        $discountPercent = 0;
+
+        // Fidélisation : remise automatique pour les clients fidèles (réservations terminées)
+        if ($user->role === 'client' && ($discountPercent = \App\Services\Loyalty::discount($user)) > 0) {
+            $originalAmount = $amount;
+            $amount = max(1, (int) round($amount * (100 - $discountPercent) / 100));
+        }
+
         $reference = 'DESBY-SUB-' . strtoupper(\Illuminate\Support\Str::random(20));
 
-        // Initialiser auprès de Genius Pay
+        // Initialiser auprès de Genius Pay (montant déjà remisé)
         $paymentData = $this->geniusPayService->initiatePayment([
             'amount' => $amount,
-            'description' => "Abonnement Desby " . $planModel->name . ($user->role === 'client' ? ' - Client ' : ' - Artisan ') . $user->first_name . " " . $user->last_name,
+            'description' => "Abonnement Desby " . $planModel->name . ($user->role === 'client' ? ' - Client ' : ' - Artisan ') . $user->first_name . " " . $user->last_name
+                . ($discountPercent ? " (-{$discountPercent}% fidélité)" : ''),
             'currency' => 'XOF',
         ]);
 
@@ -62,6 +73,8 @@ class PaymentController extends Controller
             'user_id' => $user->id,
             'subscription_plan' => $plan,
             'amount' => $amount,
+            'discount_percent' => $discountPercent,
+            'original_amount' => $originalAmount,
             'reference' => $reference,
             'status' => 'pending',
             'payment_id' => $paymentData['data']['payment_id'] ?? null,
@@ -70,6 +83,62 @@ class PaymentController extends Controller
         return response()->json([
             'checkout_url' => $paymentData['data']['checkout_url'],
             'reference' => $reference,
+            'amount' => $amount,
+            'discount_percent' => $discountPercent,
+        ]);
+    }
+
+    /**
+     * Payer une intervention : les fonds sont bloqués (escrow) jusqu'à validation du client.
+     */
+    public function payBooking(Request $request, Booking $booking)
+    {
+        $user = $request->user();
+
+        if ((int) $booking->client_id !== (int) $user->id) {
+            return response()->json(['message' => 'Seul le client de cette réservation peut payer.'], 403);
+        }
+
+        if (!in_array($booking->status, ['confirmee', 'en_cours', 'terminee'], true)) {
+            return response()->json(['message' => 'La réservation doit être confirmée par le technicien avant le paiement.'], 422);
+        }
+
+        if ($booking->escrow_status !== 'none') {
+            return response()->json(['message' => 'Cette intervention est déjà réglée ou en cours de litige.'], 422);
+        }
+
+        $amount = (int) ($booking->final_price ?? $booking->estimated_price ?? 0);
+        if ($amount < 100) {
+            return response()->json(['message' => 'Le montant de l\'intervention est invalide.'], 422);
+        }
+
+        $reference = 'DESBY-BOOK-' . strtoupper(\Illuminate\Support\Str::random(20));
+
+        $paymentData = $this->geniusPayService->initiatePayment([
+            'amount' => $amount,
+            'description' => 'Intervention Desby #' . $booking->id . ' - ' . ($booking->category?->name ?: 'Prestation'),
+            'currency' => 'XOF',
+        ]);
+
+        if (!$paymentData || !isset($paymentData['data']['checkout_url'])) {
+            return response()->json(['message' => 'Impossible de contacter la passerelle de paiement. Réessayez plus tard.'], 500);
+        }
+
+        PaymentTransaction::create([
+            'user_id' => $user->id,
+            'booking_id' => $booking->id,
+            'subscription_plan' => null,
+            'amount' => $amount,
+            'discount_percent' => 0,
+            'reference' => $reference,
+            'status' => 'pending',
+            'payment_id' => $paymentData['data']['payment_id'] ?? null,
+        ]);
+
+        return response()->json([
+            'checkout_url' => $paymentData['data']['checkout_url'],
+            'reference' => $reference,
+            'amount' => $amount,
         ]);
     }
 
@@ -79,27 +148,29 @@ class PaymentController extends Controller
     public function webhook(Request $request)
     {
         // Signature Genius Pay : HMAC-SHA256 de « timestamp.corps » dans X-Webhook-Signature, horodatage dans X-Webhook-Timestamp.
-        // Obligatoire dès que GENIUS_PAY_WEBHOOK_SECRET est défini (sinon n'importe qui pourrait simuler un paiement).
-        $secret = config('services.geniuspay.webhook_secret');
-        if ($secret) {
-            $given = preg_replace('/^sha256=/i', '', (string) $request->header('X-Webhook-Signature', ''));
-            $timestamp = (string) $request->header('X-Webhook-Timestamp', '');
-            $expected = hash_hmac('sha256', $timestamp . '.' . $request->getContent(), $secret);
-            if ($timestamp === '' || !hash_equals($expected, $given)) {
-                Log::warning('Webhook Genius Pay rejeté : signature invalide.');
-                return response()->json(['message' => 'Signature invalide.'], 401);
+        // Obligatoire inconditionnellement : sans secret, n'importe qui pourrait simuler un paiement réussi.
+        $secret = (string) config('services.geniuspay.webhook_secret');
+        if ($secret === '') {
+            if (!app()->environment('testing')) {
+                Log::error('GENIUS_PAY_WEBHOOK_SECRET manquant : webhook refusé. Configurez le secret dans .env.');
             }
-            // Anti-rejeu : un webhook intercepté ne peut pas être renvoyé plus tard
-            if (abs(time() - (int) $timestamp) > 300) {
-                Log::warning('Webhook Genius Pay rejeté : horodatage trop ancien.');
-                return response()->json(['message' => 'Horodatage expiré.'], 401);
-            }
-        } elseif (!app()->environment(['local', 'testing'])) {
-            Log::error('GENIUS_PAY_WEBHOOK_SECRET manquant : webhook refusé (seuls local/testing acceptent les webhooks non signés).');
             return response()->json(['message' => 'Webhook non configuré.'], 503);
         }
+        $given = preg_replace('/^sha256=/i', '', (string) $request->header('X-Webhook-Signature', ''));
+        $timestamp = (string) $request->header('X-Webhook-Timestamp', '');
+        $expected = hash_hmac('sha256', $timestamp . '.' . $request->getContent(), $secret);
+        if ($timestamp === '' || !hash_equals($expected, $given)) {
+            Log::warning('Webhook Genius Pay rejeté : signature invalide.');
+            return response()->json(['message' => 'Signature invalide.'], 401);
+        }
+        // Anti-rejeu : un webhook intercepté ne peut pas être renvoyé plus tard
+        if (abs(time() - (int) $timestamp) > 300) {
+            Log::warning('Webhook Genius Pay rejeté : horodatage trop ancien.');
+            return response()->json(['message' => 'Horodatage expiré.'], 401);
+        }
 
-        Log::info('Webhook Genius Pay reçu: ' . json_encode($request->all()));
+        // Log minimal : jamais le payload complet (données de paiement, PII)
+        Log::info('Webhook Genius Pay reçu', ['event' => $request->input('event') ?? $request->header('X-Webhook-Event')]);
 
         $event = $request->input('event') ?? $request->header('X-Webhook-Event');
         $payloadData = $request->input('data');
@@ -141,47 +212,61 @@ class PaymentController extends Controller
             $transaction->update([
                 'status' => 'completed',
                 'payment_id' => $paymentId ?? $transaction->payment_id,
-            ]);
-
-            // Fonctionnalités et durée définies par l'administrateur dans la table `plans`
-            $plan = $transaction->subscription_plan;
-            $planModel = Plan::where('code', $plan)->first();
-            $features = $planModel ? $planModel->features() : [];
-            $days = $planModel->duration_days ?? 30;
-
-            $transaction->update([
                 'invoice_number' => 'DESBY-' . now()->format('Y') . '-' . str_pad((string) $transaction->id, 6, '0', STR_PAD_LEFT),
                 'paid_at' => now(),
                 'method' => $payloadData['method'] ?? 'Mobile Money',
             ]);
 
-            // Activation : renouvellement de la même offre = on prolonge à partir de l'échéance ;
-            // changement d'offre = les jours payés restants sont reportés (aucune perte)
-            $existing = Subscription::where('user_id', $transaction->user_id)->first();
-            $existingPlan = $existing ? Plan::where('code', $existing->plan)->first() : null;
-            $sameRenewal = $existing && $existing->plan === $plan && $existing->isEntitled();
-            $carry = ($existing && $existing->isEntitled() && $existingPlan && $existingPlan->price > 0 && !$sameRenewal)
-                ? max(0, (int) ceil(now()->floatDiffInDays($existing->expires_at, false))) : 0;
-            $start = $sameRenewal ? $existing->expires_at : now();
-            $expires = $sameRenewal ? $start->copy()->addDays($days) : now()->addDays($days + $carry);
+            if ($transaction->booking_id) {
+                // Escrow : un paiement rattaché à une réservation passe les fonds en « bloqués »
+                $booking = Booking::find($transaction->booking_id);
+                if ($booking && $booking->escrow_status === 'none') {
+                    $booking->update(['escrow_status' => 'held', 'paid_at' => now()]);
 
-            Subscription::updateOrCreate(
-                ['user_id' => $transaction->user_id],
-                [
-                    'plan' => $plan,
-                    'status' => 'active',
-                    'started_at' => $sameRenewal ? $existing->started_at : now(),
-                    'expires_at' => $expires,
-                    'cancelled_at' => null,
-                    'reminded_at' => null,
-                    'features' => $features,
-                ]
-            );
+                    Notifier::send($booking->client, 'booking.escrow', 'Paiement sécurisé',
+                        'Votre paiement pour l\'intervention #' . $booking->id . ' est bloqué en séquestre. Il sera versé au technicien après votre validation.',
+                        '/dashboard/bookings');
+                    Notifier::send($booking->artisan, 'booking.escrow', 'Paiement sécurisé reçu',
+                        'Le client a réglé l\'intervention #' . $booking->id . '. Les fonds seront libérés après validation du client.',
+                        '/artisan/dashboard/bookings');
+                }
 
-            Subscription::where('user_id', $transaction->user_id)->update(['boosts_used' => 0]);
-            Notifier::send(User::find($transaction->user_id), 'subscription.active', 'Abonnement activé', 'Votre formule ' . ($planModel->name ?? ucfirst($plan)) . ' est active pour ' . $days . ' jours. Votre facture est disponible dans « Mon abonnement ».', User::find($transaction->user_id)?->role === 'client' ? '/dashboard/subscription' : '/artisan/dashboard/subscription');
+                Log::info("Paiement escrow enregistré pour la réservation {$booking?->id}.");
+            } elseif ($transaction->subscription_plan) {
+                // Fonctionnalités et durée définies par l'administrateur dans la table `plans`
+                $plan = $transaction->subscription_plan;
+                $planModel = Plan::where('code', $plan)->first();
+                $features = $planModel ? $planModel->features() : [];
+                $days = (int) ($planModel->duration_days ?? 30);
 
-            Log::info("Abonnement {$plan} activé avec succès pour l'utilisateur ID: {$transaction->user_id}.");
+                // Activation : renouvellement de la même offre = on prolonge à partir de l'échéance ;
+                // changement d'offre = les jours payés restants sont reportés (aucune perte)
+                $existing = Subscription::where('user_id', $transaction->user_id)->first();
+                $existingPlan = $existing ? Plan::where('code', $existing->plan)->first() : null;
+                $sameRenewal = $existing && $existing->plan === $plan && $existing->isEntitled();
+                $carry = ($existing && $existing->isEntitled() && $existingPlan && $existingPlan->price > 0 && !$sameRenewal)
+                    ? max(0, (int) ceil(now()->floatDiffInDays($existing->expires_at, false))) : 0;
+                $start = $sameRenewal ? $existing->expires_at : now();
+                $expires = $sameRenewal ? $start->copy()->addDays($days) : now()->addDays($days + $carry);
+
+                Subscription::updateOrCreate(
+                    ['user_id' => $transaction->user_id],
+                    [
+                        'plan' => $plan,
+                        'status' => 'active',
+                        'started_at' => $sameRenewal ? $existing->started_at : now(),
+                        'expires_at' => $expires,
+                        'cancelled_at' => null,
+                        'reminded_at' => null,
+                        'features' => $features,
+                    ]
+                );
+
+                Subscription::where('user_id', $transaction->user_id)->update(['boosts_used' => 0]);
+                Notifier::send(User::find($transaction->user_id), 'subscription.active', 'Abonnement activé', 'Votre formule ' . ($planModel->name ?? ucfirst($plan)) . ' est active pour ' . $days . ' jours. Votre facture est disponible dans « Mon abonnement ».', User::find($transaction->user_id)?->role === 'client' ? '/dashboard/subscription' : '/artisan/dashboard/subscription');
+
+                Log::info("Abonnement {$plan} activé avec succès pour l'utilisateur ID: {$transaction->user_id}.");
+            }
         } elseif (in_array($event, ['payment.failed', 'payment.cancelled', 'payment.expired'], true)) {
             $transaction->update([
                 'status' => 'failed',

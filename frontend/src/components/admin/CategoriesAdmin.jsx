@@ -34,22 +34,33 @@ export default function CategoriesAdmin() {
     } catch (err) { toast(errorMessage(err), 'error'); }
   };
 
+  const remove = async (c) => {
+    if (!window.confirm(`Supprimer définitivement le métier "${c.name}" ? Cette action est irréversible.`)) return;
+    setBusy(true);
+    try {
+      await api.delete(`/admin/categories/${c.id}`);
+      toast('Métier supprimé définitivement.');
+      load();
+    } catch (err) { toast(errorMessage(err, 'Suppression impossible.'), 'error'); } finally { setBusy(false); }
+  };
+
   const open = (c) => setEdit(c ? { id: c.id, name: c.name, icon: (c.icon || '').split(' ').find((x) => x.startsWith('fa-') && x !== 'fa-solid') || ICONS[0], description: c.description || '', is_active: c.is_active } : { name: '', icon: ICONS[0], description: '', is_active: true });
 
   return (
-    <Section title="Métiers" subtitle="Les catégories proposées aux clients et aux artisans." actions={<button onClick={() => open(null)} className="btn-primary !py-2.5"><i className="fa-solid fa-plus"></i> Nouveau métier</button>}>
+    <Section title="Métiers" subtitle="Les catégories proposées aux clients et aux techniciens." actions={<button onClick={() => open(null)} className="btn-primary !py-2.5"><i className="fa-solid fa-plus"></i> Nouveau métier</button>}>
       {items === null ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-28 !rounded-2xl" />)}</div> : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 stagger">
           {items.map((c) => (
             <div key={c.id} className={`rounded-2xl border-2 p-5 transition-all ${c.is_active ? 'border-navy/5 bg-white hover:shadow-card' : 'border-dashed border-navy/15 bg-vert-pale opacity-70'}`}>
               <div className="flex items-start gap-3">
                 <span className="h-12 w-12 rounded-xl bg-bordeaux text-white flex items-center justify-center text-lg shrink-0"><i className={c.icon?.startsWith('fa-') ? c.icon : `fa-solid ${c.icon}`}></i></span>
-                <div className="min-w-0 flex-1"><div className="font-heading font-bold text-lg leading-tight">{c.name}</div><div className="text-xs text-navy/45 mt-0.5">{c.artisans_count} artisan(s)</div></div>
-                {!c.is_active && <Pill tone="neutral">Masqué</Pill>}
+                <div className="min-w-0 flex-1"><div className="font-heading font-bold text-lg leading-tight">{c.name}</div><div className="text-xs text-navy/45 mt-0.5">{c.artisans_count} technicien(s)</div></div>
+                {c.is_active ? <Pill tone="green">Disponible</Pill> : <Pill tone="neutral">Indisponible</Pill>}
               </div>
               <div className="flex gap-2 mt-4">
                 <button onClick={() => open(c)} className="btn-outline !py-1.5 !px-4 text-xs flex-1"><i className="fa-solid fa-pen"></i> Modifier</button>
                 <button onClick={() => toggle(c)} className="btn-ghost !py-1.5 !px-4 text-xs">{c.is_active ? 'Masquer' : 'Réactiver'}</button>
+                <button onClick={() => remove(c)} disabled={busy} className="btn-ghost !py-1.5 !px-4 text-xs text-red-600 hover:bg-red-50"><i className="fa-solid fa-trash"></i> Suppr</button>
               </div>
             </div>
           ))}

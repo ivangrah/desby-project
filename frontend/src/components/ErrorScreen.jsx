@@ -25,7 +25,7 @@ export default function ErrorScreen({ code, icon, title, message, actions, child
   const text = tone === 'navy' ? 'text-navy' : 'text-bordeaux';
 
   return (
-    <div ref={root} className="min-h-screen flex flex-col items-center justify-center px-4 py-16 bg-vert-soft text-center relative overflow-hidden">
+    <div ref={root} className="min-h-screen flex flex-col items-center justify-center px-4 py-16 bg-transparent text-center relative overflow-hidden">
       <Link to="/" className="absolute top-6 left-6 flex items-center gap-2.5">
         <img src={logo} alt="Desby" className="h-9 w-9 rounded-full object-cover ring-2 ring-white" />
         <span className="font-heading text-xl font-extrabold">Desby<span className="text-bordeaux">.</span></span>

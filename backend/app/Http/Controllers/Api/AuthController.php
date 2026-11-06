@@ -61,7 +61,9 @@ class AuthController extends Controller
 
         // Note: Le cast 'hashed' sur le modèle User gère le hachage automatiquement.
         // Ne pas utiliser Hash::make() ici car le mot de passe sera hashé 2 fois.
-        $user = User::create([
+        // forceCreate : le rôle vient de l'entrée validée (in:client,artisan) ;
+        // il n'est pas dans $fillable pour empêcher toute escalade de privilèges
+        $user = User::forceCreate([
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'],
             'email' => $validated['email'],
@@ -74,7 +76,7 @@ class AuthController extends Controller
 
         if ($user->role === 'artisan') {
             // Création du profil artisan
-            $profile = ArtisanProfile::create([
+            $profile = ArtisanProfile::forceCreate([
                 'user_id' => $user->id,
                 'bio' => $validated['bio'] ?? null,
                 'experience_years' => $validated['experience_years'] ?? 0,
@@ -230,7 +232,7 @@ class AuthController extends Controller
                 return response()->json(['message' => 'Erreurs de validation.', 'errors' => ['phone' => ['Ce numéro de téléphone est déjà utilisé.']]], 422);
             }
 
-            $user = User::create([
+            $user = User::forceCreate([
                 'first_name' => $g['given_name'] ?? explode('@', $email)[0],
                 'last_name' => $g['family_name'] ?? '-',
                 'email' => $email,
@@ -243,7 +245,7 @@ class AuthController extends Controller
             $newGoogleUser = true;
 
             if ($user->role === 'artisan') {
-                ArtisanProfile::create([
+                ArtisanProfile::forceCreate([
                     'user_id' => $user->id,
                     'experience_years' => 0,
                     'intervention_zones' => [],

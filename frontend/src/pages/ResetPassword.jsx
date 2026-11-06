@@ -197,10 +197,7 @@ const ResetPassword = () => {
             {password && (
               <div className="mt-2 space-y-1">
                 <div className="h-1 w-full bg-vert-soft rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full ${passwordStrength.color} transition-all duration-300`} 
-                    style={{ width: `${(passwordStrength.score / 5) * 100}%` }}
-                  />
+                  <div className="h-full transition-all duration-300 w-1/5" />
                 </div>
                 <span className="text-[10px] text-navy/45">Force : <strong>{passwordStrength.text}</strong></span>
               </div>

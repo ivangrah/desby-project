@@ -14,12 +14,19 @@ class Portfolio extends Model
         'artisan_profile_id',
         'title',
         'description',
+        'client_name',
+        'location',
+        'year',
         'images',
         'category_id',
+        'is_featured',
     ];
 
     protected $casts = [
         'images' => 'array',
+        'is_featured' => 'boolean',
+        'views_count' => 'integer',
+        'year' => 'integer',
     ];
 
     public function artisanProfile(): BelongsTo

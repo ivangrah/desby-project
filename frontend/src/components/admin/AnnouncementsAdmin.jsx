@@ -7,7 +7,7 @@ import { Section, Pagination, Pill, Empty, Field, Toggle, fdatetime } from './ui
 const AUDIENCES = [
   ['all', 'Tous les utilisateurs', 'fa-users'],
   ['clients', 'Tous les clients', 'fa-user'],
-  ['artisans', 'Tous les artisans', 'fa-screwdriver-wrench'],
+  ['artisans', 'Tous les techniciens', 'fa-screwdriver-wrench'],
   ['user', 'Une personne', 'fa-user-tag'],
 ];
 const LEVELS = [['info', 'Information', 'bg-navy'], ['success', 'Bonne nouvelle', 'bg-vert'], ['warning', 'Important', 'bg-sun']];

@@ -4,7 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import { Skeleton } from '../ui/Skeleton';
 import { Section, Pill, Modal, Field, Toggle, fcfa } from './ui';
 
-const BLANK = { audience: 'artisan', favorites_limit: null, bookings_limit: null, offers_limit: null, code: '', name: '', description: '', price: 5000, duration_days: 30, portfolio_limit: 10, boosts_count: 0, badge: true, search_boost: true, analytics: false, priority_support: false, perks: [{ text: '', included: true }], is_popular: false, is_active: true, sort_order: 10 };
+const BLANK = { audience: 'artisan', favorites_limit: null, bookings_limit: null, offers_limit: null, code: '', name: '', description: '', price: 5000, duration_days: 30, portfolio_limit: 10, boosts_count: 0, badge: true, search_boost: true, analytics: false, priority_support: false, guarantee: false, perks: [{ text: '', included: true }], is_popular: false, is_active: true, sort_order: 10 };
 
 export default function PlansAdmin() {
   const toast = useToast();
@@ -34,16 +34,16 @@ export default function PlansAdmin() {
   };
 
   const toggleActive = async (p) => {
-    try { await api.put(`/admin/plans/${p.id}`, { ...p, perks: p.perks || [], is_active: !p.is_active }); toast(p.is_active ? 'Offre désactivée : plus visible par les artisans.' : 'Offre activée.'); load(); } catch (err) { toast(errorMessage(err), 'error'); }
+    try { await api.put(`/admin/plans/${p.id}`, { ...p, perks: p.perks || [], is_active: !p.is_active }); toast(p.is_active ? 'Offre désactivée : plus visible par les techniciens.' : 'Offre activée.'); load(); } catch (err) { toast(errorMessage(err), 'error'); }
   };
 
   const setPerk = (i, patch) => setEdit({ ...edit, perks: edit.perks.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
   const num = (k) => (e) => setEdit({ ...edit, [k]: e.target.value === '' ? '' : Number(e.target.value) });
 
   return (
-    <Section title="Offres d'abonnement" subtitle="Prix, durée, avantages et limites des offres clients et artisans, affichés sur le site et appliqués à tous les abonnés." actions={<button onClick={() => setEdit({ ...BLANK, audience: aud, code: '', ...(aud === 'client' ? { portfolio_limit: 1, price: 2000, favorites_limit: 25, bookings_limit: 5, offers_limit: 15, search_boost: false } : {}) })} className="btn-primary !py-2.5"><i className="fa-solid fa-plus"></i> Nouvelle offre</button>}>
+    <Section title="Offres d'abonnement" subtitle="Prix, durée, avantages et limites des offres clients et techniciens, affichés sur le site et appliqués à tous les abonnés." actions={<button onClick={() => setEdit({ ...BLANK, audience: aud, code: '', ...(aud === 'client' ? { portfolio_limit: 1, price: 2000, favorites_limit: 25, bookings_limit: 5, offers_limit: 15, search_boost: false } : {}) })} className="btn-primary !py-2.5"><i className="fa-solid fa-plus"></i> Nouvelle offre</button>}>
       <div className="flex gap-1 p-1 bg-vert-pale rounded-full w-fit mb-6">
-        {[['artisan', 'Offres artisans', 'fa-screwdriver-wrench'], ['client', 'Offres clients', 'fa-user']].map(([k, l, ic]) => <button key={k} onClick={() => setAud(k)} className={`px-5 py-2 rounded-full text-sm font-bold transition-colors ${aud === k ? 'bg-navy text-white' : 'text-navy/50 hover:text-navy'}`}><i className={`fa-solid ${ic} mr-2`}></i>{l}{plans && <span className={`ml-2 text-xs ${aud === k ? 'text-white/60' : 'text-navy/30'}`}>{plans.filter((p) => p.audience === k).length}</span>}</button>)}
+        {[['artisan', 'Offres techniciens', 'fa-screwdriver-wrench'], ['client', 'Offres clients', 'fa-user']].map(([k, l, ic]) => <button key={k} onClick={() => setAud(k)} className={`px-5 py-2 rounded-full text-sm font-bold transition-colors ${aud === k ? 'bg-navy text-white' : 'text-navy/50 hover:text-navy'}`}><i className={`fa-solid ${ic} mr-2`}></i>{l}{plans && <span className={`ml-2 text-xs ${aud === k ? 'text-white/60' : 'text-navy/30'}`}>{plans.filter((p) => p.audience === k).length}</span>}</button>)}
       </div>
       {plans === null ? <div className="grid md:grid-cols-3 gap-5">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-80 !rounded-2xl" />)}</div> : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5 stagger">
@@ -63,7 +63,7 @@ export default function PlansAdmin() {
                 </>) : (<>
                   <li><i className="fa-solid fa-images w-5"></i>{p.portfolio_limit} réalisations</li>
                   <li><i className="fa-solid fa-rocket w-5"></i>{p.boosts_count} boost(s)/mois</li>
-                  <li className="flex flex-wrap gap-1 pt-1">{p.badge && <Pill tone="green">Badge</Pill>}{p.search_boost && <Pill tone="green">Mise en avant</Pill>}{p.analytics && <Pill tone="green">Statistiques</Pill>}{p.priority_support && <Pill tone="green">Support</Pill>}</li>
+                  <li className="flex flex-wrap gap-1 pt-1">{p.badge && <Pill tone="green">Badge</Pill>}{p.search_boost && <Pill tone="green">Mise en avant</Pill>}{p.analytics && <Pill tone="green">Statistiques</Pill>}{p.priority_support && <Pill tone="green">Support</Pill>}{p.guarantee && <Pill tone="bordeaux">Garantie 30 jours</Pill>}</li>
                 </>)}
               </ul>
               <div className="flex items-center justify-between mt-5 pt-4 border-t border-navy/5 text-sm"><span className="font-semibold"><i className="fa-solid fa-user-check text-vert mr-1.5"></i>{p.subscribers} abonné{p.subscribers > 1 ? 's' : ''}</span></div>
@@ -94,7 +94,7 @@ export default function PlansAdmin() {
               <div className="p-4 bg-vert-pale rounded-2xl space-y-3">
                 <div className="text-xs font-bold uppercase tracking-widest text-navy/40">Limites du client <span className="normal-case font-medium tracking-normal">(laisser vide = illimité)</span></div>
                 <div className="grid sm:grid-cols-3 gap-4">
-                  <Field label="Artisans en favoris"><input type="number" min="0" placeholder="Illimité" className="input-field" value={edit.favorites_limit ?? ''} onChange={(e) => setEdit({ ...edit, favorites_limit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
+                  <Field label="Techniciens en favoris"><input type="number" min="0" placeholder="Illimité" className="input-field" value={edit.favorites_limit ?? ''} onChange={(e) => setEdit({ ...edit, favorites_limit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
                   <Field label="Demandes ouvertes"><input type="number" min="0" placeholder="Illimité" className="input-field" value={edit.bookings_limit ?? ''} onChange={(e) => setEdit({ ...edit, bookings_limit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
                   <Field label="Offres de prix / mois"><input type="number" min="0" placeholder="Illimité" className="input-field" value={edit.offers_limit ?? ''} onChange={(e) => setEdit({ ...edit, offers_limit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
                 </div>
@@ -109,6 +109,7 @@ export default function PlansAdmin() {
               <Toggle on={edit.badge} onChange={(v) => setEdit({ ...edit, badge: v })} label={edit.audience === 'client' ? 'Badge « Client Premium »' : 'Badge sur le profil'} />
               {edit.audience === 'artisan' && <Toggle on={edit.search_boost} onChange={(v) => setEdit({ ...edit, search_boost: v })} label="Mise en avant dans la recherche" />}
               {edit.audience === 'artisan' && <Toggle on={edit.analytics} onChange={(v) => setEdit({ ...edit, analytics: v })} label="Statistiques détaillées" />}
+              {edit.audience === 'artisan' && <Toggle on={!!edit.guarantee} onChange={(v) => setEdit({ ...edit, guarantee: v })} label="Intervention garantie 30 jours" />}
               <Toggle on={edit.priority_support} onChange={(v) => setEdit({ ...edit, priority_support: v })} label="Support prioritaire" />
             </div>
 

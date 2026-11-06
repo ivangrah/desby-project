@@ -31,12 +31,12 @@ class AdminController extends Controller
     {
         $profile = ArtisanProfile::findOrFail($id);
 
-        $profile->update([
+        $profile->forceFill([
             'is_approved' => true,
             'verification_status' => 'verified',
             'approved_at' => now(),
-        ]);
-        $profile->user?->update(['is_verified' => true]);
+        ])->save();
+        $profile->user?->forceFill(['is_verified' => true])->save();
         Notifier::send($profile->user, 'artisan.approved', 'Profil approuvé 🎉', 'Votre profil est maintenant visible par les clients.', '/artisan/dashboard');
 
         return response()->json([
@@ -50,11 +50,11 @@ class AdminController extends Controller
     {
         $profile = ArtisanProfile::findOrFail($id);
 
-        $profile->update([
+        $profile->forceFill([
             'is_approved' => false,
             'verification_status' => 'rejected'
-        ]);
-        $profile->user?->update(['is_verified' => false]);
+        ])->save();
+        $profile->user?->forceFill(['is_verified' => false])->save();
         Notifier::send($profile->user, 'artisan.rejected', 'Profil refusé', "Votre dossier n'a pas été validé. Complétez votre profil puis contactez le support.", '/artisan/dashboard/profile');
 
         return response()->json([
@@ -90,6 +90,8 @@ class AdminController extends Controller
             'users_total' => User::count(),
             'suspended' => User::whereNotNull('suspended_at')->count(),
             'reported_reviews' => Review::where('is_reported', true)->count(),
+            'kyc_pending' => \App\Models\KycDocument::where('status', 'pending')->count(),
+            'kyc_rejected' => \App\Models\KycDocument::where('status', 'rejected')->count(),
             'revenue_month' => (int) (clone $paid)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount'),
             'revenue_total' => (int) (clone $paid)->sum('amount'),
             'mrr' => (int) \App\Models\Subscription::where('status', 'active')->where('plan', '!=', 'free')->where('expires_at', '>', now())->pluck('plan')->sum(fn ($c) => $prices[$c] ?? 0),
@@ -134,6 +136,11 @@ class AdminController extends Controller
 
         if ($request->has('status') && $request->status !== '') {
             $query->where('status', $request->status);
+        }
+
+        // Filtre escrow / litiges pour la page « Garantie Satisfait ou Refait »
+        if ($request->has('escrow_status') && $request->escrow_status !== '') {
+            $query->where('escrow_status', $request->escrow_status);
         }
 
         $bookings = $query->orderBy('created_at', 'desc')->paginate(20);
@@ -191,12 +198,12 @@ class AdminController extends Controller
 
     public function deleteCategory(Category $category)
     {
-        // On désactive simplement la catégorie pour ne pas casser les relations existantes
-        $category->update(['is_active' => false]);
+        // Suppression définie : les réservations et portfolios liés gardent leur catégorie à null,
+        // le pivot artisan/catégorie est supprimé en cascade.
+        $category->delete();
 
         return response()->json([
-            'message' => 'Catégorie désactivée avec succès.',
-            'category' => $category
+            'message' => 'Catégorie supprimée définitivement.',
         ]);
     }
 
@@ -227,10 +234,10 @@ class AdminController extends Controller
         $profile = $review->artisan?->artisanProfile;
         if ($profile) {
             $visible = Review::where('artisan_id', $review->artisan_id)->where('is_visible', true);
-            $profile->update([
+            $profile->forceFill([
                 'total_reviews' => (clone $visible)->count(),
                 'average_rating' => round((clone $visible)->avg('rating') ?? 0, 2),
-            ]);
+            ])->save();
         }
 
         return response()->json(['message' => 'Avis mis à jour.', 'review' => $review->fresh(['client', 'artisan'])]);

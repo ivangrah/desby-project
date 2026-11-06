@@ -29,7 +29,7 @@ export default function ReviewsAdmin() {
   };
 
   return (
-    <Section title="Avis & modération" subtitle="Les avis signalés par les artisans apparaissent en premier." actions={
+    <Section title="Avis & modération" subtitle="Les avis signalés par les techniciens apparaissent en premier." actions={
       <div className="flex gap-1 p-1 bg-vert-pale rounded-full">
         {[[true, 'Signalés'], [false, 'Tous']].map(([v, l]) => <button key={l} onClick={() => setOnlyReported(v)} className={`px-4 py-1.5 rounded-full text-xs font-bold ${onlyReported === v ? 'bg-navy text-white' : 'text-navy/50'}`}>{l}</button>)}
       </div>}>

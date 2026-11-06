@@ -13,6 +13,9 @@ import SubscriptionManager from '../components/SubscriptionManager';
 import GuideView from '../components/GuideView';
 import GuideBanner from '../components/GuideBanner';
 import AvatarUploader from '../components/AvatarUploader';
+import KycBanner from '../components/KycBanner';
+import LoyaltyCard from '../components/LoyaltyCard';
+import KycModal from '../components/KycModal';
 import { getCategoryEmojiFallback } from '../utils/iconHelper';
 
 const TABS = [
@@ -53,6 +56,8 @@ const ClientDashboard = () => {
   const changeTab = (id) => navigate(id === 'overview' ? '/dashboard' : `/dashboard/${id}`);
 
   const [bookings, setBookings] = useState(null);
+  const [tracking, setTracking] = useState({});
+  const [clientLocationSharedAt, setClientLocationSharedAt] = useState({}); // bookingId -> timestamp ISO
   const [favorites, setFavorites] = useState(null);
   const [categories, setCategories] = useState([]);
   const [searchCategory, setSearchCategory] = useState('');
@@ -67,6 +72,17 @@ const ClientDashboard = () => {
   // Annulation
   const [cancel, setCancel] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
+
+  // KYC
+  const [kycStatus, setKycStatus] = useState(user.kyc_status || 'none');
+  const [kycRejectionReason, setKycRejectionReason] = useState('');
+  const [kycModal, setKycModal] = useState(false);
+
+  // Fidélisation : palier, badge et remise en cours
+  const [loyalty, setLoyalty] = useState(null);
+  const loadLoyalty = useCallback(async () => {
+    try { const r = await api.get('/loyalty'); setLoyalty(r.data.loyalty); } catch { setLoyalty(null); }
+  }, []);
 
   // Profil
   const [profile, setProfile] = useState({ first_name: user.first_name, last_name: user.last_name, city: user.city || '' });
@@ -86,8 +102,20 @@ const ClientDashboard = () => {
   }, []);
 
   useEffect(() => { loadBookings(); }, [currentTab, loadBookings]);
+  useEffect(() => { loadLoyalty(); }, [loadLoyalty]);
+
   useEffect(() => { if (currentTab === 'favorites') loadFavorites(); }, [currentTab, loadFavorites]);
   useEffect(() => { api.get('/categories').then((r) => setCategories(r.data.categories)).catch(() => {}); }, []);
+
+  // KYC status
+  const loadKyc = useCallback(async () => {
+    try {
+      const r = await api.get('/kyc/status');
+      setKycStatus(r.data.kyc_status);
+      if (r.data.document?.rejection_reason) setKycRejectionReason(r.data.document.rejection_reason);
+    } catch { /* silencieux */ }
+  }, []);
+  useEffect(() => { loadKyc(); }, [loadKyc]);
 
   const submitReview = async (e) => {
     e.preventDefault();
@@ -107,6 +135,7 @@ const ClientDashboard = () => {
       await api.patch(`/bookings/${id}/status`, { status: 'terminee' });
       toast("Intervention marquée comme terminée.");
       await loadBookings();
+      loadLoyalty();
       setReview({ bookingId: id });
     } catch (err) { toast(errorMessage(err, 'Action impossible.'), 'error'); } finally { setBusy(false); }
   };
@@ -120,6 +149,73 @@ const ClientDashboard = () => {
       setCancel(null); setCancelReason('');
       loadBookings();
     } catch (err) { toast(errorMessage(err, "Annulation impossible."), 'error'); } finally { setBusy(false); }
+  };
+
+  const reportDefect = async (b) => {
+    if (!window.confirm('Signaler un défaut sur cette intervention ? Les fonds resteront bloqués pour médiation.')) return;
+    setBusy(true);
+    try {
+      const r = await api.post(`/bookings/${b.id}/dispute`);
+      toast(r.data.message || 'Litige ouvert.');
+      loadBookings();
+    } catch (err) { toast(errorMessage(err, 'Signalement impossible.'), 'error'); } finally { setBusy(false); }
+  };
+
+  const releaseFunds = async (b) => {
+    if (!window.confirm('Valider la fin des travaux et libérer le paiement du technicien ? Cette action est définitive.')) return;
+    setBusy(true);
+    try {
+      const r = await api.post(`/bookings/${b.id}/release`);
+      toast(r.data.message || 'Fonds libérés.');
+      loadBookings();
+    } catch (err) { toast(errorMessage(err, 'Libération impossible.'), 'error'); } finally { setBusy(false); }
+  };
+
+  const payBooking = async (b) => {
+    setBusy(true);
+    try {
+      const r = await api.post(`/bookings/${b.id}/pay`);
+      if (r.data.checkout_url) {
+        window.location.href = r.data.checkout_url;
+        return;
+      }
+      toast('Paiement initialisé.', 'success');
+    } catch (err) { toast(errorMessage(err, 'Paiement impossible.'), 'error'); } finally { setBusy(false); }
+  };
+
+  // Le client partage sa position GPS avec le technicien (pour qu'il trouve le domicile)
+  const shareClientLocation = async (b) => {
+    if (!navigator.geolocation) {
+      toast('La géolocalisation n\'est pas disponible sur votre appareil.', 'error');
+      return;
+    }
+    setBusy(true);
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000, maximumAge: 60000 });
+      });
+      const { latitude, longitude } = pos.coords;
+      await api.post(`/bookings/${b.id}/location`, { latitude, longitude });
+      setClientLocationSharedAt((prev) => ({ ...prev, [b.id]: new Date().toISOString() }));
+      toast('Votre position a été partagée avec le technicien.', 'success');
+    } catch (err) {
+      toast(errorMessage(err, 'Impossible de partager votre position.'), 'error');
+    } finally { setBusy(false); }
+  };
+
+  const downloadFacture = async (b) => {
+    try {
+      const r = await api.get(`/invoices/booking/${b.id}/pdf`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([r.data], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desby-facture-${b.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast('Facture générée.');
+    } catch (err) { toast(errorMessage(err, 'Génération de la facture impossible.'), 'error'); }
   };
 
   const removeFavorite = async (artisanId) => {
@@ -148,21 +244,62 @@ const ClientDashboard = () => {
   };
 
   const list = bookings || [];
+  const liveTracking = Object.values(tracking)[0];
+
+  // Tracking « style VTC » : position + ETA de l'artisan en route (polling 30s)
+  useEffect(() => {
+    const enCours = (bookings || []).filter((b) => b.status === 'en_cours');
+    if (enCours.length === 0) { setTracking({}); return; }
+    let cancelled = false;
+    const fetchAll = async () => {
+      const results = await Promise.all(enCours.map((b) =>
+        api.get(`/bookings/${b.id}/tracking`).then((r) => [b.id, r.data]).catch(() => [b.id, null])
+      ));
+      if (cancelled) return;
+      const next = {};
+      results.forEach(([id, d]) => { if (d) next[id] = d; });
+      setTracking(next);
+    };
+    fetchAll();
+    const iv = setInterval(fetchAll, 30000);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, [bookings]);
   const nextBooking = list.filter((b) => b.status === 'confirmee').sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at))[0];
   const when = (d) => new Date(d).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' });
 
   return (
     <div className="space-y-6">
+      {/* KYC Banner */}
+      <KycBanner kycStatus={kycStatus} rejectionReason={kycRejectionReason} onVerify={() => setKycModal(true)} />
+      <KycModal open={kycModal} onClose={() => setKycModal(false)} onSuccess={loadKyc} />
+
       <div className="lg:hidden"><Tabs id="client" current={currentTab} onChange={changeTab} tabs={TABS} /></div>
 
       {/* ============ VUE D'ENSEMBLE ============ */}
       {currentTab === 'overview' && (
         <div className="space-y-6">
           <GuideBanner role="client" to="/dashboard/guide" />
-          <div className="card !bg-bordeaux text-white !p-8 relative overflow-hidden">
-            <h3 className="font-heading text-3xl font-bold mb-2">Trouvez un artisan qualifié</h3>
+          {liveTracking && (
+            <div className="card !bg-bordeaux brand-surface-bordeaux text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <span className="h-12 w-12 rounded-2xl bg-white/15 flex items-center justify-center text-xl">
+                  <i className="fa-solid fa-location-dot animate-pulse"></i>
+                </span>
+                <div>
+                  <div className="font-heading text-lg font-bold">{liveTracking.artisan?.first_name || 'Votre artisan'} est en route</div>
+                  <p className="text-sm text-white/75">
+                    Arrivée estimée dans <strong className="text-white">{liveTracking.eta_minutes || 15} min</strong>
+                    {liveTracking.started_at && ` · départ ${new Date(liveTracking.started_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
+                  </p>
+                </div>
+              </div>
+              <button onClick={() => changeTab('bookings')} className="btn-outline !border-white/40 !text-white hover:!bg-white hover:!text-bordeaux text-sm">Suivre en direct</button>
+            </div>
+          )}
+          <div className="card !bg-bordeaux brand-surface-bordeaux text-white !p-8 relative overflow-hidden">
+            <h3 className="font-heading text-3xl font-bold mb-2">Trouvez un technicien qualifié</h3>
             <p className="text-white/75 text-sm mb-6 max-w-xl">Recherchez par métier et par commune pour réserver une intervention en quelques clics.</p>
-            <form onSubmit={search} className="bg-white p-2 rounded-2xl sm:rounded-full flex flex-col sm:flex-row gap-2">
+            <form onSubmit={search} className="brand-search p-2 rounded-2xl sm:rounded-full flex flex-col sm:flex-row gap-2">
               <select value={searchCategory} onChange={(e) => setSearchCategory(e.target.value)} className="flex-1 px-5 py-3 bg-transparent text-navy focus:outline-none">
                 <option value="">Tous les métiers</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{getCategoryEmojiFallback(c.icon)} {c.name}</option>)}
@@ -199,10 +336,12 @@ const ClientDashboard = () => {
             </div>
           )}
 
+          <LoyaltyCard loyalty={loyalty} />
+
           <div className="card">
             <div className="flex items-center justify-between mb-4"><h3 className="font-heading text-lg font-bold">Demandes récentes</h3><button onClick={() => changeTab('bookings')} className="text-sm font-semibold text-bordeaux hover:underline">Tout voir</button></div>
             {bookings === null ? <SkeletonList count={2} /> : list.length === 0 ? (
-              <p className="text-center py-8 text-navy/45 text-sm">Aucune demande pour le moment. <Link to="/search" className="text-bordeaux font-semibold hover:underline">Trouver un artisan</Link></p>
+              <p className="text-center py-8 text-navy/45 text-sm">Aucune demande pour le moment. <Link to="/search" className="text-bordeaux font-semibold hover:underline">Trouver un technicien</Link></p>
             ) : (
               <div className="divide-y divide-navy/5">
                 {list.slice(0, 5).map((b) => (
@@ -220,7 +359,7 @@ const ClientDashboard = () => {
       {/* ============ RÉSERVATIONS ============ */}
       {currentTab === 'bookings' && (
         bookings === null ? <SkeletonList /> : list.length === 0 ? (
-          <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-calendar text-5xl mb-4 block"></i><p className="font-semibold">Aucune réservation.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Trouver un artisan</Link></div>
+          <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-calendar text-5xl mb-4 block"></i><p className="font-semibold">Aucune réservation.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Trouver un technicien</Link></div>
         ) : (
           <div className="space-y-4 stagger">
             {list.map((b) => (
@@ -234,6 +373,18 @@ const ClientDashboard = () => {
                   <p className="text-sm text-navy/70"><i className="fa-regular fa-calendar w-5 text-navy/40"></i>{when(b.scheduled_at)}</p>
                   {b.estimated_price && <p className="text-sm font-bold text-bordeaux"><i className="fa-solid fa-coins w-5"></i>{Number(b.estimated_price).toLocaleString('fr-FR')} FCFA</p>}
                   {b.cancellation_reason && <p className="text-xs text-red-600">Motif d'annulation : {b.cancellation_reason}</p>}
+                  {b.escrow_status === 'held' && (
+                    <p className="text-xs font-semibold text-navy/60"><i className="fa-solid fa-shield-halved text-bordeaux mr-1"></i>Paiement sous séquestre — libéré après votre validation.</p>
+                  )}
+                  {b.escrow_status === 'disputed' && (
+                    <p className="text-xs font-semibold text-red-600"><i className="fa-solid fa-triangle-exclamation mr-1"></i>Litige en cours — la plateforme examine votre demande.</p>
+                  )}
+                  {b.escrow_status === 'refunded' && (
+                    <p className="text-xs font-semibold text-vert"><i className="fa-solid fa-rotate-left mr-1"></i>Remboursé au titre de la garantie Satisfait ou Refait.</p>
+                  )}
+                  {b.escrow_status === 'reprise' && (
+                    <p className="text-xs font-semibold text-bordeaux"><i className="fa-solid fa-arrows-rotate mr-1"></i>Reprise planifiée avec un nouveau technicien, à la charge de la plateforme.</p>
+                  )}
                 </div>
                 <div className="flex md:flex-col flex-wrap gap-2 shrink-0 md:w-44">
                   {['en_attente', 'confirmee'].includes(b.status) && (
@@ -242,8 +393,49 @@ const ClientDashboard = () => {
                   {['confirmee', 'en_cours'].includes(b.status) && (
                     <button disabled={busy} onClick={() => complete(b.id)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-flag-checkered"></i> Terminer</button>
                   )}
+                  {b.status === 'en_cours' && tracking[b.id] && (
+                    <div className="w-full rounded-2xl bg-bordeaux-soft p-4 text-navy mt-2">
+                      <div className="flex items-center gap-2 font-bold text-bordeaux">
+                        <i className="fa-solid fa-location-dot animate-pulse"></i>
+                        {tracking[b.id].artisan?.first_name || 'Votre artisan'} est en route
+                      </div>
+                      <div className="text-sm text-navy/70 mt-1">
+                        Arrivée estimée dans <strong>{tracking[b.id].eta_minutes || 15} min</strong>
+                        {tracking[b.id].started_at && <span className="block text-xs text-navy/50 mt-0.5">Démarré à {new Date(tracking[b.id].started_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>}
+                      </div>
+                    </div>
+                  )}
+                  {['confirmee', 'en_cours'].includes(b.status) && (
+                    <>
+                      <button disabled={busy} onClick={() => shareClientLocation(b)} className="btn-outline !py-2.5 text-sm !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white w-full">
+                        <i className={`fa-solid ${clientLocationSharedAt[b.id] ? 'fa-refresh' : 'fa-location-dot'} mr-1`}></i>
+                        {clientLocationSharedAt[b.id] ? 'Mettre à jour ma position' : 'Partager ma position'}
+                      </button>
+                      {clientLocationSharedAt[b.id] && (
+                        <span className="text-[11px] font-semibold text-vert w-full text-center block mt-1">
+                          <i className="fa-solid fa-circle-check mr-1"></i>
+                          Position partagée{' '}
+                          <span className="text-navy/50 font-normal">
+                            ({new Date(clientLocationSharedAt[b.id]).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })})
+                          </span>
+                        </span>
+                      )}
+                    </>
+                  )}
                   {b.status === 'terminee' && !b.review && (
                     <button onClick={() => setReview({ bookingId: b.id })} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-star"></i> Laisser un avis</button>
+                  )}
+                  {b.escrow_status === 'none' && ['confirmee', 'en_cours', 'terminee'].includes(b.status) && (
+                    <button disabled={busy} onClick={() => payBooking(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-shield-halved"></i> Payer l'intervention</button>
+                  )}
+                  {b.status === 'terminee' && b.escrow_status === 'held' && (
+                    <>
+                      <button onClick={() => reportDefect(b)} className="btn-outline !py-2.5 text-sm !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white"><i className="fa-solid fa-triangle-exclamation"></i> Signaler un défaut</button>
+                      <button disabled={busy} onClick={() => releaseFunds(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-lock-open"></i> Valider & libérer les fonds</button>
+                    </>
+                  )}
+                  {b.status === 'terminee' && (
+                    <button onClick={() => downloadFacture(b)} className="btn-outline !py-2.5 text-sm !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white"><i className="fa-solid fa-file-invoice-dollar"></i> Télécharger la facture</button>
                   )}
                   {b.review && <span className="text-sm text-vert font-bold self-center"><i className="fa-solid fa-star text-sun"></i> Évalué ({b.review.rating}/5)</span>}
                 </div>
@@ -261,7 +453,7 @@ const ClientDashboard = () => {
       {/* ============ FAVORIS ============ */}
       {currentTab === 'favorites' && (
         favorites === null ? <SkeletonList count={3} /> : favorites.length === 0 ? (
-          <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-heart text-5xl mb-4 block"></i><p className="font-semibold">Aucun artisan en favori.</p><p className="text-sm mt-1">Cliquez sur le cœur d'un profil pour le retrouver ici.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Parcourir les artisans</Link></div>
+          <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-heart text-5xl mb-4 block"></i><p className="font-semibold">Aucun technicien en favori.</p><p className="text-sm mt-1">Cliquez sur le cœur d'un profil pour le retrouver ici.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Parcourir les techniciens</Link></div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 stagger">
             {favorites.map((a) => (
@@ -269,7 +461,7 @@ const ClientDashboard = () => {
                 <button onClick={() => removeFavorite(a.id)} className="absolute top-4 right-4 h-9 w-9 rounded-full bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white transition-colors" aria-label="Retirer des favoris"><i className="fa-solid fa-heart"></i></button>
                 <div className="flex items-center gap-3">
                   {a.avatar ? <img src={a.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <div className="h-14 w-14 rounded-2xl bg-navy text-white flex items-center justify-center font-heading font-bold text-lg">{a.first_name[0]}{a.last_name[0]}</div>}
-                  <div><div className="font-heading font-bold text-lg leading-tight">{a.first_name} {a.last_name}</div><div className="text-xs text-navy/50">{(a.artisan_profile?.categories || []).map((c) => c.name).join(' · ') || 'Artisan'}</div></div>
+                  <div><div className="font-heading font-bold text-lg leading-tight">{a.first_name} {a.last_name}</div><div className="text-xs text-navy/50">{(a.artisan_profile?.categories || []).map((c) => c.name).join(' · ') || 'Technicien'}</div></div>
                 </div>
                 <div className="flex items-center justify-between mt-5 pt-4 border-t border-navy/5 text-sm">
                   <span className="font-bold"><i className="fa-solid fa-star text-sun mr-1"></i>{Number(a.artisan_profile?.average_rating || 0).toFixed(1)}</span>
@@ -309,7 +501,7 @@ const ClientDashboard = () => {
                 <div key={key} className="space-y-1"><div className="text-xs font-semibold text-navy/60">{label}</div><StarPicker size="text-lg" value={ratings[key]} onChange={(n) => setRatings({ ...ratings, [key]: n })} /></div>
               ))}
             </div>
-            <div><label className="label-field">Commentaire</label><textarea rows={4} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Partagez votre expérience avec cet artisan…" className="input-field" /></div>
+            <div><label className="label-field">Commentaire</label><textarea rows={4} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Partagez votre expérience avec ce technicien…" className="input-field" /></div>
             <button disabled={busy} className="btn-primary w-full !py-3.5">{busy ? 'Publication…' : "Publier l'avis"}</button>
           </form>
         </div>

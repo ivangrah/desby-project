@@ -87,7 +87,7 @@ const GoogleAuth = () => {
 
             <p className="label-field mt-6">Je suis…</p>
             <div className="grid grid-cols-2 gap-3">
-              {[['client', 'Un client'], ['artisan', 'Un artisan']].map(([v, l]) => (
+              {[['client', 'Un client'], ['artisan', 'Un technicien']].map(([v, l]) => (
                 <button key={v} type="button" onClick={() => setRole(v)} aria-pressed={role === v}
                   className={`rounded-xl border-2 py-3 font-semibold transition ${role === v ? 'border-navy bg-navy text-white' : 'border-vert-line text-navy hover:border-navy/40'}`}>{l}</button>
               ))}

@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import IconField from '../components/IconField';
 import AuthShell from '../components/AuthShell';
+// Illustration : retirée pour épurer la page de connexion
+// import loginIllustration from '../assets/login-technician.png';
 import GoogleAuth from '../components/GoogleAuth';
 
 const Login = () => {
@@ -64,7 +66,12 @@ const Login = () => {
   const hasError = (field) => !!fieldErrors[field];
 
   return (
-    <AuthShell title="Bon retour 👋" subtitle="Connectez-vous pour suivre vos réservations et vos messages.">
+    <AuthShell
+      title="Bon retour"
+      subtitle="Connectez-vous pour suivre vos réservations et vos messages."
+      illustration={undefined}
+      illustrationAlt=""
+    >
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           <div>
@@ -114,11 +121,7 @@ const Login = () => {
               disabled={submitting}
               className="btn-primary w-full !py-3.5"
             >
-              {submitting ? (
-                <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-white"></div>
-              ) : (
-                'Se connecter'
-              )}
+              Se connecter
             </button>
           </div>
         </form>

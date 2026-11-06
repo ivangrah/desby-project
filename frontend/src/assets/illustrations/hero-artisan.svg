@@ -1,0 +1,46 @@
+<svg width="600" height="700" viewBox="0 0 600 700" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background subtle shapes -->
+  <circle cx="450" cy="150" r="80" fill="#F3E3E6" opacity="0.3"/>
+  <circle cx="100" cy="200" r="60" fill="#E3F2E7" opacity="0.4"/>
+  
+  <!-- Main artisan figure -->
+  <g transform="translate(150, 150)">
+    <!-- Body -->
+    <ellipse cx="150" cy="320" rx="70" ry="85" fill="#F2A33A"/>
+    <!-- Apron -->
+    <path d="M 95 280 Q 150 350 205 280 L 205 380 Q 150 420 95 380 Z" fill="#6B1D2F"/>
+    <!-- Apron straps -->
+    <rect x="120" y="250" width="12" height="40" rx="6" fill="#6B1D2F"/>
+    <rect x="168" y="250" width="12" height="40" rx="6" fill="#6B1D2F"/>
+    
+    <!-- Head -->
+    <circle cx="150" cy="220" r="55" fill="#D4A574"/>
+    <!-- Hair -->
+    <path d="M 105 210 Q 150 170 195 210 Q 200 240 190 260 Q 150 280 110 260 Q 100 240 105 210" fill="#2D1810"/>
+    <!-- Beard -->
+    <path d="M 125 245 Q 150 265 175 245 Q 170 275 150 285 Q 130 275 125 245" fill="#2D1810"/>
+    
+    <!-- Eyes -->
+    <circle cx="135" cy="215" r="4" fill="#1a1a1a"/>
+    <circle cx="165" cy="215" r="4" fill="#1a1a1a"/>
+    <!-- Smile -->
+    <path d="M 140 235 Q 150 245 160 235" stroke="#1a1a1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    
+    <!-- Arms -->
+    <ellipse cx="85" cy="290" rx="25" ry="45" fill="#D4A574" transform="rotate(-30 85 290)"/>
+    <ellipse cx="215" cy="290" rx="25" ry="45" fill="#D4A574" transform="rotate(30 215 290)"/>
+    
+    <!-- Hands holding tools -->
+    <circle cx="65" cy="260" r="12" fill="#D4A574"/>
+    <circle cx="235" cy="260" r="12" fill="#D4A574"/>
+  </g>
+  
+  <!-- Tools floating around -->
+  <g>
+    <rect x="80" y="120" width="40" height="8" rx="4" fill="#0B1A33" transform="rotate(-20 100 124)"/>
+    <rect x="470" y="180" width="35" height="6" rx="3" fill="#1F7A4D" transform="rotate(15 487.5 183)"/>
+    <circle cx="90" cy="400" r="18" fill="none" stroke="#6B1D2F" stroke-width="4"/>
+    <line x1="90" y1="382" x2="90" y2="418" stroke="#6B1D2F" stroke-width="4"/>
+    <line x1="72" y1="400" x2="108" y2="400" stroke="#6B1D2F" stroke-width="4"/>
+  </g>
+</svg>

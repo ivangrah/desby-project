@@ -28,12 +28,27 @@ class BookingController extends Controller
 
         $bookings = $query->orderBy('scheduled_at', 'desc')->get();
         if ($user->role === 'artisan') {
-            $bookings->each(fn ($b) => $b->client_badge = Entitlements::can($b->client, 'badge'));
+            // Badge de fidélité calculé en une seule requête pour tous les clients de l'historique
+            $done = Booking::where('artisan_id', $user->id)->where('status', 'terminee')
+                ->groupBy('client_id')->selectRaw('client_id, count(*) as n')->pluck('n', 'client_id');
+            $bookings->each(function ($b) use ($done) {
+                $b->client_badge = Entitlements::can($b->client, 'badge');
+                $b->client_loyalty_badge = \App\Services\Loyalty::badgeForCount((int) ($done[$b->client_id] ?? 0));
+            });
         }
 
         return response()->json([
             'bookings' => $bookings
         ]);
+    }
+
+    // Fidélisation du client connecté : palier atteint, badge et remise en cours
+    public function loyalty(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->role === 'client', 403, 'Réservé aux clients.');
+
+        return response()->json(['loyalty' => \App\Services\Loyalty::summary($user)]);
     }
 
     // Créer une réservation
@@ -61,6 +76,9 @@ class BookingController extends Controller
         $artisan = User::findOrFail($request->artisan_id);
         if (!$artisan->isArtisan() || !$artisan->artisanProfile?->is_approved) {
             return response()->json(['message' => 'L\'utilisateur sélectionné n\'est pas un artisan.'], 422);
+        }
+        if ($artisan->isSuspended()) {
+            return response()->json(['message' => 'Ce technicien n\'est plus disponible.'], 422);
         }
 
         $when = Carbon::parse($request->scheduled_at);
@@ -124,6 +142,9 @@ class BookingController extends Controller
             'status' => ['required', 'in:confirmee,en_cours,terminee,annulee'],
             'cancellation_reason' => ['nullable', 'string', 'required_if:status,annulee'],
             'estimated_price' => ['nullable', 'numeric', 'min:0'],
+            'eta_minutes' => ['nullable', 'integer', 'min:1', 'max:240'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
         $newStatus = $request->status;
@@ -141,10 +162,24 @@ class BookingController extends Controller
             if ($user->role !== 'artisan' || $booking->status !== 'confirmee') {
                 return response()->json(['message' => 'Seul l\'artisan peut démarrer une intervention confirmée.'], 422);
             }
+            $eta = $request->input('eta_minutes');
+            $eta = is_numeric($eta) ? max(1, (int) $eta) : 15;
+            $lat = $request->input('latitude');
+            $lng = $request->input('longitude');
             $booking->update([
                 'status' => 'en_cours',
-                'started_at' => now()
+                'started_at' => now(),
+                'eta_minutes' => $eta,
+                'artisan_latitude' => is_numeric($lat) ? $lat : null,
+                'artisan_longitude' => is_numeric($lng) ? $lng : null,
+                'tracking_active' => true,
             ]);
+
+            // Notification « style VTC » : l'artisan est en route, ETA annoncée
+            $client = $booking->client;
+            Notifier::send($client, 'booking.tracking', 'Votre artisan est en route',
+                $user->first_name . ' a démarré l\'intervention. Arrivée estimée dans ' . $eta . ' minutes.',
+                $client?->role === 'client' ? '/dashboard/bookings' : '/dashboard/bookings');
         } elseif ($newStatus === 'terminee') {
             if ($user->role !== 'client' || !in_array($booking->status, ['confirmee', 'en_cours'])) {
                 return response()->json(['message' => 'Seul le client peut marquer comme terminée une intervention confirmée ou en cours.'], 422);
@@ -177,6 +212,72 @@ class BookingController extends Controller
         return response()->json([
             'message' => 'Statut de réservation mis à jour.',
             'booking' => $booking->load(['client:id,first_name,last_name,avatar,city,role', 'artisan:id,first_name,last_name,avatar,city,role', 'category'])
+        ]);
+    }
+
+    // Tracking « style VTC » : position de l'artisan et ETA vers le client
+    public function tracking(Request $request, Booking $booking)
+    {
+        $user = $request->user();
+        if ($user->role !== 'admin' && $booking->client_id !== $user->id && $booking->artisan_id !== $user->id) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
+
+        $booking->load(['artisan:id,first_name,last_name,avatar', 'client:id,first_name,last_name']);
+
+        return response()->json([
+            'status' => $booking->status,
+            'tracking_active' => (bool) $booking->tracking_active,
+            'eta_minutes' => $booking->eta_minutes,
+            'started_at' => $booking->started_at,
+            'artisan' => [
+                'id' => $booking->artisan_id,
+                'first_name' => $booking->artisan?->first_name,
+                'last_name' => $booking->artisan?->last_name,
+                'avatar' => $booking->artisan?->avatar,
+                'latitude' => $booking->artisan_latitude,
+                'longitude' => $booking->artisan_longitude,
+            ],
+            'client' => [
+                'id' => $booking->client_id,
+                'first_name' => $booking->client?->first_name,
+                'last_name' => $booking->client?->last_name,
+                'latitude' => $booking->latitude,
+                'longitude' => $booking->longitude,
+                'location_shared_at' => $booking->location_shared_at?->toISOString(),
+            ],
+        ]);
+    }
+
+    // Le client partage sa position GPS avec le technicien (pour qu'il trouve le domicile)
+    public function clientLocation(Request $request, Booking $booking)
+    {
+        $user = $request->user();
+
+        if ($booking->client_id !== $user->id) {
+            return response()->json(['message' => 'Seul le client de cette réservation peut partager sa position.'], 403);
+        }
+
+        $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        $booking->update([
+            'latitude' => $request->input('latitude'),
+            'longitude' => $request->input('longitude'),
+            'location_shared_at' => now(),
+        ]);
+
+        // Notifier l'artisan que le client a partagé sa position
+        Notifier::send($booking->artisan, 'booking.client_location', 'Position du client partagée',
+            $user->first_name . ' a partagé sa position pour l\'intervention #' . $booking->id . '.',
+            '/artisan/dashboard/bookings');
+
+        return response()->json([
+            'message' => 'Votre position a été partagée avec le technicien.',
+            'latitude' => $booking->latitude,
+            'longitude' => $booking->longitude,
         ]);
     }
 }

@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\CheckRole::class,
             'not.suspended' => \App\Http\Middleware\EnsureNotSuspended::class,
             'verified.email' => \App\Http\Middleware\EnsureEmailVerified::class,
+            'kyc.verified' => \App\Http\Middleware\EnsureKycVerified::class,
         ]);
 
         $middleware->api(prepend: [
@@ -26,17 +27,60 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
         $middleware->throttleApi('60,1');
+
+        // SPA sans route web nommée « login » : les non-authentifiés reçoivent
+        // 401 JSON (et non une redirection vers une route inexistante)
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // En production, une erreur serveur ne montre jamais de détail technique (SQL, chemin, trace) : message générique, détail dans les logs
-        $exceptions->respond(function ($response, \Throwable $e, Request $request) {
-            if (app()->isProduction() && $response->getStatusCode() >= 500 && ($request->is('api/*') || $request->expectsJson())) {
+        // Filtre les marqueurs techniques (chemins, classes PHP, traces) d'un message
+        // d'erreur : ceux-ci ne doivent jamais atteindre l'utilisateur final.
+        $scrub = function (string $message): string {
+            $patterns = [
+                '/\b[A-Za-z]:\\\\[^\s"\']+/',            // chemin Windows C:\...
+                '/\/(?:home|var|usr|etc|opt|srv)\/[^\s"\']+/', // chemin Unix
+                '/\b[\w\\\\]+\\\\[\w\\\\]+::\w+/',        // Namespace\Class::method
+                '/Argument #\d+/',                        // Argument #3 ($value)
+                '/\b\w+Exception\b/',                    // RuntimeException…
+                '/\bon line \d+/',                        // on line 400
+                '/\bin \/[^\s]+ on line \d+/',            // in /path on line N
+                '/SQLSTATE\[[^\]]+\]/',                   // SQLSTATE[42S02]
+            ];
+            foreach ($patterns as $pattern) {
+                $message = preg_replace($pattern, '…', $message) ?? $message;
+            }
+            return $message;
+        };
+
+        // En production, ou dès que le débogage est désactivé : une erreur serveur
+        // (5xx) ne montre jamais de détail technique. Le détail reste dans les logs.
+        $exceptions->respond(function ($response, \Throwable $e, Request $request) use ($scrub) {
+            $wantsJson = $request->is('api/*') || $request->expectsJson();
+            $hideDetails = app()->isProduction() || !config('app.debug');
+
+            if ($wantsJson && $response->getStatusCode() >= 500 && $hideDetails) {
                 return response()->json(['message' => 'Une erreur est survenue. Réessayez dans un instant.'], $response->getStatusCode());
             }
+
+            // Filet de sécurité : même en debug local, aucun message 4xx/5xx ne
+            // contient de marqueur technique (chemin, classe, trace SQL…)
+            // (JsonResponse n'a pas de isJson() — on teste l'en-tête Content-Type)
+            if ($wantsJson && $hideDetails
+                && str_contains((string) $response->headers->get('Content-Type'), 'json')) {
+                $data = json_decode((string) $response->getContent(), true);
+                if (is_array($data) && isset($data['message']) && is_string($data['message'])) {
+                    $scrubbed = $scrub($data['message']);
+                    if ($scrubbed !== $data['message']) {
+                        $data['message'] = $scrubbed;
+                        $response->setContent(json_encode($data, JSON_UNESCAPED_UNICODE));
+                    }
+                }
+            }
+
             return $response;
         });
     })->create();

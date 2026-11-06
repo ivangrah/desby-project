@@ -2,7 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import 'flag-icons/css/flag-icons.min.css';
 import { COUNTRIES, buildPhone, parsePhone } from '../data/geo';
 
-const Flag = ({ code, className = '' }) => <span className={`fi fi-${code.toLowerCase()} ${className}`} style={{ width: '1.35rem', height: '1rem', borderRadius: 3, backgroundSize: 'cover' }} aria-hidden="true"></span>;
+const FLAG_SIZES = {
+  small: { width: '1rem', height: '0.8rem' },
+  medium: { width: '1.35rem', height: '1rem' },
+  large: { width: '1.75rem', height: '1.5rem' },
+};
+
+const Flag = ({ code, className = '', size = 'medium' }) => {
+  const { width, height } = FLAG_SIZES[size];
+  return (
+    <span
+      className={`fi fi-${code.toLowerCase()} ${className} flag-icon`}
+      style={{ width, height, borderRadius: 3, backgroundSize: 'cover' }}
+      aria-hidden="true"
+    />
+  );
+};
 
 // Téléphone : sélecteur de pays avec drapeaux (recherche incluse) + numéro. `value` / `onChange` en format international (+2250707070707).
 const PhoneField = ({ value, onChange, id = 'phone', className = 'input-field', invalid = false }) => {

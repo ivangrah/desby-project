@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../../services/api';
+import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 const Stars = ({ n }) => <span className="text-sun">{[1, 2, 3, 4, 5].map((i) => <i key={i} className={`fa-${i <= n ? 'solid' : 'regular'} fa-star text-sm`}></i>)}</span>;
@@ -20,7 +20,7 @@ export default function ReviewsPanel() {
       await api.post(`/reviews/${id}/reply`, { artisan_reply: text });
       toast('Réponse publiée.');
       setReplying(null); setText(''); load();
-    } catch (e) { toast(e.response?.data?.message || 'Réponse impossible.', 'error'); }
+    } catch (e) { toast(errorMessage(e, 'Réponse impossible.'), 'error'); }
   };
 
   const report = async (id) => {

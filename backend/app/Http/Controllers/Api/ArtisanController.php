@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
+use App\Models\Plan;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -49,6 +51,11 @@ class ArtisanController extends Controller
             $query->where('verification_status', 'verified');
         }
 
+        // Filtrage par disponibilité en direct (techniciens actuellement disponibles)
+        if ($request->boolean('available')) {
+            $query->where('available_now', true);
+        }
+
         // Recherche textuelle (nom, prénom, bio)
         if ($request->has('search') && $request->search !== '') {
             $search = $request->search;
@@ -91,24 +98,51 @@ class ArtisanController extends Controller
                 $query->orderByRaw("CAST(JSON_UNQUOTE(JSON_EXTRACT(pricing, '$.min')) AS DECIMAL) DESC");
             }
         } else {
-            // Tri secondaire par note globale
-            $query->orderBy('average_rating', 'desc');
+            // Tri secondaire : score de badges (confiance) puis note globale
+            $query->orderByRaw("(
+                CASE WHEN artisan_profiles.verification_status = 'verified' OR artisan_profiles.is_approved = 1 THEN 1 ELSE 0 END +
+                CASE WHEN artisan_profiles.average_rating >= 4.5 AND artisan_profiles.total_reviews >= 3 THEN 1 ELSE 0 END +
+                CASE WHEN artisan_profiles.experience_years >= 5 THEN 1 ELSE 0 END +
+                CASE WHEN artisan_profiles.available_now = 1 THEN 1 ELSE 0 END +
+                CASE WHEN artisan_profiles.total_bookings >= 10 THEN 1 ELSE 0 END
+            ) DESC")
+            ->orderBy('average_rating', 'desc');
         }
 
-        $artisans = $query->paginate(12);
+        $artisans = $query->paginate((int) min(max((int) $request->input('per_page', 12), 1), 50));
 
         // Append des paramètres de requête à la pagination
         $artisans->appends($request->all());
 
-        // Transformer pour inclure le plan d'abonnement
-        $artisans->getCollection()->transform(function ($profile) {
-            $profile->user->load('subscription:id,user_id,plan,status,expires_at');
+        // Transformer pour inclure le plan d'abonnement et la garantie de l'offre
+        $guarantees = Plan::pluck('guarantee', 'code');
+        $badgeService = app(\App\Services\BadgeService::class);
+        $artisans->getCollection()->transform(function ($profile) use ($guarantees, $badgeService) {
+            try {
+                $profile->user->load('subscription:id,user_id,plan,status,expires_at');
+                $profile->guarantee = $this->hasGuarantee($profile->user->subscription, $guarantees);
+                $profile->badges = $badgeService->forProfile($profile);
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning("Erreur transforme artisan #{$profile->id}: " . $e->getMessage());
+                $profile->guarantee = false;
+                $profile->badges = [];
+            }
             return $profile;
         });
 
         return response()->json([
             'artisans' => $artisans
         ]);
+    }
+
+    // L'offre du technicien bénéficie-t-elle de la garantie « intervention garantie 30 jours » ?
+    private function hasGuarantee($subscription, $guarantees = null): bool
+    {
+        if (!$subscription || !$subscription->isEntitled()) {
+            return false;
+        }
+        $guarantees ??= Plan::pluck('guarantee', 'code');
+        return (bool) ($guarantees[$subscription->plan] ?? false);
     }
 
     // Fiche profil détaillée d'un artisan
@@ -121,23 +155,56 @@ class ArtisanController extends Controller
                 'user:id,first_name,last_name,avatar,city,role',
                 'user.subscription:id,user_id,plan,status,expires_at',
                 'categories',
-                'portfolios',
+                'portfolios' => function ($q) {
+                    $q->orderByDesc('is_featured')->orderByDesc('id')->with('category:id,name');
+                },
                 'availabilities',
                 'reviews' => function ($q) {
                     $q->where('is_visible', true)->orderBy('created_at', 'desc')->with('client:id,first_name,last_name,avatar');
                 }
             ])
-            ->firstOrFail();
+            ->first();
 
-        // Compteur de vues (hors visites de l'artisan lui-même)
-        $viewer = auth('sanctum')->user();
-        $viewerKey = $viewer ? 'u' . $viewer->id : 'ip' . $request->ip();
-        if ((!$viewer || $viewer->id !== $profile->user_id) && \Illuminate\Support\Facades\Cache::add("profile-view:{$profile->id}:{$viewerKey}", 1, 3600)) {
-            $profile->increment('views_count');
+        if (!$profile) {
+            return response()->json(['message' => 'Artisan introuvable ou non approuvé.'], 404);
+        }
+
+        try {
+            $profile->guarantee = $this->hasGuarantee($profile->user?->subscription);
+            $profile->badges = app(\App\Services\BadgeService::class)->forProfile($profile);
+
+            // Compteur de vues (hors visites de l'artisan lui-même)
+            $viewer = auth('sanctum')->user();
+            $viewerKey = $viewer ? 'u' . $viewer->id : 'ip' . $request->ip();
+            if ((!$viewer || $viewer->id !== $profile->user_id) && \Illuminate\Support\Facades\Cache::add("profile-view:{$profile->id}:{$viewerKey}", 1, 3600)) {
+                $profile->increment('views_count');
+            }
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning("Erreur affichage profil artisan #{$id}: " . $e->getMessage());
         }
 
         return response()->json([
             'artisan' => $profile
+        ]);
+    }
+
+    // Disponibilité en direct du technicien connecté
+    public function availability(Request $request)
+    {
+        $profile = ArtisanProfile::where('user_id', $request->user()->id)->firstOrFail();
+        return response()->json(['available_now' => (bool) $profile->available_now]);
+    }
+
+    public function toggleAvailability(Request $request)
+    {
+        $data = $request->validate(['available_now' => ['required', 'boolean']]);
+        $profile = ArtisanProfile::where('user_id', $request->user()->id)->firstOrFail();
+        // Champ hors $fillable : assigné explicitement, jamais reçu de masse
+        $profile->forceFill(['available_now' => $data['available_now']])->save();
+
+        return response()->json([
+            'message' => $profile->available_now ? 'Vous êtes maintenant disponible.' : 'Vous êtes marqué en mission.',
+            'available_now' => (bool) $profile->available_now,
         ]);
     }
 
@@ -154,10 +221,13 @@ class ArtisanController extends Controller
         ];
 
         if ($user->role === 'artisan') {
-            $rules['bio'] = ['nullable', 'string'];
+            $rules['bio'] = ['nullable', 'string', 'max:2000'];
             $rules['experience_years'] = ['nullable', 'integer', 'min:0'];
             $rules['intervention_zones'] = ['nullable', 'array'];
             $rules['pricing'] = ['nullable', 'array'];
+            $rules['pricing.min'] = ['nullable', 'integer', 'min:0', 'max:100000000'];
+            $rules['pricing.max'] = ['nullable', 'integer', 'min:0', 'max:100000000'];
+            $rules['pricing.type'] = ['nullable', 'string', 'max:40'];
             $rules['intervention_zones.*'] = ['string', 'max:80'];
             $rules['category_ids'] = ['nullable', 'array', 'min:1'];
             $rules['category_ids.*'] = ['exists:categories,id'];
@@ -197,15 +267,26 @@ class ArtisanController extends Controller
         ]);
     }
 
-    // Photo de profil : envoi d'un vrai fichier (au lieu d'un base64 dans la base)
-    public function uploadAvatar(Request $request)
+    // Photo de profil : envoi d'un vrai fichier (pour tous les utilisateurs : client, artisan, admin)
+    public function uploadAvatar(Request $request): JsonResponse
     {
-        $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']]);
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'avatar.required' => 'La photo de profil est requise.',
+            'avatar.image' => 'Le fichier doit être une image.',
+            'avatar.mimes' => 'Format invalide (JPG, PNG ou WebP uniquement).',
+            'avatar.max' => 'La taille maximale de la photo est de 2 Mo.',
+        ]);
 
         $user = $request->user();
         $path = $request->file('avatar')->store('avatars', 'public');
         $user->update(['avatar' => Storage::disk('public')->url($path)]);
 
-        return response()->json(['message' => 'Photo mise à jour.', 'avatar' => $user->avatar]);
+        return response()->json([
+            'message' => 'Photo de profil mise à jour avec succès.',
+            'avatar' => $user->avatar,
+            'user' => $user,
+        ]);
     }
 }

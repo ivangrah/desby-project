@@ -2,13 +2,17 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import api, { errorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Skeleton } from './ui/Skeleton';
+import ProgressBar from './ui/ProgressBar';
+import Skeleton from './ui/Skeleton';
 import { safeCheckoutUrl } from '../utils/safeUrl';
 import { Modal, Pill } from './admin/ui';
 import InvoiceList from './artisan/InvoiceList';
 
 const fcfa = (n) => `${Number(n).toLocaleString('fr-FR')} FCFA`;
 const longDate = (d) => new Date(d).toLocaleDateString('fr-FR', { dateStyle: 'long' });
+
+// Fonctionnalités récentes mises en avant dans les offres.
+const NEW_FEATURE = /garantie|suivi d'intervention|paiement sécurisé|estimateur/i;
 
 // Jauge d'utilisation : limite nulle = illimité
 const Meter = ({ icon, label, used, limit }) => {
@@ -22,7 +26,7 @@ const Meter = ({ icon, label, used, limit }) => {
         <div className="flex-1 min-w-0"><div className="text-sm font-semibold">{label}</div><div className="text-xs text-navy/45">{unlimited ? 'Illimité' : full ? 'Limite atteinte' : `${limit - used} restant${limit - used > 1 ? 's' : ''}`}</div></div>
         <div className="font-heading text-xl font-extrabold">{used}<span className="text-navy/30 text-base">{unlimited ? '' : `/${limit}`}</span>{unlimited && <i className="fa-solid fa-infinity text-vert text-base ml-1"></i>}</div>
       </div>
-      {!unlimited && <div className="h-1.5 rounded-full bg-vert-soft mt-3 overflow-hidden"><div className={`h-full rounded-full transition-all duration-700 ${full ? 'bg-red-500' : 'bg-bordeaux'}`} style={{ width: `${pct}%` }}></div></div>}
+      {!unlimited && <ProgressBar full={full} pct={pct} bg={full ? 'red' : 'bordeaux'} height="1.5" />}
     </div>
   );
 };
@@ -83,8 +87,11 @@ export default function SubscriptionManager() {
   if (data === null) return <div className="space-y-5"><Skeleton className="h-56 !rounded-3xl" /><Skeleton className="h-32" /><Skeleton className="h-72" /></div>;
   if (data === false) return <div className="card text-center py-14 text-navy/50"><i className="fa-solid fa-triangle-exclamation text-3xl mb-3 block"></i>Impossible de charger votre abonnement.<button onClick={() => load()} className="block mx-auto mt-4 btn-outline">Réessayer</button></div>;
 
-  const { plan, subscription: sub, usage, is_paid: paid, days_left: daysLeft, total_days: totalDays, will_renew: willRenew, plans, pending_payment: pending } = data;
+  const { plan, subscription: sub, usage, is_paid: paid, days_left: daysLeft, total_days: totalDays, will_renew: willRenew, plans, pending_payment: pending, loyalty_discount: loyaltyDiscount = 0, loyalty_badge: loyaltyBadge = null } = data;
   const isClient = data.audience === 'client';
+  const discount = isClient ? loyaltyDiscount : 0;
+  // Prix réellement débité : la remise fidélité est appliquée côté serveur au paiement.
+  const priceFor = (p) => (p.price > 0 && discount > 0 ? Math.max(1, Math.round((p.price * (100 - discount)) / 100)) : p.price);
   const cancelled = paid && !willRenew;
   const pctLeft = paid && totalDays ? Math.min(100, Math.max(4, (daysLeft / totalDays) * 100)) : 0;
   const scrollToOffers = () => offersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -105,7 +112,7 @@ export default function SubscriptionManager() {
         <div className={`p-7 sm:p-8 text-white ${paid ? 'bg-bordeaux' : 'bg-navy'}`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <div className="text-xs font-bold uppercase tracking-widest text-white/60">Votre formule {isClient ? 'client' : 'artisan'}</div>
+              <div className="text-xs font-bold uppercase tracking-widest text-white/60">Votre formule {isClient ? 'client' : 'technicien'}</div>
               <div className="font-heading text-4xl sm:text-5xl font-extrabold mt-1 flex items-center gap-3">{plan.name}{paid && <i className="fa-solid fa-crown text-sun text-2xl"></i>}</div>
               <p className="text-white/70 mt-2 max-w-md">{plan.description}</p>
             </div>
@@ -119,7 +126,7 @@ export default function SubscriptionManager() {
           {paid && (
             <div className="mt-7">
               <div className="flex justify-between text-sm font-semibold mb-2"><span>{daysLeft} jour{daysLeft > 1 ? 's' : ''} restant{daysLeft > 1 ? 's' : ''}</span><span className="text-white/60">{cancelled ? 'Fin le' : 'Échéance le'} {longDate(sub.expires_at)}</span></div>
-              <div className="h-2.5 rounded-full bg-white/15 overflow-hidden"><div className="h-full rounded-full bg-white transition-all duration-1000" style={{ width: `${pctLeft}%` }}></div></div>
+              <ProgressBar pct={pctLeft} bg="white" height="2.5" />
               {cancelled && <p className="text-sm text-sun mt-3"><i className="fa-solid fa-circle-info mr-1.5"></i>Vous gardez tous vos avantages jusqu'à cette date, puis vous repasserez à l'offre gratuite.</p>}
               {!cancelled && daysLeft <= 7 && <p className="text-sm text-sun mt-3"><i className="fa-solid fa-bell mr-1.5"></i>Votre formule arrive bientôt à échéance : renouvelez-la pour ne rien perdre. Les jours restants sont conservés.</p>}
             </div>
@@ -147,14 +154,14 @@ export default function SubscriptionManager() {
         <h3 className="font-heading text-xl font-bold mb-3">Votre utilisation</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {isClient ? (<>
-            <Meter icon="fa-heart" label="Artisans en favoris" used={usage.favorites} limit={plan.favorites_limit} />
+            <Meter icon="fa-heart" label="Techniciens en favoris" used={usage.favorites} limit={plan.favorites_limit} />
             <Meter icon="fa-calendar-check" label="Demandes ouvertes" used={usage.bookings} limit={plan.bookings_limit} />
             <Meter icon="fa-tag" label="Offres de prix ce mois-ci" used={usage.offers} limit={plan.offers_limit} />
           </>) : (<>
             <Meter icon="fa-images" label="Réalisations du portfolio" used={usage.portfolio} limit={plan.portfolio_limit} />
             <Meter icon="fa-rocket" label="Boosts utilisés" used={usage.boosts} limit={plan.boosts_count > 0 ? plan.boosts_count : 0} />
           </>)}
-          {[['badge', isClient ? 'Badge « Client Premium »' : 'Badge sur le profil', 'fa-medal'], ...(isClient ? [] : [['search_boost', 'Mise en avant dans la recherche', 'fa-arrow-trend-up'], ['analytics', 'Statistiques détaillées', 'fa-chart-line']]), ['priority_support', 'Support prioritaire', 'fa-headset']].map(([k, label, icon]) => (
+          {[['badge', isClient ? 'Badge « Client Premium »' : 'Badge sur le profil', 'fa-medal'], ...(isClient ? [] : [['search_boost', 'Mise en avant dans la recherche', 'fa-arrow-trend-up'], ['analytics', 'Statistiques détaillées', 'fa-chart-line'], ['guarantee', 'Garantie Satisfait ou Refait 30 jours', 'fa-shield-halved']]), ['priority_support', 'Support prioritaire', 'fa-headset']].map(([k, label, icon]) => (
             <div key={k} className={`rounded-2xl border p-4 flex items-center gap-3 ${plan[k] ? 'border-vert-line bg-vert-pale' : 'border-navy/10 opacity-60'}`}>
               <span className={`h-10 w-10 rounded-xl flex items-center justify-center ${plan[k] ? 'bg-vert text-white' : 'bg-vert-soft text-navy/30'}`}><i className={`fa-solid ${icon}`}></i></span>
               <div className="flex-1 text-sm font-semibold">{label}</div>
@@ -166,8 +173,29 @@ export default function SubscriptionManager() {
 
       {/* Offres */}
       <div ref={offersRef} className="scroll-mt-24">
-        <h3 className="font-heading text-xl font-bold mb-1">Les formules {isClient ? 'clients' : 'artisans'}</h3>
+        <h3 className="font-heading text-xl font-bold mb-1">Les formules {isClient ? 'clients' : 'techniciens'}</h3>
         <p className="text-sm text-navy/50 mb-4">Sans engagement : le paiement est ponctuel, vous renouvelez quand vous voulez. {paid && 'Si vous changez de formule, vos jours payés restants sont reportés.'}</p>
+        {discount > 0 && (
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-sun-soft px-4 py-2 text-xs font-bold text-navy">
+            <i className="fa-solid fa-medal text-bordeaux"></i>
+            {loyaltyBadge || 'Client fidèle'} : remise de {discount} % appliquée automatiquement sur toutes les formules payantes.
+          </div>
+        )}
+
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            ['fa-shield-halved', 'Paiement sécurisé'],
+            ['fa-location-dot', 'Suivi en direct'],
+            ['fa-file-invoice-dollar', 'Devis & factures PDF'],
+            ['fa-medal', isClient ? 'Garantie 30 jours incluse' : 'Garantie 30 j dès Premium'],
+          ].map(([icon, label]) => (
+            <div key={label} className="flex items-center gap-2 rounded-xl border border-navy/10 bg-white px-3 py-2 text-[11px] font-bold text-navy/65">
+              <i className={`fa-solid ${icon} text-bordeaux`}></i>
+              {label}
+              <span className="ml-auto rounded-full bg-sun-soft px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-bordeaux">Nouveau</span>
+            </div>
+          ))}
+        </div>
         <div className="grid md:grid-cols-3 gap-5">
           {plans.map((p) => {
             const current = p.code === plan.code;
@@ -177,9 +205,24 @@ export default function SubscriptionManager() {
                 {current && <span className="absolute -top-3 left-6 bg-bordeaux text-white text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">Votre offre</span>}
                 {!current && p.is_popular && <span className="absolute -top-3 left-6 bg-vert text-white text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">Populaire</span>}
                 <div className="font-heading text-2xl font-bold">{p.name}</div>
-                <div className="mt-1 font-heading text-3xl font-extrabold text-bordeaux">{p.price === 0 ? 'Gratuit' : fcfa(p.price)}{p.price > 0 && <span className="text-sm text-navy/40 font-semibold"> / {p.duration_days} j</span>}</div>
+                <div className="mt-1 font-heading text-3xl font-extrabold text-bordeaux">{p.price === 0 ? 'Gratuit' : fcfa(priceFor(p))}{p.price > 0 && <span className="text-sm text-navy/40 font-semibold"> / {p.duration_days} j</span>}</div>
+                {p.price > 0 && discount > 0 && (
+                  <div className="text-xs font-semibold text-vert mt-0.5">
+                    <s className="text-navy/35 font-normal">{fcfa(p.price)}</s> · remise fidélité -{discount} %
+                  </div>
+                )}
                 <ul className="mt-4 space-y-2 text-sm flex-1">
-                  {(p.perks || []).map((f, i) => <li key={i} className="flex gap-2.5"><i className={`fa-solid mt-1 text-xs ${f.included ? 'fa-circle-check text-vert' : 'fa-circle-xmark text-navy/20'}`}></i><span className={f.included ? '' : 'text-navy/35'}>{f.text}</span></li>)}
+                  {(p.perks || []).map((f, i) => (
+                    <li key={i} className="flex gap-2.5">
+                      <i className={`fa-solid mt-1 text-xs ${f.included ? 'fa-circle-check text-vert' : 'fa-circle-xmark text-navy/20'}`}></i>
+                      <span className={f.included ? '' : 'text-navy/35'}>
+                        {f.text}
+                        {f.included && NEW_FEATURE.test(f.text) && (
+                          <span className="ml-1.5 align-middle rounded-full bg-sun-soft px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-bordeaux">Nouveau</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
                 <button onClick={b.action} disabled={b.disabled} className={`${b.style} w-full mt-5 !py-2.5 text-sm disabled:opacity-50 disabled:pointer-events-none`}>{b.label}</button>
                 {b.hint && <p className="text-[11px] text-navy/40 text-center mt-2">{b.hint}</p>}
@@ -199,11 +242,17 @@ export default function SubscriptionManager() {
               <div className="flex justify-between"><span>Formule {target.name}</span><strong>{target.duration_days} jours</strong></div>
               {carry > 0 && <div className="flex justify-between text-vert font-semibold"><span><i className="fa-solid fa-gift mr-1.5"></i>Jours restants reportés</span><span>+ {carry} jours</span></div>}
               {renewing && <div className="flex justify-between text-vert font-semibold"><span><i className="fa-solid fa-gift mr-1.5"></i>Prolongation à partir de l'échéance</span><span>+ {target.duration_days} jours</span></div>}
-              <div className="flex justify-between border-t border-navy/10 pt-3 mt-1 text-base"><span className="font-semibold">Total à payer</span><strong className="text-bordeaux text-xl">{fcfa(target.price)}</strong></div>
+              {target.price > 0 && discount > 0 && (
+                <div className="flex justify-between text-vert font-semibold">
+                  <span><i className="fa-solid fa-medal mr-1.5"></i>Remise fidélité ({loyaltyBadge || 'Client fidèle'})</span>
+                  <span>- {discount} %</span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-navy/10 pt-3 mt-1 text-base"><span className="font-semibold">Total à payer</span><strong className="text-bordeaux text-xl">{fcfa(priceFor(target))}</strong></div>
               <div className="text-xs text-navy/50">Nouvelle échéance : <strong>{longDate(new Date(Date.now() + ((renewing ? daysLeft + target.duration_days : target.duration_days + carry)) * 86400000))}</strong></div>
             </div>
             <p className="text-xs text-navy/50 flex gap-2"><i className="fa-solid fa-lock text-vert mt-0.5"></i>Vous serez redirigé vers le guichet de paiement. Votre facture PDF sera disponible ici dès la confirmation.</p>
-            <button onClick={pay} disabled={busy} className="btn-primary w-full !py-3.5">{busy ? 'Ouverture du guichet…' : `Payer ${fcfa(target.price)}`}</button>
+            <button onClick={pay} disabled={busy} className="btn-primary w-full !py-3.5">{busy ? 'Ouverture du guichet…' : `Payer ${fcfa(priceFor(target))}`}</button>
           </div>
         )}
       </Modal>

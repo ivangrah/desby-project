@@ -31,9 +31,10 @@ const LINKS = {
   admin: [
     { group: 'Pilotage' },
     { name: 'Vue d\'ensemble', path: '/admin/dashboard', icon: 'fa-gauge' },
-    { name: 'Artisans en attente', path: '/admin/dashboard/pending', icon: 'fa-user-check' },
+    { name: 'Techniciens en attente', path: '/admin/dashboard/pending', icon: 'fa-user-check' },
     { name: 'Utilisateurs', path: '/admin/dashboard/users', icon: 'fa-users' },
     { name: 'Réservations', path: '/admin/dashboard/bookings', icon: 'fa-calendar-check' },
+    { name: 'Litiges & garantie', path: '/admin/dashboard/litiges', icon: 'fa-shield-halved' },
     { group: 'Contenu' },
     { name: 'Métiers', path: '/admin/dashboard/categories', icon: 'fa-toolbox' },
     { name: 'Avis & modération', path: '/admin/dashboard/reviews', icon: 'fa-star' },
@@ -51,6 +52,7 @@ const pageTitle = (pathname) => {
   const last = pathname.split('/').filter(Boolean).pop();
   return {
     bookings: 'Réservations',
+    litiges: 'Litiges & garantie',
     messages: 'Messagerie',
     favorites: 'Mes Favoris',
     contacts: 'Mes Contacts',
@@ -65,7 +67,7 @@ const pageTitle = (pathname) => {
     system: 'Système & audit',
     guide: "Guide d'utilisation",
     profile: 'Mon Profil',
-    pending: 'Artisans en attente',
+    pending: 'Techniciens en attente',
     users: 'Gestion des Utilisateurs',
     subscription: 'Mon Abonnement',
   }[last] || 'Tableau de bord';
@@ -86,16 +88,16 @@ const DashboardLayout = () => {
   };
 
   const links = LINKS[user.role] || LINKS.client;
-  const roleLabel = user.role === 'admin' ? 'Admin' : user.role === 'artisan' ? 'Artisan' : 'Client';
+  const roleLabel = user.role === 'admin' ? 'Admin' : user.role === 'artisan' ? 'Technicien' : 'Client';
   const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`;
 
   return (
-    <div className="flex h-screen bg-vert-pale overflow-hidden">
+    <div className="flex h-screen bg-transparent overflow-hidden">
       {menuOpen && <div className="fixed inset-0 bg-navy/50 backdrop-blur-sm z-30 lg:hidden animate-fade-in" onClick={() => setMenuOpen(false)} />}
 
       {/* Sidebar sombre */}
       <aside
-        className={`no-print fixed lg:static inset-y-0 left-0 w-72 bg-bordeaux text-white flex flex-col z-40 overflow-hidden
+        className={`no-print brand-surface-bordeaux fixed lg:static inset-y-0 left-0 w-72 bg-bordeaux text-white flex flex-col z-40 overflow-hidden
         transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
         
@@ -110,7 +112,7 @@ const DashboardLayout = () => {
           {user.avatar ? (
             <img src={user.avatar} alt="" className="h-11 w-11 rounded-xl object-cover" />
           ) : (
-            <div className="h-11 w-11 rounded-xl bg-navy flex items-center justify-center font-heading font-bold">{initials}</div>
+            <div className="h-11 w-11 rounded-xl bg-bordeaux-light flex items-center justify-center font-heading font-bold">{initials}</div>
           )}
           <div className="min-w-0">
             <div className="font-semibold text-sm truncate">{user.first_name} {user.last_name}</div>
@@ -130,7 +132,7 @@ const DashboardLayout = () => {
                   isActive ? 'bg-white text-navy shadow-card' : 'text-white/75 hover:text-white hover:bg-white/10 hover:translate-x-1'
                 }`}
               >
-                <span className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${isActive ? 'bg-navy text-white' : 'bg-white/10 group-hover:bg-white/15'}`}>
+                <span className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${isActive ? 'bg-bordeaux text-white' : 'bg-white/10 group-hover:bg-white/15'}`}>
                   <i className={`fa-solid ${link.icon} text-xs icon-wiggle ${link.accent && !isActive ? 'text-sun' : ''}`}></i>
                 </span>
                 <span>{link.name}</span>

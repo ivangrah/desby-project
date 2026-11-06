@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import api from '../services/api';
@@ -17,7 +18,12 @@ const ICONS = {
   'announcement': ['fa-bullhorn', 'bg-navy text-white'],
   'account.restored': ['fa-rotate-left', 'bg-vert-soft text-vert'],
   'account.password': ['fa-key', 'bg-sun-soft text-sun'],
+  'kyc.submitted': ['fa-id-card', 'bg-sun-soft text-sun'],
+  'kyc.approved': ['fa-shield-halved', 'bg-vert-soft text-vert'],
+  'kyc.rejected': ['fa-shield-halved', 'bg-red-50 text-red-500'],
 };
+
+const iconOf = (type) => ICONS[type] || ['fa-bell', 'bg-vert-soft text-vert'];
 
 const ago = (iso) => {
   const s = (Date.now() - new Date(iso.replace(' ', 'T')).getTime()) / 1000;
@@ -27,9 +33,20 @@ const ago = (iso) => {
   return `il y a ${Math.floor(s / 86400)} j`;
 };
 
-// Cloche de notifications : interroge l'API toutes les 20 s et expose le nombre de messages non lus
+// Date complète et lisible pour la vue détaillée
+const fullDate = (iso) => {
+  try {
+    return new Date(iso.replace(' ', 'T')).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' });
+  } catch { return iso; }
+};
+
+// Cloche de notifications : un aperçu compact au clic, et une vue « grand format »
+// pour lire le texte intégral (les annonces et refus ont des messages longs).
 export default function NotificationBell({ onCounts }) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false); // vue grand format
+  const [detail, setDetail] = useState(null);      // notification lue en grand
+  const [filter, setFilter] = useState('all');     // 'all' | 'unread'
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const box = useRef(null);
@@ -56,19 +73,49 @@ export default function NotificationBell({ onCounts }) {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
+  // Échap : ferme d'abord le détail, puis la vue élargie, puis le menu
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (detail) setDetail(null);
+      else if (expanded) setExpanded(false);
+      else setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [detail, expanded]);
+
+  const markRead = useCallback(async (id) => {
+    await api.post(`/notifications/${id}/read`).catch(() => {});
+    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    setUnread((u) => Math.max(0, u - 1));
+    load();
+  }, [load]);
+
+  // Clic dans le menu compact : lecture directe puis navigation
   const openItem = async (n) => {
-    if (!n.read) {
-      await api.post(`/notifications/${n.id}/read`).catch(() => {});
-      load();
-    }
+    if (!n.read) await markRead(n.id);
     setOpen(false);
     if (n.url) navigate(n.url);
   };
 
+  // Clic dans la vue élargie : ouvre la lecture en grand
+  const readInFull = (n) => {
+    if (!n.read) markRead(n.id);
+    setDetail(n);
+    setOpen(false);
+  };
+
   const readAll = async () => {
     await api.post('/notifications/read-all').catch(() => {});
-    load();
+    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
+    setUnread(0);
   };
+
+  const filtered = useMemo(
+    () => (filter === 'unread' ? items.filter((n) => !n.read) : items),
+    [items, filter]
+  );
 
   return (
     <div ref={box} className="relative">
@@ -90,6 +137,7 @@ export default function NotificationBell({ onCounts }) {
         )}
       </button>
 
+      {/* ============ MENU COMPACT ============ */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -101,7 +149,12 @@ export default function NotificationBell({ onCounts }) {
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-navy/5">
               <h3 className="font-heading font-bold text-lg">Notifications</h3>
-              {unread > 0 && <button onClick={readAll} className="text-xs font-semibold text-bordeaux hover:underline">Tout marquer comme lu</button>}
+              <button
+                onClick={() => { setExpanded(true); setOpen(false); setDetail(null); }}
+                className="text-xs font-semibold text-bordeaux hover:underline"
+              >
+                <i className="fa-solid fa-expand mr-1.5"></i>Tout afficher
+              </button>
             </div>
             <div className="max-h-[420px] overflow-y-auto divide-y divide-navy/5">
               {items.length === 0 && (
@@ -110,7 +163,7 @@ export default function NotificationBell({ onCounts }) {
                 </div>
               )}
               {items.map((n) => {
-                const [icon, color] = ICONS[n.type] || ['fa-bell', 'bg-vert-soft text-vert'];
+                const [icon, color] = iconOf(n.type);
                 return (
                   <button key={n.id} onClick={() => openItem(n)} className={`w-full text-left flex gap-3 px-5 py-3.5 hover:bg-vert-pale transition-colors ${n.read ? '' : 'bg-bordeaux-soft/40'}`}>
                     <span className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ${color}`}><i className={`fa-solid ${icon}`}></i></span>
@@ -126,9 +179,177 @@ export default function NotificationBell({ onCounts }) {
                 );
               })}
             </div>
+            <div className="px-5 py-3 border-t border-navy/5 flex items-center justify-between">
+              {unread > 0 ? (
+                <button onClick={readAll} className="text-xs font-semibold text-bordeaux hover:underline">Tout marquer comme lu</button>
+              ) : <span></span>}
+              <button
+                onClick={() => { setExpanded(true); setOpen(false); setDetail(null); }}
+                className="text-xs font-semibold text-navy hover:text-bordeaux transition-colors"
+              >
+                Lire en grand<i className="fa-solid fa-up-right-and-down-left-from-center ml-1.5 text-[10px]"></i>
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* ============ VUE GRAND FORMAT ============ */}
+      {/* Portail vers <body> : le backdrop-filter du header crée un bloc de
+          référence pour position:fixed. Sans portail, la modale serait ancrée
+          dans l'en-tête de 80 px et coupée en haut de l'écran. */}
+      {createPortal(
+        <AnimatePresence>
+          {expanded && (
+            <motion.div
+              className="modal-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onMouseDown={(e) => { if (e.target === e.currentTarget) { setExpanded(false); setDetail(null); } }}
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 30, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 30, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                className="bg-white rounded-3xl w-full max-w-3xl shadow-elevated max-h-[90vh] flex flex-col overflow-hidden"
+              >
+                {!detail ? (
+                  <>
+                    {/* En-tête de la liste */}
+                    <div className="shrink-0 px-7 pt-7 pb-4 border-b border-navy/5">
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h3 className="font-heading text-2xl font-bold text-navy">Notifications</h3>
+                          <p className="text-sm text-navy/50 mt-0.5">
+                            {unread > 0 ? `${unread} non lue${unread > 1 ? 's' : ''} sur ${items.length}` : `${items.length} notification${items.length > 1 ? 's' : ''}`}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {unread > 0 && (
+                            <button onClick={readAll} className="btn-ghost !py-2.5 !px-4 text-sm">
+                              <i className="fa-solid fa-check-double mr-2"></i>Tout lu
+                            </button>
+                          )}
+                          <button onClick={() => setExpanded(false)} className="h-10 w-10 rounded-full hover:bg-vert-soft transition-colors flex items-center justify-center" aria-label="Fermer">
+                            <i className="fa-solid fa-xmark text-lg"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Filtres */}
+                      <div className="flex items-center gap-2">
+                        {[['all', 'Toutes'], ['unread', 'Non lues']].map(([key, label]) => (
+                          <button
+                            key={key}
+                            onClick={() => setFilter(key)}
+                            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-300
+                              ${filter === key ? 'bg-navy text-white shadow-card' : 'bg-navy/5 text-navy/55 hover:bg-navy/10'}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Liste lisible intégralement */}
+                    <div className="flex-1 overflow-y-auto divide-y divide-navy/5">
+                      {filtered.length === 0 && (
+                        <div className="py-20 text-center text-navy/45">
+                          <i className="fa-regular fa-bell-slash text-4xl mb-3 block"></i>
+                          <p className="font-semibold">{filter === 'unread' ? 'Aucune notification non lue.' : 'Aucune notification pour le moment.'}</p>
+                        </div>
+                      )}
+                      {filtered.map((n) => {
+                        const [icon, color] = iconOf(n.type);
+                        return (
+                          <button
+                            key={n.id}
+                            onClick={() => readInFull(n)}
+                            className={`w-full text-left flex gap-4 px-7 py-5 hover:bg-vert-pale transition-colors ${n.read ? '' : 'bg-bordeaux-soft/40'}`}
+                          >
+                            <span className={`h-12 w-12 shrink-0 rounded-xl flex items-center justify-center ${color}`}>
+                              <i className={`fa-solid ${icon} text-lg`}></i>
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center justify-between gap-3">
+                                <span className="font-heading font-bold text-navy">{n.title}</span>
+                                <span className="text-xs text-navy/35 shrink-0">{ago(n.created_at)}</span>
+                              </span>
+                              {/* Texte intégral, sans troncature */}
+                              <span className="block text-sm text-navy/70 leading-relaxed mt-1 whitespace-pre-line">{n.message}</span>
+                              <span className="flex items-center gap-3 mt-2.5">
+                                {!n.read && (
+                                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-bordeaux">Nouveau</span>
+                                )}
+                                <span className="text-xs font-semibold text-navy/45">
+                                  Lire en grand<i className="fa-solid fa-expand ml-1.5 text-[10px]"></i>
+                                </span>
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  /* ---------- Détail d'une notification ---------- */
+                  <>
+                    <div className="shrink-0 px-7 pt-7 pb-4 flex items-center justify-between">
+                      <button onClick={() => setDetail(null)} className="btn-ghost !py-2.5 !px-4 text-sm">
+                        <i className="fa-solid fa-arrow-left mr-2"></i>Retour
+                      </button>
+                      <button onClick={() => { setExpanded(false); setDetail(null); }} className="h-10 w-10 rounded-full hover:bg-vert-soft transition-colors flex items-center justify-center" aria-label="Fermer">
+                        <i className="fa-solid fa-xmark text-lg"></i>
+                      </button>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-7 pb-6">
+                      {(() => {
+                        const [icon, color] = iconOf(detail.type);
+                        return (
+                          <div className="space-y-5">
+                            <div className="flex items-center gap-4">
+                              <span className={`h-16 w-16 shrink-0 rounded-2xl flex items-center justify-center ${color}`}>
+                                <i className={`fa-solid ${icon} text-2xl`}></i>
+                              </span>
+                              <div className="min-w-0">
+                                <h3 className="font-heading text-2xl font-bold text-navy leading-tight">{detail.title}</h3>
+                                <p className="text-sm text-navy/45 mt-1">{fullDate(detail.created_at)}</p>
+                              </div>
+                            </div>
+
+                            {/* Le message, en entier et en grand */}
+                            <div className="rounded-2xl bg-vert-pale p-6">
+                              <p className="text-base text-navy leading-relaxed whitespace-pre-line break-words">{detail.message}</p>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    <div className="shrink-0 px-7 py-5 border-t border-navy/5 flex items-center gap-3">
+                      {detail.url && (
+                        <button
+                          onClick={() => { const url = detail.url; setExpanded(false); setDetail(null); navigate(url); }}
+                          className="btn-primary !py-3 flex-1"
+                        >
+                          <i className="fa-solid fa-arrow-right mr-2"></i>Ouvrir la page concernée
+                        </button>
+                      )}
+                      <button onClick={() => setDetail(null)} className="btn-ghost !py-3 flex-1">
+                        Fermer
+                      </button>
+                    </div>
+                  </>
+                )}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </div>
   );
 }

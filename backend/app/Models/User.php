@@ -21,13 +21,21 @@ class User extends Authenticatable
         'email',
         'phone',
         'password',
-        'role', // 'client', 'artisan', 'admin'
         'avatar',
         'city',
+    ];
+
+    // Champs sensibles (rôle, vérifications, suspension) : jamais assignables de
+    // masse — ils ne changent que via forceFill, dans des endpoints contrôlés
+    // (admin, revue KYC, paiement), pour empêcher toute escalade de privilèges.
+    public const PRIVILEGED_FIELDS = [
+        'role',
         'is_verified',
         'email_verified_at',
         'suspended_at',
         'suspension_reason',
+        'kyc_status',
+        'kyc_verified_at',
     ];
 
     protected $hidden = [
@@ -42,6 +50,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_verified' => 'boolean',
             'suspended_at' => 'datetime',
+            'kyc_verified_at' => 'datetime',
         ];
     }
 
@@ -96,6 +105,23 @@ class User extends Authenticatable
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    // Documents de vérification d'identité (KYC)
+    public function kycDocuments(): HasMany
+    {
+        return $this->hasMany(KycDocument::class);
+    }
+
+    // Dernier dossier KYC soumis
+    public function latestKycDocument(): HasOne
+    {
+        return $this->hasOne(KycDocument::class)->latestOfMany();
+    }
+
+    public function isKycVerified(): bool
+    {
+        return $this->kyc_status === 'approved';
     }
 
     // Helper pour savoir si l'utilisateur est admin

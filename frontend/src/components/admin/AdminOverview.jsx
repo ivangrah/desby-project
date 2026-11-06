@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { SkeletonStats, Skeleton } from '../ui/Skeleton';
 import { StatTile, Section, fcfa, Pill, fdate } from './ui';
+import ProgressBar from '../ui/ProgressBar';
 import { downloadPdf } from '../artisan/InvoiceList';
 import { gsap, prefersReducedMotion } from '../../lib/motion';
 
@@ -55,9 +56,10 @@ export default function AdminOverview({ goTo }) {
 
   return (
     <div ref={root} className="space-y-6">
-      {(s.artisans_pending > 0 || s.reported_reviews > 0) && (
-        <div className="grid sm:grid-cols-2 gap-4">
-          {s.artisans_pending > 0 && <button onClick={() => goTo('pending')} className="card !bg-sun-soft !border-sun/40 flex items-center gap-4 text-left hover:-translate-y-0.5 transition-transform"><i className="fa-solid fa-user-clock text-2xl"></i><div><div className="font-bold">{s.artisans_pending} dossier{s.artisans_pending > 1 ? 's' : ''} d'artisan à valider</div><div className="text-sm text-navy/60">Cliquez pour les examiner</div></div></button>}
+      {(s.artisans_pending > 0 || s.reported_reviews > 0 || s.kyc_pending > 0) && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {s.kyc_pending > 0 && <button onClick={() => goTo('kyc')} className="card !bg-sun-soft !border-sun/40 flex items-center gap-4 text-left hover:-translate-y-0.5 transition-transform"><i className="fa-solid fa-id-card text-2xl text-bordeaux"></i><div><div className="font-bold">{s.kyc_pending} vérification{s.kyc_pending > 1 ? 's' : ''} d'identité en attente</div><div className="text-sm text-navy/60">Cliquez pour statuer sur l'éligibilité</div></div></button>}
+          {s.artisans_pending > 0 && <button onClick={() => goTo('pending')} className="card !bg-sun-soft !border-sun/40 flex items-center gap-4 text-left hover:-translate-y-0.5 transition-transform"><i className="fa-solid fa-user-clock text-2xl"></i><div><div className="font-bold">{s.artisans_pending} dossier{s.artisans_pending > 1 ? 's' : ''} de technicien à valider</div><div className="text-sm text-navy/60">Cliquez pour les examiner</div></div></button>}
           {s.reported_reviews > 0 && <button onClick={() => goTo('reviews')} className="card !bg-bordeaux-soft !border-bordeaux/20 flex items-center gap-4 text-left hover:-translate-y-0.5 transition-transform"><i className="fa-solid fa-flag text-2xl text-bordeaux"></i><div><div className="font-bold">{s.reported_reviews} avis signalé{s.reported_reviews > 1 ? 's' : ''}</div><div className="text-sm text-navy/60">À modérer</div></div></button>}
         </div>
       )}
@@ -65,7 +67,7 @@ export default function AdminOverview({ goTo }) {
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 stagger">
         <StatTile icon="fa-coins" label="Revenus du mois" value={fcfa(s.revenue_month)} sub={`Total : ${fcfa(s.revenue_total)}`} />
         <StatTile icon="fa-rotate" tone="bg-navy text-white" label="Revenu récurrent mensuel" value={fcfa(s.mrr)} sub="Abonnements payants actifs" />
-        <StatTile icon="fa-users" tone="bg-vert-soft text-vert" label="Utilisateurs" value={s.users_total} sub={`${s.clients} clients · ${s.artisans_approved} artisans`} />
+        <StatTile icon="fa-users" tone="bg-vert-soft text-vert" label="Utilisateurs" value={s.users_total} sub={`${s.clients} clients · ${s.artisans_approved} techniciens`} />
         <StatTile icon="fa-calendar-check" tone="bg-sun-soft text-sun" label="Réservations" value={s.bookings} sub={s.suspended ? `${s.suspended} compte(s) suspendu(s)` : null} />
       </div>
 
@@ -78,7 +80,7 @@ export default function AdminOverview({ goTo }) {
             {series.map((x) => (
               <div key={x.label} className="flex-1 h-full flex flex-col justify-end items-center gap-2 group">
                 <span className="text-[11px] font-bold text-navy/0 group-hover:text-navy transition-colors whitespace-nowrap">{metrics[metric][1](x.v)}</span>
-                <div className="abar w-full rounded-t-xl bg-bordeaux group-hover:bg-navy transition-colors" style={{ height: `${Math.max(4, (x.v / max) * 82)}%` }}></div>
+                <ProgressBar value={x.v} max={max} height="4" bg={x.v > max * 0.5 ? 'bordeaux' : 'navy/40'} />
                 <span className="text-xs font-semibold text-navy/50 capitalize">{x.label}</span>
               </div>
             ))}
@@ -90,7 +92,7 @@ export default function AdminOverview({ goTo }) {
             {s.plans.map((p, i) => (
               <div key={p.name}>
                 <div className="flex justify-between text-sm font-semibold mb-1.5"><span>{p.name}</span><span>{p.count}</span></div>
-                <div className="h-2.5 rounded-full bg-vert-soft overflow-hidden"><div className={`h-full rounded-full transition-all duration-1000 ${i === 0 ? 'bg-navy/40' : i === 1 ? 'bg-vert' : 'bg-bordeaux'}`} style={{ width: `${(p.count / totalPlans) * 100}%` }}></div></div>
+                <div className="h-2.5 rounded-full bg-vert-soft overflow-hidden"><ProgressBar value={p.count} max={totalPlans} bg={i === 0 ? 'navy/40' : i === 1 ? 'vert' : 'bordeaux'} height="2.5" /></div>
               </div>
             ))}
           </div>
@@ -119,7 +121,7 @@ export default function AdminOverview({ goTo }) {
               <div key={u.id} className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-navy text-white flex items-center justify-center font-heading font-bold text-sm">{u.first_name[0]}{u.last_name[0]}</div>
                 <div className="flex-1 min-w-0"><div className="font-semibold text-sm truncate">{u.first_name} {u.last_name}</div><div className="text-xs text-navy/40">{fdate(u.created_at)}</div></div>
-                <Pill tone={u.role === 'artisan' ? 'bordeaux' : u.role === 'admin' ? 'navy' : 'neutral'}>{u.role}</Pill>
+                <Pill tone={u.role === 'artisan' ? 'bordeaux' : u.role === 'admin' ? 'navy' : 'neutral'}>{u.role === 'artisan' ? 'technicien' : u.role}</Pill>
               </div>
             ))}
           </div>

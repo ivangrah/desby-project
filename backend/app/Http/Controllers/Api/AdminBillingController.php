@@ -17,14 +17,22 @@ class AdminBillingController extends Controller
 {
     public function transactions(Request $request)
     {
+        $data = $request->validate([
+            'status' => ['nullable', 'in:completed,pending,failed,refunded'],
+            'plan' => ['nullable', 'string', 'max:40'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
         $q = PaymentTransaction::with('user')->latest();
 
-        if ($request->filled('status')) $q->where('status', $request->status);
-        if ($request->filled('plan')) $q->where('subscription_plan', $request->plan);
-        if ($request->filled('from')) $q->whereDate('created_at', '>=', $request->from);
-        if ($request->filled('to')) $q->whereDate('created_at', '<=', $request->to);
-        if ($request->filled('search')) {
-            $s = $request->search;
+        if (!empty($data['status'])) $q->where('status', $data['status']);
+        if (!empty($data['plan'])) $q->where('subscription_plan', $data['plan']);
+        if (!empty($data['from'])) $q->whereDate('created_at', '>=', $data['from']);
+        if (!empty($data['to'])) $q->whereDate('created_at', '<=', $data['to']);
+        if (!empty($data['search'])) {
+            $s = addcslashes($data['search'], '%_\\');
             $q->where(fn ($w) => $w->where('reference', 'like', "%$s%")->orWhere('invoice_number', 'like', "%$s%")
                 ->orWhereHas('user', fn ($u) => $u->where('first_name', 'like', "%$s%")->orWhere('last_name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")));
         }
@@ -87,7 +95,7 @@ class AdminBillingController extends Controller
 
         $plan = Plan::where('code', $data['plan'])->firstOrFail();
         abort_unless($plan->audience === Entitlements::audience($user), 422, "Cette offre est réservée aux " . ($plan->audience === 'client' ? 'clients' : 'artisans') . '.');
-        $days = $data['days'] ?? $plan->duration_days;
+        $days = (int) ($data['days'] ?? $plan->duration_days ?? 30);
 
         Subscription::updateOrCreate(['user_id' => $user->id], [
             'plan' => $plan->code, 'status' => 'active', 'started_at' => now(),
