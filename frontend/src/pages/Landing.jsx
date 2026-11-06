@@ -305,8 +305,8 @@ const Landing = () => {
       {/* ═══════════════════════ CTA FINAL ═══════════════════════ */}
       <section className="relative overflow-hidden brand-surface-bordeaux bg-bordeaux text-white">
         {/* Petit bâtisseur 3D à droite, ingénieur aux plans en face à gauche */}
-        <Sticker src={architecturalEngineering} className="hidden lg:block -left-6 bottom-0 w-40" rotate={3} />
-        <Sticker src={builder3d} className="-right-3 bottom-0 hidden lg:block w-36" rotate={-4} />
+        <Sticker src={architecturalEngineering} className="hidden lg:block -left-6 bottom-0 w-40 reveal" rotate={3} />
+        <Sticker src={builder3d} className="-right-3 bottom-0 hidden lg:block w-36 reveal" rotate={-4} />
         <FadeUp className="max-w-3xl mx-auto px-6 py-24 lg:py-28 text-center space-y-6 relative z-10">
           <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
             Vous êtes technicien&nbsp;?

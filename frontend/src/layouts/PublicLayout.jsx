@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-do
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import logo from '../assets/logo.png';
-import { startSmoothScroll, stopSmoothScroll, scrollToTarget, scrollToTop, ScrollTrigger } from '../lib/motion';
+import { startSmoothScroll, stopSmoothScroll, scrollToTarget, scrollToTop, ScrollTrigger, attachScrubReveal, prefersReducedMotion } from '../lib/motion';
 
 const dashboardPath = (role) => (role === 'admin' ? '/admin/dashboard' : role === 'artisan' ? '/artisan/dashboard' : '/dashboard');
 
@@ -31,9 +31,32 @@ const PublicLayout = () => {
     setOpen(false);
     if (location.hash) setTimeout(() => scrollToTarget(location.hash), 150);
     else scrollToTop();
+    // Purge des triggers .reveal orphelins : éléments de l'ancienne page démontés
+    ScrollTrigger.getAll()
+      .filter((st) => st.trigger?.classList?.contains('reveal') && !document.body.contains(st.trigger))
+      .forEach((st) => st.kill());
     const t = setTimeout(() => ScrollTrigger.refresh(), 400);
     return () => clearTimeout(t);
   }, [location.pathname, location.hash]);
+
+  // Révélations `.reveal` au scroll : scan initial + rescan différé
+  // (pages chargées en différé) + scan sur mutation (contenu dynamique)
+  useEffect(() => {
+    if (prefersReducedMotion()) return undefined;
+    attachScrubReveal();
+    const t = setTimeout(() => attachScrubReveal(), 600);
+    let throttle = null;
+    const mo = new MutationObserver(() => {
+      if (throttle) clearTimeout(throttle);
+      throttle = setTimeout(() => attachScrubReveal(), 250);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      clearTimeout(t);
+      if (throttle) clearTimeout(throttle);
+      mo.disconnect();
+    };
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -156,7 +179,7 @@ const PublicLayout = () => {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="rounded-3xl bg-white/[0.06] border border-white/10 p-6 sm:p-7">
+              <div className="reveal rounded-3xl bg-white/[0.06] border border-white/10 p-6 sm:p-7">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
                   <div className="flex-1 min-w-0">
                     <div className="text-[11px] font-bold uppercase tracking-widest text-sun mb-1">Newsletter</div>
@@ -220,7 +243,7 @@ const PublicLayout = () => {
 
           {/* Crédit du développeur */}
           <div className="py-8 border-t border-white/10">
-            <div className="rounded-3xl bg-white/[.07] border border-white/10 p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center gap-6">
+            <div className="reveal rounded-3xl bg-white/[.07] border border-white/10 p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center gap-6">
               <div className="flex items-center gap-4 lg:flex-1 min-w-0">
                 <span className="h-14 w-14 shrink-0 rounded-2xl bg-white text-bordeaux flex items-center justify-center text-2xl"><i className="fa-solid fa-code"></i></span>
                 <div className="min-w-0">

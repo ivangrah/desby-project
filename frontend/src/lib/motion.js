@@ -62,4 +62,33 @@ export function burst(x, y, icons = ['fa-wrench', 'fa-hammer', 'fa-bolt', 'fa-st
   }
 }
 
+/* ── Révélation « butter-smooth » au scroll (.reveal) ──────────────────
+   Objets d'enseignement repris à l'identique de la démo GSAP :
+   l'élément glisse légèrement (opacity / y / scale) pendant qu'il monte
+   de 85 % à 40 % de la hauteur de l'écran ; le scrub 1 suit le scroll
+   dans les deux sens — inutile d'ajouter toggleActions (ignoré avec
+   scrub). Idempotent : un élément déja attaché n'est pas retraité.
+   Usage : className="reveal ..." sur tout élément des pages publiques. */
+export function attachScrubReveal(scope = document) {
+  if (prefersReducedMotion()) return 0;
+  const items = gsap.utils.toArray('.reveal:not([data-scrub-reveal])', scope)
+    .filter((el) => !el.closest('[data-scrub-reveal]'));
+  items.forEach((el) => {
+    el.dataset.scrubReveal = '1';
+    gsap.fromTo(el,
+      { opacity: 0, y: 80, scale: 0.95 },
+      {
+        opacity: 1, y: 0, scale: 1,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 85%',
+          end: 'top 40%',
+          scrub: 1,
+        },
+      });
+  });
+  return items.length;
+}
+
 export { gsap, ScrollTrigger, SplitText, Draggable, MotionPathPlugin };
