@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Search, MapPin, ShieldCheck, Star, Wallet, ArrowRight,
@@ -9,6 +9,9 @@ import { getCategoryEmojiFallback } from '../utils/iconHelper';
 import heroWorker from '../assets/worker-portrait.png';
 import { FadeUp } from '../components/ui/Reveal';
 import { Sticker } from '../components/ui/Sticker';
+
+// Mascotte 3D (Three.js) : lazy-loadée pour ne pas alourdir le bundle du hero
+const Worker3D = lazy(() => import('../components/Worker3D'));
 // CTA final : petit bâtisseur 3D
 import builder3d from '../assets/builder-3d.png';
 // Autocollants éparpillés sur la landing
@@ -156,7 +159,7 @@ const Landing = () => {
           },
         });
         tlPin.addLabel('start')
-          .from('.hero-photo img', { scale: 0.82, rotation: 5, transformOrigin: '50% 100%' })
+          .from('.hero-photo', { scale: 0.82, rotation: 5, transformOrigin: '50% 100%' })
           .addLabel('badge')
           .from('.hero-badge', { x: -56, autoAlpha: 0, scale: 0.6 })
           .addLabel('halos')
@@ -269,12 +272,16 @@ const Landing = () => {
           {/* ── Visuel : ouvrière détourée, posée sur un dégradé de marque ── */}
           <div className="hero-photo relative">
             <div className="relative aspect-[4/5]">
+              {/* Fallback 2D (chargement / prefers-reduced-motion) + mascotte 3D par-dessus */}
               <img
                 src={heroWorker}
                 alt="Ouvrière du bâtiment Desby"
-                className="w-full h-full object-contain"
+                className="absolute inset-0 h-full w-full object-contain"
                 loading="eager"
               />
+              <Suspense fallback={null}>
+                <Worker3D />
+              </Suspense>
             </div>
             {/* Badge statique d'évaluation */}
             <div className="hero-badge absolute bottom-4 left-4 bg-white border border-navy/10 rounded-lg px-4 py-3 flex items-center gap-3">
