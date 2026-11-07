@@ -32,7 +32,9 @@ export default function AdminOverview({ goTo }) {
   useEffect(() => {
     if (!s || prefersReducedMotion()) return undefined;
     const ctx = gsap.context(() => {
-      gsap.from('.abar', { scaleY: 0, transformOrigin: 'bottom', duration: 0.9, stagger: 0.08, ease: 'back.out(1.5)' });
+      const bars = gsap.utils.toArray('.abar');
+      if (!bars.length) return;
+      gsap.from(bars, { scaleY: 0, transformOrigin: 'bottom', duration: 0.9, stagger: 0.08, ease: 'back.out(1.5)' });
     }, root);
     return () => ctx.revert();
   }, [s, metric]);
