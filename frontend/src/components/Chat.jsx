@@ -180,6 +180,12 @@ export default function Chat({ partnerKey, quickReplies = false }) {
     api.get('/categories').then((r) => setCategories(r.data.categories || [])).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (categories.length && !concludeForm.category_id) {
+      setConcludeForm((f) => ({ ...f, category_id: categories[0].id }));
+    }
+  }, [categories]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const open = useCallback((conv) => {
     setActive(conv);
     setOfferOpen(false);
@@ -216,6 +222,30 @@ export default function Chat({ partnerKey, quickReplies = false }) {
     } finally {
       setConcluding(false);
     }
+  };
+
+  const shareLocationForLatest = async () => {
+    if (concludedBooking) { shareLocation(); return; }
+    if (!active) return;
+    try {
+      const r = await api.get(`/contacts/${active.artisan.id}/bookings`);
+      const list = r.data.bookings || [];
+      if (!list.length) { toast('Aucune réservation en cours avec ce technicien. Concluez d\'abord un marché.', 'info'); return; }
+      const b = list[0];
+      setConcludedBooking(b);
+      setLocationShared(false);
+      // déclenche le partage immédiatement
+      if (!navigator.geolocation) { toast('Géolocalisation non supportée.', 'error'); return; }
+      setSharingLocation(true);
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        try {
+          await api.post(`/bookings/${b.id}/location`, { latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+          setLocationShared(true);
+          toast('Position partagée avec le technicien.', 'success');
+        } catch (e) { toast(errorMessage(e, 'Impossible de partager la position.'), 'error'); }
+        finally { setSharingLocation(false); }
+      }, () => { setSharingLocation(false); toast('Position non disponible.', 'error'); }, { timeout: 10000, enableHighAccuracy: true });
+    } catch (e) { toast(errorMessage(e, 'Impossible de récupérer les réservations.'), 'error'); }
   };
 
   const shareLocation = () => {
@@ -718,6 +748,9 @@ export default function Chat({ partnerKey, quickReplies = false }) {
               <button type="button" onClick={() => fileRef.current?.click()} className="h-10 w-10 shrink-0 rounded-full hover:bg-vert-soft text-navy/60" aria-label="Joindre un fichier" title="Joindre un fichier"><i className="fa-solid fa-paperclip"></i></button>
               {user?.role === 'client' && active && (
                 <button type="button" onClick={() => { setConcludeOpen((v) => !v); setConcludedBooking(null); setLocationShared(false); }} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${concludeOpen ? 'bg-vert text-white' : 'bg-vert-soft text-vert hover:bg-vert hover:text-white'}`} title="Conclure le marché et créer la réservation"><i className="fa-solid fa-handshake mr-1.5"></i><span className="hidden sm:inline">Conclure</span></button>
+              )}
+              {user?.role === 'client' && active && (
+                <button type="button" onClick={shareLocationForLatest} disabled={sharingLocation} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${locationShared ? 'bg-vert text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Partager ma position avec le technicien"><i className="fa-solid fa-location-crosshairs mr-1.5"></i><span className="hidden sm:inline">{locationShared ? 'Position ✓' : 'Position'}</span></button>
               )}
               <button type="button" onClick={() => setOfferOpen((v) => !v)} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${offerOpen ? 'bg-bordeaux text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Proposer un prix"><i className="fa-solid fa-tag mr-1.5"></i><span className="hidden sm:inline">Prix</span></button>
               {user?.role === 'artisan' && (
