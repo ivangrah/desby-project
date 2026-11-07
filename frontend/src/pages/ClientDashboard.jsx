@@ -281,6 +281,8 @@ const ClientDashboard = () => {
       {currentTab === 'overview' && (
         <div className="space-y-6">
           <GuideBanner role="client" to="/dashboard/guide" />
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <div className="xl:col-span-8 space-y-6">
           {liveTracking && (
             <div className="card !bg-bordeaux brand-surface-bordeaux text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
@@ -338,8 +340,6 @@ const ClientDashboard = () => {
             </div>
           )}
 
-          <LoyaltyCard loyalty={loyalty} />
-
           <div className="card">
             <div className="flex items-center justify-between mb-4"><h3 className="font-heading text-lg font-bold">Demandes récentes</h3><button onClick={() => changeTab('bookings')} className="text-sm font-semibold text-bordeaux hover:underline">Tout voir</button></div>
             {bookings === null ? <SkeletonList count={2} /> : list.length === 0 ? (
@@ -355,6 +355,48 @@ const ClientDashboard = () => {
               </div>
             )}
           </div>
+          </div>{/* fin col. principale */}
+
+          {/* ===== Colonne latérale ===== */}
+          <aside className="xl:col-span-4 space-y-6">
+            {/* « Carte » du compte — même esprit que la maquette */}
+            <div className="card !bg-bordeaux brand-surface-bordeaux text-white !p-6">
+              <div className="text-[10px] font-bold uppercase tracking-[.22em] text-sun">Client vérifié</div>
+              <div className="flex items-center gap-4 mt-2">
+                {user.avatar
+                  ? <img src={user.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-white/25" />
+                  : <div className="h-14 w-14 rounded-2xl bg-sun text-navy flex items-center justify-center font-heading text-xl font-extrabold">{user.first_name?.[0]}{user.last_name?.[0]}</div>}
+                <div className="min-w-0">
+                  <div className="font-heading text-xl font-bold leading-tight truncate">{user.first_name} {user.last_name?.[0]}.</div>
+                  <div className="text-xs text-white/70">{user.city || 'Abidjan'}{user.created_at ? ` · membre depuis ${new Date(user.created_at).getFullYear()}` : ''}</div>
+                </div>
+              </div>
+              <button onClick={() => changeTab('profile')} className="mt-5 w-full h-11 rounded-full bg-white text-bordeaux text-sm font-bold hover:bg-sun hover:text-navy transition-colors"><i className="fa-solid fa-pen mr-2"></i>Gérer mon profil</button>
+            </div>
+
+            <LoyaltyCard loyalty={loyalty} />
+
+            {/* Actions rapides */}
+            <div className="card">
+              <h3 className="font-heading text-lg font-bold mb-1">Actions rapides</h3>
+              <p className="text-xs text-navy/45 mb-2">Les essentiels, en un clic.</p>
+              <div className="divide-y divide-navy/5">
+                {[
+                  ['fa-magnifying-glass', 'Trouver un technicien', '/search'],
+                  ['fa-file-signature', 'Demander plusieurs devis', '/dashboard/demandes'],
+                  ['fa-comments', 'Messagerie', '/dashboard/messages'],
+                  ['fa-book-open', "Guide d'utilisation", '/dashboard/guide'],
+                ].map(([icon, label, to]) => (
+                  <Link key={to} to={to} className="flex items-center gap-3 py-3 group">
+                    <span className="h-10 w-10 rounded-xl bg-bordeaux-soft text-bordeaux flex items-center justify-center shrink-0 group-hover:bg-bordeaux group-hover:text-white transition-colors"><i className={`fa-solid ${icon}`}></i></span>
+                    <span className="text-sm font-semibold flex-1">{label}</span>
+                    <i className="fa-solid fa-arrow-right text-navy/30 group-hover:text-bordeaux group-hover:translate-x-1 transition-all"></i>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </aside>
+          </div>{/* fin grid */}
         </div>
       )}
 

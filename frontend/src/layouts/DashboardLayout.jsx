@@ -1,52 +1,55 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import logo from '../assets/logo.png';
 import NotificationBell from '../components/NotificationBell';
 
+// Structure inspirée des maquettes « app fintech » : rail vertical d'icônes + barre haute avec recherche « ⌘K ».
+// Palette Desby inchangée (bordeaux / vert / soleil / crème).
+
 const LINKS = {
   client: [
-    { name: 'Tableau de bord', path: '/dashboard', icon: 'fa-chart-pie' },
-    { name: 'Mes Réservations', path: '/dashboard/bookings', icon: 'fa-calendar-days' },
-    { name: 'Demandes de devis', path: '/dashboard/demandes', icon: 'fa-file-signature' },
-    { name: 'Messagerie', path: '/dashboard/messages', icon: 'fa-comments', badge: 'messages' },
-    { name: 'Mes Contacts', path: '/dashboard/contacts', icon: 'fa-address-book' },
-    { name: 'Mes Favoris', path: '/dashboard/favorites', icon: 'fa-heart' },
-    { name: 'Mon Abonnement', path: '/dashboard/subscription', icon: 'fa-crown', accent: true },
-    { name: 'Mon Profil', path: '/dashboard/profile', icon: 'fa-user' },
-    { name: "Guide d'utilisation", path: '/dashboard/guide', icon: 'fa-book-open' },
+    { name: 'Accueil', path: '/dashboard', icon: 'fa-house', short: 'Accueil' },
+    { name: 'Réservations', path: '/dashboard/bookings', icon: 'fa-calendar-days', short: 'Rés.' },
+    { name: 'Devis', path: '/dashboard/demandes', icon: 'fa-file-signature', short: 'Devis' },
+    { name: 'Messagerie', path: '/dashboard/messages', icon: 'fa-comments', short: 'Messages', badge: 'messages' },
+    { name: 'Contacts', path: '/dashboard/contacts', icon: 'fa-address-book', short: 'Contacts' },
+    { name: 'Favoris', path: '/dashboard/favorites', icon: 'fa-heart', short: 'Favoris' },
+    { name: 'Abonnement', path: '/dashboard/subscription', icon: 'fa-crown', short: 'Abo', accent: true },
+    { name: 'Profil', path: '/dashboard/profile', icon: 'fa-user', short: 'Profil' },
+    { name: 'Guide', path: '/dashboard/guide', icon: 'fa-book-open', short: 'Guide' },
   ],
   artisan: [
-    { name: 'Tableau de bord', path: '/artisan/dashboard', icon: 'fa-chart-pie' },
-    { name: 'Mes Demandes', path: '/artisan/dashboard/bookings', icon: 'fa-envelope-open-text' },
-    { name: 'Demandes de devis', path: '/artisan/dashboard/demandes', icon: 'fa-file-signature' },
-    { name: 'Messagerie', path: '/artisan/dashboard/messages', icon: 'fa-comments', badge: 'messages' },
-    { name: 'Mes Contacts', path: '/artisan/dashboard/contacts', icon: 'fa-address-book' },
-    { name: 'Mon Portfolio', path: '/artisan/dashboard/portfolio', icon: 'fa-images' },
-    { name: 'Disponibilités', path: '/artisan/dashboard/availability', icon: 'fa-clock' },
-    { name: 'Statistiques', path: '/artisan/dashboard/stats', icon: 'fa-chart-line' },
-    { name: 'Mes Avis', path: '/artisan/dashboard/reviews', icon: 'fa-star' },
-    { name: 'Mon Profil', path: '/artisan/dashboard/profile', icon: 'fa-user' },
-    { name: 'Mon Abonnement', path: '/artisan/dashboard/subscription', icon: 'fa-crown', accent: true },
-    { name: "Guide d'utilisation", path: '/artisan/dashboard/guide', icon: 'fa-book-open' },
+    { name: 'Accueil', path: '/artisan/dashboard', icon: 'fa-house', short: 'Accueil' },
+    { name: 'Demandes', path: '/artisan/dashboard/bookings', icon: 'fa-envelope-open-text', short: 'Demandes' },
+    { name: 'Devis', path: '/artisan/dashboard/demandes', icon: 'fa-file-signature', short: 'Devis' },
+    { name: 'Messagerie', path: '/artisan/dashboard/messages', icon: 'fa-comments', short: 'Messages', badge: 'messages' },
+    { name: 'Contacts', path: '/artisan/dashboard/contacts', icon: 'fa-address-book', short: 'Contacts' },
+    { name: 'Portfolio', path: '/artisan/dashboard/portfolio', icon: 'fa-images', short: 'Portfolio' },
+    { name: 'Disponibilités', path: '/artisan/dashboard/availability', icon: 'fa-clock', short: 'Dispos' },
+    { name: 'Statistiques', path: '/artisan/dashboard/stats', icon: 'fa-chart-line', short: 'Stats' },
+    { name: 'Avis', path: '/artisan/dashboard/reviews', icon: 'fa-star', short: 'Avis' },
+    { name: 'Abonnement', path: '/artisan/dashboard/subscription', icon: 'fa-crown', short: 'Abo', accent: true },
+    { name: 'Profil', path: '/artisan/dashboard/profile', icon: 'fa-user', short: 'Profil' },
+    { name: 'Guide', path: '/artisan/dashboard/guide', icon: 'fa-book-open', short: 'Guide' },
   ],
   admin: [
     { group: 'Pilotage' },
-    { name: 'Vue d\'ensemble', path: '/admin/dashboard', icon: 'fa-gauge' },
-    { name: 'Techniciens en attente', path: '/admin/dashboard/pending', icon: 'fa-user-check' },
-    { name: 'Utilisateurs', path: '/admin/dashboard/users', icon: 'fa-users' },
-    { name: 'Réservations', path: '/admin/dashboard/bookings', icon: 'fa-calendar-check' },
-    { name: 'Litiges & garantie', path: '/admin/dashboard/litiges', icon: 'fa-shield-halved' },
+    { name: 'Vue d\'ensemble', path: '/admin/dashboard', icon: 'fa-gauge', short: 'Aperçu' },
+    { name: 'En attente', path: '/admin/dashboard/pending', icon: 'fa-user-check', short: 'Attente' },
+    { name: 'Utilisateurs', path: '/admin/dashboard/users', icon: 'fa-users', short: 'Comptes' },
+    { name: 'Réservations', path: '/admin/dashboard/bookings', icon: 'fa-calendar-check', short: 'Rés.' },
+    { name: 'Litiges', path: '/admin/dashboard/litiges', icon: 'fa-shield-halved', short: 'Litiges' },
     { group: 'Contenu' },
-    { name: 'Métiers', path: '/admin/dashboard/categories', icon: 'fa-toolbox' },
-    { name: 'Avis & modération', path: '/admin/dashboard/reviews', icon: 'fa-star' },
+    { name: 'Métiers', path: '/admin/dashboard/categories', icon: 'fa-toolbox', short: 'Métiers' },
+    { name: 'Avis', path: '/admin/dashboard/reviews', icon: 'fa-star', short: 'Avis' },
     { group: 'Commerce' },
-    { name: 'Offres d\'abonnement', path: '/admin/dashboard/plans', icon: 'fa-crown' },
-    { name: 'Facturation', path: '/admin/dashboard/billing', icon: 'fa-file-invoice-dollar' },
+    { name: 'Offres', path: '/admin/dashboard/plans', icon: 'fa-crown', short: 'Offres' },
+    { name: 'Facturation', path: '/admin/dashboard/billing', icon: 'fa-file-invoice-dollar', short: 'Fact.' },
     { group: 'Plateforme' },
-    { name: 'Messages & annonces', path: '/admin/dashboard/announcements', icon: 'fa-bullhorn' },
-    { name: 'Système & audit', path: '/admin/dashboard/system', icon: 'fa-power-off' },
-    { name: "Guide d'utilisation", path: '/admin/dashboard/guide', icon: 'fa-book-open' },
+    { name: 'Messages', path: '/admin/dashboard/announcements', icon: 'fa-bullhorn', short: 'Annonces' },
+    { name: 'Système', path: '/admin/dashboard/system', icon: 'fa-power-off', short: 'Système' },
+    { name: 'Guide', path: '/admin/dashboard/guide', icon: 'fa-book-open', short: 'Guide' },
   ],
 };
 
@@ -82,101 +85,162 @@ const DashboardLayout = () => {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [counts, setCounts] = useState({ messages: 0 });
+  const [query, setQuery] = useState('');
+  const searchRef = useRef(null);
 
   useEffect(() => setMenuOpen(false), [location.pathname]);
+
+  // ⌘K / Ctrl+K : focus sur la recherche
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const handleLogout = async () => {
     await logout();
     navigate('/');
   };
 
+  const submitSearch = (e) => {
+    e.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+  };
+
   const links = LINKS[user.role] || LINKS.client;
   const roleLabel = user.role === 'admin' ? 'Admin' : user.role === 'artisan' ? 'Technicien' : 'Client';
+  const profilePath = user.role === 'admin' ? '/admin/dashboard' : user.role === 'artisan' ? '/artisan/dashboard/profile' : '/dashboard/profile';
   const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`;
 
   return (
     <div className="flex h-screen bg-transparent overflow-hidden">
       {menuOpen && <div className="fixed inset-0 bg-navy/50 backdrop-blur-sm z-30 lg:hidden animate-fade-in" onClick={() => setMenuOpen(false)} />}
 
-      {/* Sidebar sombre */}
-      <aside
-        className={`no-print brand-surface-bordeaux fixed lg:static inset-y-0 left-0 w-72 bg-bordeaux text-white flex flex-col z-40 overflow-hidden
-        transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
-      >
-        
-        <div className="relative h-20 flex items-center px-6">
-          <Link to="/" className="flex items-center gap-3 group">
-            <img src={logo} alt="Desby" className="h-10 w-10 rounded-full object-cover ring-2 ring-white/10 transition-transform duration-700 group-hover:rotate-[360deg]" />
-            <span className="font-heading text-2xl font-extrabold">Desby<span className="text-sun">.</span></span>
-          </Link>
-        </div>
+      {/* ===== Rail latéral (desktop) — icônes + micro-libellés, palette Desby ===== */}
+      <aside className="no-print fixed lg:static inset-y-0 left-0 z-40 hidden lg:flex w-[88px] xl:w-[96px] bg-white border-r border-navy/5 flex-col items-center py-5 gap-1.5 shadow-[8px_0_30px_-18px_rgba(107,29,47,.25)]">
+        <Link to="/" title="Desby — accueil" aria-label="Desby — accueil" className="mb-3">
+          <img src={logo} alt="Desby" className="h-11 w-11 rounded-2xl object-cover ring-2 ring-bordeaux/20 transition-transform duration-700 hover:rotate-[8deg]" />
+        </Link>
 
-        <div className="relative mx-4 mb-4 p-4 rounded-2xl bg-white/[.06] border border-white/10 flex items-center gap-3">
-          {user.avatar ? (
-            <img src={user.avatar} alt="" className="h-11 w-11 rounded-xl object-cover" />
-          ) : (
-            <div className="h-11 w-11 rounded-xl bg-bordeaux-light flex items-center justify-center font-heading font-bold">{initials}</div>
-          )}
-          <div className="min-w-0">
-            <div className="font-semibold text-sm truncate">{user.first_name} {user.last_name}</div>
-            <div className="text-[11px] uppercase tracking-widest text-sun font-bold">Espace {roleLabel}</div>
-          </div>
-        </div>
-
-        <nav className="relative flex-grow px-4 space-y-1 overflow-y-auto stagger">
+        <nav className="flex-grow w-full px-2.5 space-y-1.5 overflow-y-auto overflow-x-hidden">
           {links.map((link) => {
-            if (link.group) return <div key={link.group} className="text-[11px] font-bold uppercase tracking-[.18em] text-white/40 px-4 pt-4 pb-1">{link.group}</div>;
+            if (link.group) return <div key={link.group} aria-hidden="true" className="mx-2 my-2 border-t border-navy/10" />;
             const isActive = location.pathname === link.path;
             return (
               <Link
                 key={link.path}
                 to={link.path}
-                className={`group relative flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 ${
-                  isActive ? 'bg-white text-navy shadow-card' : 'text-white/75 hover:text-white hover:bg-white/10 hover:translate-x-1'
+                aria-label={link.name}
+                title={link.name}
+                className={`group relative flex flex-col items-center justify-center gap-1 py-2 rounded-2xl transition-all duration-300 ${
+                  isActive ? 'bg-bordeaux text-white shadow-glow' : 'text-navy/45 hover:text-bordeaux hover:bg-bordeaux-soft'
                 }`}
               >
-                <span className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${isActive ? 'bg-bordeaux text-white' : 'bg-white/10 group-hover:bg-white/15'}`}>
-                  <i className={`fa-solid ${link.icon} text-xs icon-wiggle ${link.accent && !isActive ? 'text-sun' : ''}`}></i>
-                </span>
-                <span>{link.name}</span>
-                {link.badge && counts[link.badge] > 0 && <span className="ml-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-sun text-navy text-[11px] font-extrabold flex items-center justify-center dot-pulse">{counts[link.badge]}</span>}
-                {isActive && !(link.badge && counts[link.badge] > 0) && <i className="fa-solid fa-chevron-right text-[10px] ml-auto text-navy"></i>}
+                <i className={`fa-solid ${link.icon} text-[17px] ${link.accent && !isActive ? 'text-sun' : ''}`}></i>
+                <span className={`text-[9px] font-bold leading-none tracking-wide ${isActive ? 'text-white' : ''}`}>{link.short || link.name}</span>
+                {link.badge && counts[link.badge] > 0 && (
+                  <span className="absolute top-1 right-2 h-4 min-w-[16px] px-1 rounded-full bg-sun text-navy text-[9px] font-extrabold flex items-center justify-center dot-pulse">{counts[link.badge]}</span>
+                )}
               </Link>
             );
           })}
         </nav>
 
+        <button onClick={handleLogout} title="Déconnexion" aria-label="Déconnexion"
+          className="h-12 w-12 rounded-2xl text-navy/40 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors">
+          <i className="fa-solid fa-right-from-bracket text-lg"></i>
+        </button>
+      </aside>
+
+      {/* ===== Menu coulissant (mobile) ===== */}
+      <aside className={`no-print brand-surface-bordeaux fixed lg:hidden inset-y-0 left-0 w-72 bg-bordeaux text-white flex flex-col z-40 overflow-hidden transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="relative h-20 flex items-center px-6">
+          <Link to="/" className="flex items-center gap-3">
+            <img src={logo} alt="Desby" className="h-10 w-10 rounded-full object-cover ring-2 ring-white/10" />
+            <span className="font-heading text-2xl font-extrabold">Desby<span className="text-sun">.</span></span>
+          </Link>
+        </div>
+        <div className="relative mx-4 mb-4 p-4 rounded-2xl bg-white/[.06] border border-white/10 flex items-center gap-3">
+          {user.avatar
+            ? <img src={user.avatar} alt="" className="h-11 w-11 rounded-xl object-cover" />
+            : <div className="h-11 w-11 rounded-xl bg-bordeaux-light flex items-center justify-center font-heading font-bold">{initials}</div>}
+          <div className="min-w-0">
+            <div className="font-semibold text-sm truncate">{user.first_name} {user.last_name}</div>
+            <div className="text-[11px] uppercase tracking-widest text-sun font-bold">Espace {roleLabel}</div>
+          </div>
+        </div>
+        <nav className="relative flex-grow px-4 space-y-1 overflow-y-auto stagger">
+          {links.map((link) => {
+            if (link.group) return <div key={link.group} className="text-[11px] font-bold uppercase tracking-[.18em] text-white/40 px-4 pt-4 pb-1">{link.group}</div>;
+            const isActive = location.pathname === link.path;
+            return (
+              <Link key={link.path} to={link.path}
+                className={`group relative flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 ${isActive ? 'bg-white text-navy shadow-card' : 'text-white/75 hover:text-white hover:bg-white/10'}`}>
+                <span className={`h-8 w-8 rounded-lg flex items-center justify-center ${isActive ? 'bg-bordeaux text-white' : 'bg-white/10'}`}>
+                  <i className={`fa-solid ${link.icon} text-xs ${link.accent && !isActive ? 'text-sun' : ''}`}></i>
+                </span>
+                <span>{link.name}</span>
+                {link.badge && counts[link.badge] > 0 && <span className="ml-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-sun text-navy text-[11px] font-extrabold flex items-center justify-center dot-pulse">{counts[link.badge]}</span>}
+              </Link>
+            );
+          })}
+        </nav>
         <div className="relative p-4">
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-semibold text-white/60 hover:text-white hover:bg-red-500/20 transition-all duration-300"
-          >
-            <i className="fa-solid fa-right-from-bracket w-8 text-center"></i>
-            <span>Déconnexion</span>
+          <button onClick={handleLogout} className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-semibold text-white/60 hover:text-white hover:bg-red-500/20 transition-all">
+            <i className="fa-solid fa-right-from-bracket w-8 text-center"></i><span>Déconnexion</span>
           </button>
         </div>
       </aside>
 
+      {/* ===== Colonne principale ===== */}
       <div className="flex-grow flex flex-col overflow-hidden min-w-0">
-        <header className="no-print relative z-30 h-20 flex items-center justify-between px-4 sm:px-8 bg-white/80 backdrop-blur border-b border-navy/5">
-          <div className="flex items-center gap-3">
-            <button className="lg:hidden h-10 w-10 rounded-full bg-white shadow-soft flex items-center justify-center" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu">
-              <i className="fa-solid fa-bars"></i>
-            </button>
-            <div>
-              <div className="text-xs font-semibold text-navy/40">Bonjour {user.first_name} 👋</div>
-              <h1 key={location.pathname} className="font-heading text-2xl font-bold text-navy animate-fade-up">{pageTitle(location.pathname)}</h1>
+        {/* Barre haute : recherche façon « command bar » + actions + chip utilisateur */}
+        <header className="no-print relative z-30 h-[72px] flex items-center gap-3 sm:gap-4 px-3 sm:px-5 bg-white/70 backdrop-blur border-b border-navy/5">
+          <button className="lg:hidden h-11 w-11 rounded-2xl bg-bordeaux-soft text-bordeaux flex items-center justify-center shrink-0" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu">
+            <i className="fa-solid fa-bars"></i>
+          </button>
+
+          <form onSubmit={submitSearch} role="search" className="relative flex-1 max-w-xl">
+            <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-navy/35 pointer-events-none"></i>
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              type="text"
+              aria-label="Rechercher un métier, une prestation, un technicien…"
+              placeholder="Rechercher un métier, une prestation, un technicien…"
+              className="w-full h-11 rounded-2xl border border-navy/10 bg-white pl-11 pr-16 text-sm font-medium text-navy placeholder:text-navy/35 shadow-soft focus:outline-none focus:border-bordeaux/40 focus:ring-2 focus:ring-bordeaux/15 transition-all"
+            />
+            <kbd aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 h-7 px-2 rounded-lg border border-navy/10 bg-bordeaux-soft/50 text-[10px] font-extrabold text-navy/60 items-center gap-1 hidden sm:flex select-none">⌘K</kbd>
+          </form>
+
+          <div className="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="hidden md:block text-right leading-tight">
+              <h1 key={location.pathname} className="font-heading text-base font-bold text-navy animate-fade-up">{pageTitle(location.pathname)}</h1>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
             <NotificationBell onCounts={setCounts} />
-            <Link to="/" className="btn-outline !py-2.5 !px-4 text-sm">
-              <i className="fa-solid fa-house text-xs"></i><span className="hidden sm:inline">Site public</span>
+            <Link to="/" title="Voir le site public" aria-label="Voir le site public" className="h-11 w-11 rounded-2xl bg-white border border-navy/10 text-navy/60 hover:text-bordeaux hover:border-bordeaux/30 flex items-center justify-center transition-all">
+              <i className="fa-solid fa-house"></i>
+            </Link>
+            <Link to={profilePath} title="Mon profil" className="flex items-center gap-2 sm:gap-2.5 h-11 pl-1.5 pr-1.5 sm:pr-3.5 rounded-2xl bg-bordeaux text-white shadow-soft hover:shadow-glow transition-all">
+              {user.avatar
+                ? <img src={user.avatar} alt="" className="h-8 w-8 rounded-xl object-cover ring-1 ring-white/40" />
+                : <span className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center font-heading text-xs font-extrabold">{initials}</span>}
+              <span className="hidden sm:flex flex-col items-start leading-tight">
+                <span className="text-xs font-extrabold max-w-[110px] truncate">{user.first_name} {user.last_name?.[0]}.</span>
+                <span className="text-[9px] font-bold uppercase tracking-widest text-sun">{roleLabel}</span>
+              </span>
             </Link>
           </div>
         </header>
 
-        <main className="flex-grow p-4 sm:p-8 overflow-y-auto">
+        <main className="flex-grow p-3 sm:p-6 lg:p-7 overflow-y-auto">
           <div key={location.pathname} className="max-w-6xl mx-auto animate-fade-in">
             <Outlet />
           </div>

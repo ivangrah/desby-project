@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { useAuth } from '../../context/AuthContext';
 import { Skeleton } from '../ui/Skeleton';
 
 const STATUS_LABEL = { open: ['Ouverte', 'bg-sun-soft text-sun-dark'], closed: ['Devis accepté', 'bg-vert-soft text-vert'], cancelled: ['Annulée', 'bg-navy/10 text-navy/50'] };
@@ -11,7 +10,6 @@ const STATUS_LABEL = { open: ['Ouverte', 'bg-sun-soft text-sun-dark'], closed: [
 export default function ClientQuoteRequests() {
   const toast = useToast();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [categories, setCategories] = useState([]);
   const [requests, setRequests] = useState(null);
   const [busy, setBusy] = useState(false);

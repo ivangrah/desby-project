@@ -275,6 +275,8 @@ const ArtisanDashboard = () => {
       {currentTab === 'overview' && (
         <div className="space-y-6">
           <GuideBanner role="artisan" to="/artisan/dashboard/guide" />
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <div className="xl:col-span-8 space-y-6">
           {bookings === null ? <SkeletonStats /> : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 stagger">
               {[
@@ -321,19 +323,7 @@ const ArtisanDashboard = () => {
             </div>
           ) : null}
 
-          {done < profileChecklist.length && (
-            <div className="card">
-              <div className="flex items-center justify-between mb-3"><h4 className="font-heading font-bold text-lg">Complétez votre profil</h4><span className="text-sm font-bold text-bordeaux">{done}/{profileChecklist.length}</span></div>
-              <div className="h-2 rounded-full bg-vert-soft overflow-hidden mb-4"><ProgressBar value={done} max={profileChecklist.length} bg="bordeaux" height="2" /></div>
-              <div className="flex flex-wrap gap-2">
-                {profileChecklist.map((c) => (
-                  <button key={c.label} onClick={() => changeTab(c.to)} className={`text-sm font-semibold px-3.5 py-2 rounded-full border-2 transition-colors ${c.ok ? 'border-vert-line bg-vert-soft text-vert' : 'border-navy/10 hover:border-bordeaux hover:text-bordeaux'}`}>
-                    <i className={`fa-solid ${c.ok ? 'fa-check' : 'fa-plus'} mr-1.5 text-xs`}></i>{c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* Aside : checklist & carte pro — déplacées en colonne latérale */}
 
           {pending.length > 0 && (
             <div className="card !bg-bordeaux brand-surface-bordeaux text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -341,6 +331,71 @@ const ArtisanDashboard = () => {
               <button onClick={() => changeTab('bookings')} className="btn-outline !bg-white !border-white !text-bordeaux hover:!bg-navy hover:!text-white hover:!border-navy shrink-0">Voir les demandes</button>
             </div>
           )}
+          </div>{/* fin col. principale */}
+
+          {/* ===== Colonne latérale ===== */}
+          <aside className="xl:col-span-4 space-y-6">
+            {/* Carte pro — esprit maquette */}
+            <div className="card !bg-navy text-white !p-6">
+              <div className="text-[10px] font-bold uppercase tracking-[.22em] text-sun">Technicien vérifié</div>
+              <div className="flex items-center gap-4 mt-2">
+                {user.avatar
+                  ? <img src={user.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-white/25" />
+                  : <div className="h-14 w-14 rounded-2xl bg-sun text-navy flex items-center justify-center font-heading text-xl font-extrabold">{user.first_name?.[0]}{user.last_name?.[0]}</div>}
+                <div className="min-w-0">
+                  <div className="font-heading text-xl font-bold leading-tight truncate">{user.first_name} {user.last_name?.[0]}.</div>
+                  <div className="text-xs text-white/70">{user.city || 'Abidjan'}{sub?.plan ? ` · formule ${sub.plan}` : ''}</div>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-white/10 p-3">
+                  <div className="flex items-center gap-1.5 text-sun"><i className="fa-solid fa-star text-xs"></i><span className="font-heading text-xl font-extrabold text-white">{Number(profile.average_rating || 0).toFixed(1)}</span></div>
+                  <div className="text-[10px] text-white/60 mt-0.5">{profile.total_reviews || 0} avis</div>
+                </div>
+                <div className="rounded-2xl bg-white/10 p-3">
+                  <div className="flex items-center gap-1.5 text-sun"><i className="fa-solid fa-briefcase text-xs"></i><span className="font-heading text-xl font-extrabold text-white">{profile.total_bookings || 0}</span></div>
+                  <div className="text-[10px] text-white/60 mt-0.5">missions conclues</div>
+                </div>
+              </div>
+              <button onClick={() => changeTab('profile')} className="mt-4 w-full h-11 rounded-full bg-sun text-navy text-sm font-extrabold hover:bg-white transition-colors"><i className="fa-solid fa-pen mr-2"></i>Gérer mon profil</button>
+            </div>
+
+            {/* Checklist de profil */}
+            {done < profileChecklist.length && (
+              <div className="card">
+                <div className="flex items-center justify-between mb-3"><h4 className="font-heading font-bold text-lg">Complétez votre profil</h4><span className="text-sm font-bold text-bordeaux">{done}/{profileChecklist.length}</span></div>
+                <div className="h-2 rounded-full bg-vert-soft overflow-hidden mb-4"><ProgressBar value={done} max={profileChecklist.length} bg="bordeaux" height="2" /></div>
+                <div className="flex flex-wrap gap-2">
+                  {profileChecklist.map((c) => (
+                    <button key={c.label} onClick={() => changeTab(c.to)} className={`text-sm font-semibold px-3.5 py-2 rounded-full border-2 transition-colors ${c.ok ? 'border-vert-line bg-vert-soft text-vert' : 'border-navy/10 hover:border-bordeaux hover:text-bordeaux'}`}>
+                      <i className={`fa-solid ${c.ok ? 'fa-check' : 'fa-plus'} mr-1.5 text-xs`}></i>{c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Actions rapides */}
+            <div className="card">
+              <h3 className="font-heading text-lg font-bold mb-1">Actions rapides</h3>
+              <p className="text-xs text-navy/45 mb-2">Les essentiels, en un clic.</p>
+              <div className="divide-y divide-navy/5">
+                {[
+                  ['fa-file-signature', 'Voir les demandes de devis', 'demandes'],
+                  ['fa-images', 'Gérer mon portfolio', 'portfolio'],
+                  ['fa-chart-line', 'Mes statistiques', 'stats'],
+                  ['fa-book-open', "Guide d'utilisation", 'guide'],
+                ].map(([icon, label, to]) => (
+                  <button key={to} onClick={() => changeTab(to)} className="w-full flex items-center gap-3 py-3 group text-left">
+                    <span className="h-10 w-10 rounded-xl bg-bordeaux-soft text-bordeaux flex items-center justify-center shrink-0 group-hover:bg-bordeaux group-hover:text-white transition-colors"><i className={`fa-solid ${icon}`}></i></span>
+                    <span className="text-sm font-semibold flex-1">{label}</span>
+                    <i className="fa-solid fa-arrow-right text-navy/30 group-hover:text-bordeaux group-hover:translate-x-1 transition-all"></i>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+          </div>{/* fin grid */}
         </div>
       )}
 
