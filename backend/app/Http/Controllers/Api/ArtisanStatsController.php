@@ -74,6 +74,54 @@ class ArtisanStatsController extends Controller
         return response()->json(['reviews' => $reviews]);
     }
 
+    // Santé business de l'artisan : score sur 100 + checklist actionnable
+    public function health(Request $request)
+    {
+        $user = $request->user();
+        $profile = $user->artisanProfile;
+        abort_unless($profile, 403, 'Profil artisan introuvable.');
+
+        $portfolioCount = $profile->portfolios()->count();
+        $availabilityCount = $profile->availabilities()->where('is_available', true)->count();
+        $completedMonth = Booking::where('artisan_id', $user->id)
+            ->where('status', 'terminee')
+            ->whereBetween('completed_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->count();
+        $revenueMonth = (int) Booking::where('artisan_id', $user->id)
+            ->where('status', 'terminee')
+            ->whereBetween('completed_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->sum('final_price');
+
+        $checks = [
+            ['key' => 'bio',         'ok' => is_string($profile->bio) && mb_strlen(trim($profile->bio)) >= 30, 'label' => 'Bio complétée (30+ caractères)', 'weight' => 10, 'tab' => 'profile'],
+            ['key' => 'avatar',      'ok' => (bool) $user->avatar,                                             'label' => 'Photo de profil',               'weight' => 10, 'tab' => 'profile'],
+            ['key' => 'portfolio3',  'ok' => $portfolioCount >= 3,                                             'label' => '3 réalisations au portfolio',    'weight' => 15, 'tab' => 'portfolio'],
+            ['key' => 'portfolio1',  'ok' => $portfolioCount >= 1,                                             'label' => 'Au moins 1 réalisation',         'weight' => 5,  'tab' => 'portfolio'],
+            ['key' => 'categories',  'ok' => $profile->categories()->count() >= 1,                             'label' => 'Au moins un métier',            'weight' => 10, 'tab' => 'profile'],
+            ['key' => 'zones',       'ok' => count($profile->intervention_zones ?? []) >= 1,                   'label' => 'Zone d\'intervention définie', 'weight' => 10, 'tab' => 'profile'],
+            ['key' => 'kyc',         'ok' => $user->kyc_status === 'approved',                                 'label' => 'Identité vérifiée (KYC)',       'weight' => 20, 'tab' => 'profile'],
+            ['key' => 'availability','ok' => $availabilityCount >= 1,                                          'label' => 'Disponibilités renseignées',   'weight' => 10, 'tab' => 'availability'],
+            ['key' => 'boutique',    'ok' => (bool) ($profile->boosted_until?->isFuture()),                    'label' => 'Boost actif dans la recherche', 'weight' => 5,  'tab' => 'subscription'],
+            ['key' => 'rating',      'ok' => (float) ($profile->average_rating ?? 0) >= 4.0,                   'label' => 'Note moyenne ≥ 4/5',            'weight' => 15, 'tab' => 'reviews'],
+        ];
+
+        $score = 0;
+        foreach ($checks as $c) {
+            if ($c['ok']) {
+                $score += $c['weight'];
+            }
+        }
+
+        $suggestions = array_slice(array_values(array_filter($checks, fn ($c) => !$c['ok'])), 0, 3);
+
+        return response()->json([
+            'score' => $score,
+            'checks' => $checks,
+            'suggestions' => array_map(fn ($c) => $c['label'], $suggestions),
+            'month' => ['completed' => $completedMonth, 'revenue' => $revenueMonth],
+        ]);
+    }
+
     // Booster : remonte le profil en tête de recherche pendant 24 h (selon le quota du plan)
     public function boost(Request $request)
     {

@@ -89,6 +89,7 @@ const ArtisanDashboard = () => {
 
   // KYC
   const [kycStatus, setKycStatus] = useState(user.kyc_status || 'none');
+  const [health, setHealth] = useState(null); // Santé business (score 100)
   const [kycRejectionReason, setKycRejectionReason] = useState('');
   const [kycModal, setKycModal] = useState(false);
 
@@ -136,6 +137,9 @@ const ArtisanDashboard = () => {
     return () => { cancelled = true; clearInterval(iv); };
   }, [bookings]);
   useEffect(() => { api.get('/categories').then((r) => setCategories(r.data.categories)).catch(() => {}); }, []);
+  useEffect(() => {
+    api.get('/artisan/health').then((r) => setHealth(r.data)).catch(() => setHealth(false));
+  }, []);
 
   // KYC status
   const loadKyc = useCallback(async () => {
@@ -367,6 +371,28 @@ const ArtisanDashboard = () => {
 
           {/* ===== Colonne latérale ===== */}
           <aside className="xl:col-span-4 space-y-6">
+            {/* Santé business */}
+            {health && health !== false && (
+              <div className="card !bg-vert-pale border-vert-line">
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <div>
+                    <h4 className="font-heading font-bold"><i className="fa-solid fa-heart-pulse text-vert mr-2"></i>Santé business</h4>
+                    <p className="text-[11px] text-navy/50">{health.month?.completed ?? 0} intervention{(health.month?.completed ?? 0) > 1 ? 's' : ''} ce mois{health.month?.revenue ? ` · ${Number(health.month.revenue).toLocaleString('fr-FR')} FCFA` : ''}</p>
+                  </div>
+                  <div className="font-heading text-3xl font-extrabold text-vert">{health.score}<span className="text-sm text-navy/40">/100</span></div>
+                </div>
+                <ProgressBar value={health.score} max={100} bg={health.score >= 80 ? 'vert' : health.score >= 50 ? 'bordeaux' : 'navy/40'} height="2" />
+                {health.suggestions?.length > 0 ? (
+                  <ul className="mt-3 space-y-1.5">
+                    {health.suggestions.map((sg) => (
+                      <li key={sg} className="flex items-center gap-2 text-[11px] font-medium text-navy/65"><i className="fa-solid fa-circle-exclamation text-sun text-xs"></i>{sg}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[11px] text-vert font-bold mt-3"><i className="fa-solid fa-circle-check mr-1.5"></i>Profil d'élite : tout est au vert.</p>
+                )}
+              </div>
+            )}
             {/* Carte pro — esprit maquette */}
             <div className="card !bg-navy text-white !p-6">
               <div className="text-[10px] font-bold uppercase tracking-[.22em] text-sun">Technicien vérifié</div>

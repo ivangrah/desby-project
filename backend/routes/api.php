@@ -107,6 +107,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
         Route::get('/availabilities', [AvailabilityController::class, 'mine']);
         Route::put('/availabilities', [AvailabilityController::class, 'sync']);
         Route::get('/stats', [ArtisanStatsController::class, 'show']);
+        Route::get('/health', [ArtisanStatsController::class, 'health']);
         Route::get('/reviews', [ArtisanStatsController::class, 'reviews']);
         Route::post('/boost', [ArtisanStatsController::class, 'boost']);
         // Disponibilité en direct : visible immédiatement dans la recherche
