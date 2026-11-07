@@ -151,6 +151,15 @@ export default function Chat({ partnerKey, quickReplies = false }) {
   const [quote, setQuote] = useState({ items: [{ label: '', qty: 1, unit_price: 0 }], note: '' });
   const [quoteFile, setQuoteFile] = useState(null);
 
+  // ── Conclure le marché (client) ──
+  const [concludeOpen, setConcludeOpen] = useState(false);
+  const [concluding, setConcluding] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [concludeForm, setConcludeForm] = useState({ address: '', price: '', date: '', time: '', description: '', category_id: '' });
+  const [concludedBooking, setConcludedBooking] = useState(null);
+  const [sharingLocation, setSharingLocation] = useState(false);
+  const [locationShared, setLocationShared] = useState(false);
+
   const fileRef = useRef(null);
   const bottom = useRef(null);
 
@@ -167,11 +176,61 @@ export default function Chat({ partnerKey, quickReplies = false }) {
     return () => clearInterval(t);
   }, [loadConversations]);
 
+  useEffect(() => {
+    api.get('/categories').then((r) => setCategories(r.data.categories || [])).catch(() => {});
+  }, []);
+
   const open = useCallback((conv) => {
     setActive(conv);
     setOfferOpen(false);
     setConversations((cs) => (cs.some((c) => c.id === conv.id) ? cs.map((c) => (c.id === conv.id ? { ...c, unread_count: 0 } : c)) : [{ ...conv, unread_count: 0 }, ...cs]));
   }, []);
+
+  const handleConclude = async (e) => {
+    e.preventDefault();
+    if (!concludeForm.description || concludeForm.description.trim().length < 10) {
+      toast('Décrivez le besoin (au moins 10 caractères).', 'error'); return;
+    }
+    if (!concludeForm.address || !concludeForm.date || !concludeForm.time) {
+      toast('Lieu, date et heure sont obligatoires.', 'error'); return;
+    }
+    setConcluding(true);
+    try {
+      const r = await api.post('/bookings', {
+        artisan_id: active.artisan.id,
+        category_id: concludeForm.category_id || categories[0]?.id,
+        description: concludeForm.description,
+        address: concludeForm.address,
+        scheduled_at: `${concludeForm.date}T${concludeForm.time}`,
+        estimated_price: concludeForm.price ? Number(concludeForm.price) : undefined,
+      });
+      const booking = r.data.booking;
+      setConcludedBooking(booking);
+      // Annonce dans la conversation
+      try {
+        await api.post('/messages', { conversation_id: active.id, content: `✅ Marché conclu — RDV le ${concludeForm.date} à ${concludeForm.time}, ${concludeForm.address}${concludeForm.price ? ', ' + concludeForm.price + ' FCFA' : ''}. Réservation #${booking.id}.` });
+      } catch { /* silencieux */ }
+      toast('Marché conclu — réservation créée.', 'success');
+    } catch (err) {
+      toast(errorMessage(err, 'Impossible de conclure le marché.'), 'error');
+    } finally {
+      setConcluding(false);
+    }
+  };
+
+  const shareLocation = () => {
+    if (!concludedBooking) return;
+    if (!navigator.geolocation) { toast('Géolocalisation non supportée par ce navigateur.', 'error'); return; }
+    setSharingLocation(true);
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        await api.post(`/bookings/${concludedBooking.id}/location`, { latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+        setLocationShared(true);
+        toast('Votre position a été partagée avec le technicien.', 'success');
+      } catch (e) { toast(errorMessage(e, 'Impossible de partager la position.'), 'error'); }
+      finally { setSharingLocation(false); }
+    }, () => { setSharingLocation(false); toast('Position non disponible.', 'error'); }, { timeout: 10000, enableHighAccuracy: true });
+  };
 
   // Lien direct « ?with=ID » (depuis le profil d'un artisan) : ouvre la discussion avec cette personne
   useEffect(() => {
@@ -589,7 +648,64 @@ export default function Chat({ partnerKey, quickReplies = false }) {
               )}
             </AnimatePresence>
 
-            {quickReplies && !offerOpen && !quoteOpen && (
+            {/* Panneau « Conclure le marché » (client) */}
+            <AnimatePresence>
+              {concludeOpen && (
+                <motion.form onSubmit={handleConclude} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden shrink-0 bg-white border-t border-navy/5">
+                  <div className="p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-heading font-bold"><i className="fa-solid fa-handshake text-bordeaux mr-2"></i>Conclure le marché</h4>
+                      <button type="button" onClick={() => { setConcludeOpen(false); setConcludedBooking(null); setLocationShared(false); }} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Fermer"><i className="fa-solid fa-xmark text-sm"></i></button>
+                    </div>
+                    {!concludedBooking ? (
+                      <>
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="label-field !text-xs">Catégorie</label>
+                            <select value={concludeForm.category_id} onChange={(e) => setConcludeForm({ ...concludeForm, category_id: e.target.value })} className="input-field !py-2.5">
+                              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="label-field !text-xs">Prix convenu (FCFA)</label>
+                            <input type="number" min="0" value={concludeForm.price} onChange={(e) => setConcludeForm({ ...concludeForm, price: e.target.value })} placeholder="Ex : 25000" className="input-field !py-2.5" />
+                          </div>
+                          <div>
+                            <label className="label-field !text-xs">Date du RDV *</label>
+                            <input type="date" required value={concludeForm.date} onChange={(e) => setConcludeForm({ ...concludeForm, date: e.target.value })} className="input-field !py-2.5" />
+                          </div>
+                          <div>
+                            <label className="label-field !text-xs">Heure du RDV *</label>
+                            <input type="time" required value={concludeForm.time} onChange={(e) => setConcludeForm({ ...concludeForm, time: e.target.value })} className="input-field !py-2.5" />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="label-field !text-xs">Lieu de l'intervention *</label>
+                          <input value={concludeForm.address} onChange={(e) => setConcludeForm({ ...concludeForm, address: e.target.value })} placeholder="Ex : 15 Rue du Commerce, Cocody" className="input-field !py-2.5" />
+                        </div>
+                        <div>
+                          <label className="label-field !text-xs">Description du besoin * (min. 10 car.)</label>
+                          <textarea value={concludeForm.description} onChange={(e) => setConcludeForm({ ...concludeForm, description: e.target.value })} rows={2} placeholder="Décrivez brièvement le travail à réaliser" className="input-field !py-2.5" />
+                        </div>
+                        <p className="text-xs text-navy/40">La réservation sera créée et l'artisan notifié. Vous pourrez ensuite partager votre position exacte.</p>
+                        <button disabled={concluding} className="btn-primary w-full !py-3">{concluding ? 'Envoi…' : 'Conclure le marché'}</button>
+                      </>
+                    ) : (
+                      <div className="space-y-3 text-center">
+                        <div className="text-vert font-bold"><i className="fa-solid fa-circle-check mr-2"></i>Marché conclu — réservation #{concludedBooking.id} créée.</div>
+                        <p className="text-sm text-navy/60">Partagez votre position pour que le technicien sache où aller.</p>
+                        <button type="button" disabled={sharingLocation || locationShared} onClick={shareLocation} className={`w-full !py-3 rounded-full font-bold transition-colors ${locationShared ? 'bg-vert text-white' : 'bg-bordeaux text-white hover:bg-bordeaux-dark'}`}>
+                          {locationShared ? <><i className="fa-solid fa-location-dot mr-2"></i>Position partagée ✓</> : sharingLocation ? 'Localisation en cours…' : <><i className="fa-solid fa-location-crosshairs mr-2"></i>Partager ma position</>}
+                        </button>
+                        <button type="button" onClick={() => { setConcludeOpen(false); setConcludedBooking(null); setLocationShared(false); setConcludeForm({ address: '', price: '', date: '', time: '', description: '', category_id: '' }); }} className="btn-outline w-full !py-2.5 text-sm">Fermer</button>
+                      </div>
+                    )}
+                  </div>
+                </motion.form>
+              )}
+            </AnimatePresence>
+
+            {quickReplies && !offerOpen && !quoteOpen && !concludeOpen && (
               <div className="shrink-0 px-4 pt-2 flex gap-2 overflow-x-auto bg-white border-t border-navy/5">
                 {REPLIES.map((r) => (
                   <button key={r} onClick={() => send({ content: r })} className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-navy/10 hover:bg-navy hover:text-white transition-colors">{r}</button>
@@ -600,6 +716,9 @@ export default function Chat({ partnerKey, quickReplies = false }) {
             <form onSubmit={(e) => { e.preventDefault(); send(); }} className="shrink-0 p-3 bg-white border-t border-navy/5 flex items-center gap-2">
               <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={pickFile} />
               <button type="button" onClick={() => fileRef.current?.click()} className="h-10 w-10 shrink-0 rounded-full hover:bg-vert-soft text-navy/60" aria-label="Joindre un fichier" title="Joindre un fichier"><i className="fa-solid fa-paperclip"></i></button>
+              {user?.role === 'client' && active && (
+                <button type="button" onClick={() => { setConcludeOpen((v) => !v); setConcludedBooking(null); setLocationShared(false); }} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${concludeOpen ? 'bg-vert text-white' : 'bg-vert-soft text-vert hover:bg-vert hover:text-white'}`} title="Conclure le marché et créer la réservation"><i className="fa-solid fa-handshake mr-1.5"></i><span className="hidden sm:inline">Conclure</span></button>
+              )}
               <button type="button" onClick={() => setOfferOpen((v) => !v)} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${offerOpen ? 'bg-bordeaux text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Proposer un prix"><i className="fa-solid fa-tag mr-1.5"></i><span className="hidden sm:inline">Prix</span></button>
               {user?.role === 'artisan' && (
                 <button type="button" onClick={() => setQuoteOpen((v) => !v)} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${quoteOpen ? 'bg-bordeaux text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Envoyer un devis"><i className="fa-solid fa-file-invoice-dollar mr-1.5"></i><span className="hidden sm:inline">Devis</span></button>
