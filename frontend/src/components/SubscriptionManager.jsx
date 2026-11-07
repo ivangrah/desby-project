@@ -87,7 +87,19 @@ export default function SubscriptionManager() {
   if (data === null) return <div className="space-y-5"><Skeleton className="h-56 !rounded-3xl" /><Skeleton className="h-32" /><Skeleton className="h-72" /></div>;
   if (data === false) return <div className="card text-center py-14 text-navy/50"><i className="fa-solid fa-triangle-exclamation text-3xl mb-3 block"></i>Impossible de charger votre abonnement.<button onClick={() => load()} className="block mx-auto mt-4 btn-outline">Réessayer</button></div>;
 
-  const { plan, subscription: sub, usage, is_paid: paid, days_left: daysLeft, total_days: totalDays, will_renew: willRenew, plans, pending_payment: pending, loyalty_discount: loyaltyDiscount = 0, loyalty_badge: loyaltyBadge = null } = data;
+  const { subscription: sub, usage, is_paid: paid, days_left: daysLeft, total_days: totalDays, will_renew: willRenew, plans, pending_payment: pending, loyalty_discount: loyaltyDiscount = 0, loyalty_badge: loyaltyBadge = null } = data;
+  // Repli : offre de base si l'API ne renvoie pas l'offre en cours (évite un plantage du rendu)
+  const plan = data.plan ?? (Array.isArray(plans) ? plans.find((p) => p.is_default) || plans[0] : null);
+  if (!plan) {
+    return (
+      <div className="card text-center py-14 text-navy/50">
+        <i className="fa-solid fa-triangle-exclamation text-3xl mb-3 block"></i>Offre d'abonnement introuvable.
+        <button onClick={() => load()} className="block mx-auto mt-4 btn-outline">Réessayer</button>
+      </div>
+    );
+  }
+  const safeUsage = usage || {};
+  const safePlans = Array.isArray(plans) ? plans : [];
   const isClient = data.audience === 'client';
   const discount = isClient ? loyaltyDiscount : 0;
   // Prix réellement débité : la remise fidélité est appliquée côté serveur au paiement.
@@ -97,7 +109,7 @@ export default function SubscriptionManager() {
   const scrollToOffers = () => offersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   const btnFor = (p) => {
-    if (p.code === plan.code) return paid ? { label: 'Renouveler', style: 'btn-outline', action: () => setTarget(p) } : { label: 'Offre actuelle', disabled: true, style: 'btn-outline' };
+    if (plan && p.code === plan.code) return paid ? { label: 'Renouveler', style: 'btn-outline', action: () => setTarget(p) } : { label: 'Offre actuelle', disabled: true, style: 'btn-outline' };
     if (p.price === 0) return paid ? { label: "Passer à l'offre gratuite", style: 'btn-ghost', action: () => setCancelOpen(true), hint: 'À la fin de votre période payée' } : { label: 'Offre actuelle', disabled: true, style: 'btn-outline' };
     return { label: p.price > plan.price ? `Passer à ${p.name}` : `Choisir ${p.name}`, style: p.is_popular ? 'btn-primary' : 'btn-outline', action: () => setTarget(p) };
   };
@@ -134,7 +146,7 @@ export default function SubscriptionManager() {
         </div>
         <div className="p-5 flex flex-wrap items-center gap-3 bg-white">
           {!paid && <button onClick={scrollToOffers} className="btn-primary"><i className="fa-solid fa-rocket"></i> Choisir une formule</button>}
-          {paid && <button onClick={() => setTarget(plans.find((p) => p.code === plan.code) || plan)} className="btn-primary"><i className="fa-solid fa-rotate"></i> Renouveler maintenant</button>}
+          {paid && <button onClick={() => setTarget(safePlans.find((p) => p.code === plan?.code) || plan)} className="btn-primary"><i className="fa-solid fa-rotate"></i> Renouveler maintenant</button>}
           {paid && <button onClick={scrollToOffers} className="btn-outline">Changer de formule</button>}
           {cancelled && <button onClick={resume} className="btn-outline !border-vert !text-vert hover:!bg-vert hover:!text-white"><i className="fa-solid fa-rotate-left"></i> Annuler la résiliation</button>}
           {paid && !cancelled && <button onClick={() => setCancelOpen(true)} className="ml-auto text-sm font-semibold text-navy/45 hover:text-red-600 transition-colors">Résilier mon abonnement</button>}
@@ -144,7 +156,7 @@ export default function SubscriptionManager() {
       {pending && (
         <div className="card !bg-sun-soft !border-sun/40 flex flex-wrap items-center gap-4">
           <i className="fa-solid fa-hourglass-half text-2xl animate-pulse"></i>
-          <div className="flex-1 min-w-[200px]"><div className="font-bold">Paiement en attente de confirmation</div><p className="text-sm text-navy/65">{fcfa(pending.amount)} · formule {pending.plan.replace('client_', '')}. Dès que la passerelle confirme, votre formule s'active automatiquement.</p></div>
+          <div className="flex-1 min-w-[200px]"><div className="font-bold">Paiement en attente de confirmation</div><p className="text-sm text-navy/65">{fcfa(pending.amount)} · formule {(pending.plan || '').replace('client_', '')}. Dès que la passerelle confirme, votre formule s'active automatiquement.</p></div>
           <button onClick={() => load()} className="btn-outline !py-2 text-sm"><i className="fa-solid fa-rotate"></i> Vérifier</button>
         </div>
       )}
@@ -154,12 +166,12 @@ export default function SubscriptionManager() {
         <h3 className="font-heading text-xl font-bold mb-3">Votre utilisation</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {isClient ? (<>
-            <Meter icon="fa-heart" label="Techniciens en favoris" used={usage.favorites} limit={plan.favorites_limit} />
-            <Meter icon="fa-calendar-check" label="Demandes ouvertes" used={usage.bookings} limit={plan.bookings_limit} />
-            <Meter icon="fa-tag" label="Offres de prix ce mois-ci" used={usage.offers} limit={plan.offers_limit} />
+            <Meter icon="fa-heart" label="Techniciens en favoris" used={safeUsage.favorites ?? 0} limit={plan.favorites_limit} />
+            <Meter icon="fa-calendar-check" label="Demandes ouvertes" used={safeUsage.bookings ?? 0} limit={plan.bookings_limit} />
+            <Meter icon="fa-tag" label="Offres de prix ce mois-ci" used={safeUsage.offers ?? 0} limit={plan.offers_limit} />
           </>) : (<>
-            <Meter icon="fa-images" label="Réalisations du portfolio" used={usage.portfolio} limit={plan.portfolio_limit} />
-            <Meter icon="fa-rocket" label="Boosts utilisés" used={usage.boosts} limit={plan.boosts_count > 0 ? plan.boosts_count : 0} />
+            <Meter icon="fa-images" label="Réalisations du portfolio" used={safeUsage.portfolio ?? 0} limit={plan.portfolio_limit} />
+            <Meter icon="fa-rocket" label="Boosts utilisés" used={safeUsage.boosts ?? 0} limit={plan.boosts_count > 0 ? plan.boosts_count : 0} />
           </>)}
           {[['badge', isClient ? 'Badge « Client Premium »' : 'Badge sur le profil', 'fa-medal'], ...(isClient ? [] : [['search_boost', 'Mise en avant dans la recherche', 'fa-arrow-trend-up'], ['analytics', 'Statistiques détaillées', 'fa-chart-line'], ['guarantee', 'Garantie Satisfait ou Refait 30 jours', 'fa-shield-halved']]), ['priority_support', 'Support prioritaire', 'fa-headset']].map(([k, label, icon]) => (
             <div key={k} className={`rounded-2xl border p-4 flex items-center gap-3 ${plan[k] ? 'border-vert-line bg-vert-pale' : 'border-navy/10 opacity-60'}`}>
@@ -197,7 +209,7 @@ export default function SubscriptionManager() {
           ))}
         </div>
         <div className="grid md:grid-cols-3 gap-5">
-          {plans.map((p) => {
+          {safePlans.map((p) => {
             const current = p.code === plan.code;
             const b = btnFor(p);
             return (
