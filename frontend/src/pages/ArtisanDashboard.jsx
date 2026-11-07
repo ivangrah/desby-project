@@ -401,6 +401,27 @@ const ArtisanDashboard = () => {
                           >
                             <i className="fa-solid fa-map-location-dot"></i> Ouvrir dans Google Maps
                           </a>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const lat = artisanTracking[b.id].client.latitude;
+                                const lng = artisanTracking[b.id].client.longitude;
+                                navigator.clipboard?.writeText(`${lat}, ${lng}`).then(() => toast('Coordonnées copiées.', 'success')).catch(() => toast('Copie impossible.', 'error'));
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-bordeaux/30 bg-white px-3 py-1.5 text-xs font-bold text-bordeaux hover:bg-bordeaux-soft transition-colors"
+                            >
+                              <i className="fa-solid fa-copy"></i> Copier
+                            </button>
+                            <a
+                              href={`https://wa.me/?text=${encodeURIComponent('Position du client : https://www.google.com/maps?q=' + artisanTracking[b.id].client.latitude + ',' + artisanTracking[b.id].client.longitude)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 transition-opacity"
+                            >
+                              <i className="fa-brands fa-whatsapp"></i> WhatsApp
+                            </a>
+                          </div>
                         </div>
                       </div>
                     )}

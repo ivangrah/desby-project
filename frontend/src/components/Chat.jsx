@@ -240,6 +240,7 @@ export default function Chat({ partnerKey, quickReplies = false }) {
       navigator.geolocation.getCurrentPosition(async (pos) => {
         try {
           await api.post(`/bookings/${b.id}/location`, { latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+          setConcludedBooking({ ...b, latitude: pos.coords.latitude, longitude: pos.coords.longitude, location_shared_at: new Date().toISOString() });
           setLocationShared(true);
           toast('Position partagée avec le technicien.', 'success');
         } catch (e) { toast(errorMessage(e, 'Impossible de partager la position.'), 'error'); }
@@ -262,6 +263,7 @@ export default function Chat({ partnerKey, quickReplies = false }) {
     navigator.geolocation.getCurrentPosition(async (pos) => {
       try {
         await api.post(`/bookings/${concludedBooking.id}/location`, { latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+        setConcludedBooking((b) => b ? { ...b, latitude: pos.coords.latitude, longitude: pos.coords.longitude, location_shared_at: new Date().toISOString() } : b);
         setLocationShared(true);
         toast('Votre position a été partagée avec le technicien.', 'success');
       } catch (e) { toast(errorMessage(e, 'Impossible de partager la position.'), 'error'); }
@@ -741,6 +743,35 @@ export default function Chat({ partnerKey, quickReplies = false }) {
                         <button type="button" disabled={sharingLocation || locationShared} onClick={shareLocation} className={`w-full !py-3 rounded-full font-bold transition-colors ${locationShared ? 'bg-vert text-white' : 'bg-bordeaux text-white hover:bg-bordeaux-dark'}`}>
                           {locationShared ? <><i className="fa-solid fa-location-dot mr-2"></i>Position partagée ✓</> : sharingLocation ? 'Localisation en cours…' : <><i className="fa-solid fa-location-crosshairs mr-2"></i>Partager ma position</>}
                         </button>
+                        {locationShared && concludedBooking?.latitude && (
+                          <div className="flex flex-wrap justify-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(`${concludedBooking.latitude}, ${concludedBooking.longitude}`).then(() => toast('Coordonnées copiées.', 'success')).catch(() => toast('Copie impossible.', 'error'));
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-bordeaux/30 bg-white px-3 py-1.5 text-xs font-bold text-bordeaux hover:bg-bordeaux-soft transition-colors"
+                            >
+                              <i className="fa-solid fa-copy"></i> Copier
+                            </button>
+                            <a
+                              href={`https://wa.me/?text=${encodeURIComponent('Ma position : https://www.google.com/maps?q=' + concludedBooking.latitude + ',' + concludedBooking.longitude)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 transition-opacity"
+                            >
+                              <i className="fa-brands fa-whatsapp"></i> WhatsApp
+                            </a>
+                            <a
+                              href={`https://www.google.com/maps?q=${concludedBooking.latitude},${concludedBooking.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-bordeaux px-3 py-1.5 text-xs font-bold text-white hover:bg-bordeaux-dark transition-colors"
+                            >
+                              <i className="fa-solid fa-map-location-dot"></i> Google Maps
+                            </a>
+                          </div>
+                        )}
                         <button type="button" onClick={() => { setConcludeOpen(false); setConcludedBooking(null); setLocationShared(false); setConcludeForm({ address: '', price: '', date: '', time: '', description: '', category_id: '' }); }} className="btn-outline w-full !py-2.5 text-sm">Fermer</button>
                       </div>
                     )}
