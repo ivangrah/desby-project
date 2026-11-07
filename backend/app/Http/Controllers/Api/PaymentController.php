@@ -65,7 +65,10 @@ class PaymentController extends Controller
         ]);
 
         if (!$paymentData || !isset($paymentData['data']['checkout_url'])) {
-            return response()->json(['message' => 'Impossible de contacter la passerelle de paiement.'], 500);
+            return response()->json([
+                'message' => "La passerelle de paiement Genius Pay n'est pas joignable pour le moment (réseau). Veuillez réessayer dans quelques instants.",
+                'error' => 'gateway_unreachable',
+            ], 503);
         }
 
         // Créer la transaction locale
