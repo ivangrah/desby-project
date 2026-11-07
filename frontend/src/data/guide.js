@@ -12,6 +12,8 @@ export const GUIDES = {
       { label: 'Trouver un technicien près de chez moi', to: '/search' },
       { label: 'Envoyer ma première demande de réservation', to: '/search' },
       { label: 'Noter le technicien après l\'intervention', to: '/dashboard/bookings' },
+      { label: 'Demander plusieurs devis en un clic', to: '/dashboard/demandes' },
+      { label: 'Être crédité de 1 000 FCFA en invitant un ami', to: '/dashboard/profile' },
       { label: '🧪 Mode démo : tester les fonctionnalités', to: '/dashboard/bookings', description: 'Commande : `desby:demo {tracking|escrow|dispute|reset} --booking=<id>`' },
     ],
     sections: [
@@ -182,8 +184,86 @@ export const GUIDES = {
         ],
         link: { label: 'Mon abonnement', to: '/dashboard/subscription' },
       },
+      {
+        id: 'devis-multiples', icon: 'fa-file-signature', title: 'Demander plusieurs devis',
+        summary: 'Publiez votre besoin : recevez des prix de plusieurs techniciens en quelques heures.',
+        steps: [
+          'Ouvrez **Devis** dans le menu ou rendez-vous dans votre tableau de bord, onglet **Mes demandes**.',
+          'Décrivez votre besoin : **titre, catégorie, ville, description** d’au moins 10 caractères, budget indicatif (facultatif), date souhaitée (facultative).',
+          'Les techniciens vérifiés de la catégorie vous répondent avec un **prix et un message** — sans engagement.',
+          'Comparez les réponses et cliquez sur **« Accepter ce devis »** : la réservation est créée automatiquement, avec la description.',
+          'Vous pouvez annuler la demande à tout moment avant d’en avoir accepté un.',
+        ],
+        tips: [
+          'Soyez précis (accès, superficie, matériel déjà au chantier) : les devis seront d’autant plus justes.',
+          'Vous êtes notifié dès qu’un technicien répond ; consultez aussi **Messagerie** pour les échanges.',
+          'Rien n’est dû tant que vous n’avez pas accepté un devis.',
+        ],
+        link: { label: 'Demander un devis', to: '/dashboard/demandes' },
+      },
+      {
+        id: 'acompte', icon: 'fa-coins', title: 'Payer un acompte de 50 %',
+        summary: 'La moitié du prix avant le chantier, le reste à la validation.',
+        steps: [
+          'Sur une réservation **Confirmée** (le technicien a accepté), ouvrez **Mes réservations**.',
+          'Cliquez sur **« Payer l’acompte 50 % »** : le guichet Genius Pay s’ouvre pour la moitié du prix convenu.',
+          'Les fonds sont bloqués en séquestre comme pour un paiement classique.',
+          'À la fin des travaux, réglez le solde avec **« Compléter le règlement »** — sans lui, la libération des fonds est impossible.',
+        ],
+        tips: [
+          'L’acompte est une option : vous pouvez régler la totalité en une fois.',
+          'Un acompte peut sembler risqué, mais il est bloqué jusqu’à votre validation — comme le reste.',
+          'La facture ne peut être émise qu’après le règlement complet.',
+        ],
+      },
+      {
+        id: 'parrainage-client', icon: 'fa-gift', title: 'Parrainage : 1 000 FCFA par filleul',
+        summary: 'Invitez un ami : +1 000 FCFA dès son premier achat (jusqu’à 20 parrainages).',
+        steps: [
+          'Dans **Profil**, ouvrez la carte **« Parrainez et gagnez »** : votre code à 6 caractères s’affiche en grand.',
+          'Partagez votre lien (WhatsApp, SMS, email) — le lien inscrit votre filleul comme filleul à vous.',
+          'Dès le premier achat du filleul, vous êtes crédité de **1 000 FCFA** — réutilisables sur vos prochains paiements.',
+        ],
+        tips: [
+          'Les crédits sont consommés automatiquement à la souscription (après la fidélité).',
+          'Sans lien de parrainage lors de l’inscription, le crédit ne s’active pas.',
+          'Vous pouvez suivre vos filleuls et crédits dans votre profil.',
+        ],
+        link: { label: 'Mon profil', to: '/dashboard/profile' },
+      },
+      {
+        id: 'fil-actu', icon: 'fa-newspaper', title: 'Le fil des pros',
+        summary: 'Les réalisations de nos techniciens, directement sans recherche.',
+        steps: [
+          'Ouvrez **Fil des pros** dans la navigation publique.',
+          'Parcourez les chantiers du moment (photo, ville, catégorie) publiés par les techniciens.',
+          'Cliquez sur le cœur pour soutenir une réalisation — vos likes aident les techniciens à remonter.',
+        ],
+        tips: [
+          'Un compte est requis pour liker ou publier.',
+          'Vous êtes technicien ? Publiez vos réalisations pour être vu des clients.',
+        ],
+        link: { label: 'Fil des pros', to: '/fil' },
+      },
+      {
+        id: 'compte-donnees', icon: 'fa-user-gear', title: 'Exporter ou supprimer votre compte',
+        summary: 'Vos données vous appartiennent : export JSON ou suppression, en libre-service.',
+        steps: [
+          'Dans **Profil**, descendez jusqu’à la **Zone dangereuse**.',
+          'Cliquez sur **« Exporter mes données (JSON) »** pour recevoir un fichier structuré (réservations, transactions, avis).',
+          'Pour supprimer votre compte, cliquez sur **« Supprimer mon compte »** et confirmez avec votre mot de passe.',
+          'Profil anonymisé, sessions invalidées, transactions conservées en l’état (traçabilité escrow).',
+        ],
+        tips: [
+          'La suppression est définitive — exportez vos données avant si besoin.',
+          'En cas de litige en cours, terminez-le avant de supprimer votre compte.',
+        ],
+        link: { label: 'Mon profil', to: '/dashboard/profile' },
+      },
     ],
     faq: [
+      { q: 'Je vois un bouton « Payer l’acompte 50 % ». Que faire ?', a: 'C’est une option : la moitié du prix est pré-payée avant le chantier ; le solde reste dû à la validation des travaux. Les deux moitiés sont bloquées en séquestre. Si vous ne voulez pas d’acompte, cliquez directement sur « Payer l’intervention ».' },
+      { q: 'Comment demander plusieurs devis à la fois ?', a: 'Dans **Mes demandes** (/dashboard/demandes), publiez un besoin : les techniciens vérifiés y répondent avec un prix. Vous choisissez librement — rien n’est dû tant que vous n’avez pas accepté.' },
       { q: 'Pourquoi ne puis-je pas envoyer une nouvelle demande ?', a: 'Vous avez atteint le nombre de demandes ouvertes autorisé par votre formule. Terminez ou annulez une demande, ou passez à une formule supérieure dans « Mon abonnement ».' },
       { q: 'Le technicien a refusé ma demande, que faire ?', a: 'Le motif du refus s’affiche sur la réservation. Choisissez un autre créneau ou un autre technicien : votre demande refusée ne compte plus dans vos demandes ouvertes.' },
       { q: 'Comment annuler une réservation ?', a: 'Dans « Mes réservations », cliquez sur Annuler et indiquez un motif. Vous pouvez annuler tant que l’intervention n’est pas en cours ou terminée.' },
@@ -192,7 +272,7 @@ export const GUIDES = {
       { q: 'Que faire si je ne suis pas satisfait des travaux ?', a: 'Cliquez sur « Signaler un défaut » dans « Mes réservations » (intervention terminée, paiement bloqué). Un litige est ouvert et l’administrateur Desby peut vous rembourser ou faire reprendre les travaux par un autre artisan.' },
       { q: 'Comment fonctionne la fidélité ?', a: 'À partir de 3 interventions terminées, vous êtes « Client fidèle » (-5 %). À 10, vous êtes « Client VIP » (-10 %). La remise s’applique automatiquement sur vos formules payantes.' },
       { q: 'Mon paiement d’abonnement n’apparaît pas.', a: 'La confirmation peut prendre quelques minutes. L’écran « Mon abonnement » indique « Paiement en attente » et se met à jour tout seul. Au-delà de 24 h, contactez le support avec la référence du paiement.' },
-      { q: 'Comment supprimer mon compte ?', a: 'Écrivez au support (desirejeanivangrah@gmail.com) depuis l’adresse de votre compte : un administrateur effectuera la suppression.' },
+      { q: 'Comment supprimer mon compte ?', a: 'Dans **Profil → Zone dangereuse**, cliquez sur **« Supprimer mon compte »** et confirmez avec votre mot de passe. Vos données sont anonymisées immédiatement ; les écritures de paiement sont conservées en l’état (traçabilité escrow). Vous pouvez aussi exporter vos données (JSON) depuis cette même zone.' },
     ],
   },
 
@@ -206,6 +286,8 @@ export const GUIDES = {
       { label: 'Ajouter ma première réalisation au portfolio', to: '/artisan/dashboard/portfolio' },
       { label: 'Définir mes disponibilités', to: '/artisan/dashboard/availability' },
       { label: 'Répondre à ma première demande', to: '/artisan/dashboard/bookings' },
+      { label: 'Faire passer ma Santé business à 100/100', to: '/artisan/dashboard' },
+      { label: 'Répondre à une demande de devis ouverte', to: '/artisan/dashboard/demandes' },
       { label: '🧪 Mode démo : tester les fonctionnalités', to: '/artisan/dashboard/bookings', description: 'Commande : `desby:demo {tracking|escrow|dispute|reset} --booking=<id>`' },
     ],
     sections: [
@@ -342,8 +424,95 @@ export const GUIDES = {
         tips: ['Si vos vues sont élevées mais vos demandes faibles, travaillez votre photo, votre portfolio et vos tarifs affichés.'],
         link: { label: 'Mes statistiques', to: '/artisan/dashboard/stats' },
       },
+      {
+        id: 'demandes-multiples', icon: 'fa-file-signature', title: 'Répondre aux demandes de devis',
+        summary: 'Les clients publient un besoin : vous proposez votre prix — sans engagement.',
+        steps: [
+          'Ouvrez **Devis** dans le menu latéral (ou /artisan/dashboard/demandes) : les demandes ouvertes dans **vos catégories** s’affichent.',
+          'Chaque carte indique titre, ville, budget indicatif (si donné) et description.',
+          'Cliquez sur **« Répondre »**, saisissez votre prix (facultatif) et un message (min. 10 caractères).',
+          'Si le client accepte votre devis, vous êtes notifié : la réservation est créée automatiquement.',
+        ],
+        tips: [
+          'Répondre vite améliore votre taux de réponse (visible par le client lors du choix).',
+          'Ajoutez des délais et garanties dans votre message : ce sont les critères décisifs.',
+          'Vous pouvez répondre une fois par demande — votre prix le plus récent est celui pris en compte.',
+        ],
+        link: { label: 'Voir les demandes', to: '/artisan/dashboard/demandes' },
+      },
+      {
+        id: 'code-de-demarrage', icon: 'fa-key', title: 'Démarrer avec le code client',
+        summary: 'Le client vous donne un code à 6 chiffres pour confirmer votre présence.',
+        steps: [
+          'Sur une réservation **Confirmée**, cliquez sur **« Démarrer »**.',
+          'Cliquez sur **« Envoyer le code au client »** : il le reçoit par email et dans ses notifications.',
+          'Demandez-lui le code à 6 chiffres et saisissez-le avec votre temps estimé d’arrivée (ETA).',
+          'Cliquez sur **« Confirmer le démarrage »** : vous êtes notifié — le client suit votre arrivée.',
+        ],
+        tips: [
+          'Le code est valable 10 minutes, 5 tentatives maximum.',
+          'Si le client n’a pas le code, le bouton **« Renvoyer le code »** génère un nouveau code (les précédents expirent).',
+        ],
+      },
+      {
+        id: 'sante-business', icon: 'fa-heart-pulse', title: 'Santé business de votre profil',
+        summary: 'Un score sur 100 pour mesurer l’attrait de votre profil — avec 3 conseils prioritaires.',
+        steps: [
+          'Sur la **Vue d’ensemble**, la carte « Santé business » affiche votre score sur 100.',
+          'Le détail : bio, photo, portfolio (≥ 3 réalisations), métiers, zones, KYC, disponibilités, boost actif, note ≥ 4/5.',
+          'Les 3 éléments manquants les plus impactants sont listés : corrigez-les pour remonter.',
+        ],
+        tips: [
+          'Note moyenne ≥ 4/5 et KYC validé sont les deux leviers n°1 de visibilité.',
+          'Le chiffre d’affaires du mois en cours s’affiche aussi sur la carte.',
+        ],
+        link: { label: 'Mon tableau de bord', to: '/artisan/dashboard' },
+      },
+      {
+        id: 'noter-client', icon: 'fa-user-check', title: 'Noter votre client',
+        summary: 'Après une intervention terminée, évaluez votre client (usage interne).',
+        steps: [
+          'Sur une réservation **Terminée**, cliquez sur **« Noter le client »**.',
+          'Donnez de 1 à 5 étoiles et, si vous le souhaitez, un commentaire (ponctualité, sérieux…).',
+          'La note est privée à la plateforme : elle sert à valoriser les clients fiables.',
+        ],
+        tips: [
+          'Restez factuel : une note basse sans explication est contestable.',
+          'Évaluez à chaque intervention — ce sont les trois meilleures notes qui ressortent.',
+        ],
+      },
+      {
+        id: 'fil-actu', icon: 'fa-newspaper', title: 'Publier vos réalisations (Fil des pros)',
+        summary: 'Gagnez en visibilité en partageant vos chantiers directement dans l’application.',
+        steps: [
+          'Ouvrez **Fil des pros** dans la navigation publique.',
+          'Rédigez votre publication (chantier du jour, conseil, astuce…), ajoutez une photo si besoin, puis publiez.',
+          'Vos publications sont visibles de tous les utilisateurs — chaque like compte pour votre classement.',
+        ],
+        tips: [
+          'Une photo de qualité fait toute la différence sur le fil.',
+          'Publiez 1 à 2 fois par semaine maximum : qualité avant quantité.',
+        ],
+        link: { label: 'Fil des pros', to: '/fil' },
+      },
+      {
+        id: 'parrainage-pro', icon: 'fa-gift', title: 'Parrainage Pro : 1 000 FCFA par filleul',
+        summary: 'Invitez des clients à rejoindre la plateforme : +1 000 FCFA par filleul (20 max).',
+        steps: [
+          'Dans **Profil**, la carte **« Parrainez et gagnez »** affiche votre code à 6 caractères.',
+          'Partagez-le (WhatsApp, SMS, email) : votre filleul crée son compte avec votre lien.',
+          'À son premier achat (abonnement ou première prestation réglée), vous gagnez **+1 000 FCFA** de crédits.',
+        ],
+        tips: [
+          'Les crédits sont automatiquement consommés lors de vos prochaines souscriptions (après la fidélité).',
+          'Vous voyez vos filleuls, crédits disponibles et total gagné dans le profil.',
+        ],
+        link: { label: 'Mon profil', to: '/artisan/dashboard/profile' },
+      },
     ],
     faq: [
+      { q: 'Pourquoi dois-je saisir un code pour démarrer une intervention ?', a: 'Le client vous communique un code à 6 chiffres pour confirmer votre présence. Le code se demande depuis une réservation **Confirmée** (« Démarrer » → « Envoyer le code au client »). Ensuite, saisissez-le avec votre ETA.' },
+      { q: 'À quoi sert « Noter votre client » ?', a: 'À distinguer les clients fiables (ponctuels, sérieux). C’est un usage strictement interne à la plateforme.' },
       { q: 'Pourquoi mon profil n’apparaît-il pas dans la recherche ?', a: 'Il n’est visible qu’après validation par l’équipe Desby. Complétez votre profil (photo, métiers, biographie) et patientez : vous serez notifié dès l’approbation.' },
       { q: 'Je ne peux plus ajouter de réalisation.', a: 'Vous avez atteint la limite de votre formule (3 en gratuit). Supprimez-en une ou passez à une formule supérieure dans « Mon abonnement ».' },
       { q: 'Qui marque l’intervention comme terminée ?', a: 'Le client. Vous, vous pouvez accepter, refuser et démarrer. C’est ce qui garantit que l’avis reflète bien une intervention réalisée.' },
@@ -363,6 +532,8 @@ export const GUIDES = {
       { label: 'Vérifier les offres d’abonnement et leurs prix', to: '/admin/dashboard/plans' },
       { label: 'Configurer la production (webhook, cron, email)', to: '/admin/dashboard/guide#mise-en-production' },
       { label: 'Créer un second compte administrateur', to: '/admin/dashboard/users' },
+      { label: 'Mettre en avant une réalisation dans « À la une »', to: '/admin/dashboard/system' },
+      { label: 'Voir les nouveaux KPI animés (GMV, churn, progression)', to: '/admin/dashboard' },
       { label: "🧪 Mode démo : tester les fonctionnalités", to: "/admin/dashboard/system", description: "Commande : `desby:demo {tracking|escrow|dispute|reset} --booking=<id>`" },
     ],
     sections: [
@@ -524,8 +695,41 @@ export const GUIDES = {
         tips: ['Pensez aux sauvegardes régulières de la base de données.'],
         link: { label: 'Système & audit', to: '/admin/dashboard/system' },
       },
+      {
+        id: 'a-la-une', icon: 'fa-star', title: 'Portfolio « À la une »',
+        summary: 'Mettez en avant les plus belles réalisations (homepage / recherche).',
+        steps: [
+          'Ouvrez **Système & audit** → bloc **« Portfolio « À la une » »** (les 15 dernières réalisations).',
+          'Cliquez sur une réalisation pour la passer en « à la une » (étoile soleil) ou l’en retirer. Un badge jaune apparaît.',
+          'Chaque technicien n’a qu’une réalisation à la une (cohérent avec la recherche).',
+        ],
+        tips: ['L’action est journalisée (`portfolio.feature`) dans le journal d’audit.'],
+      },
+      {
+        id: 'progressions', icon: 'fa-chart-pie', title: 'Graphiques animés et progression',
+        summary: 'Les nouveaux indicateurs de pilotage de la plateforme.',
+        steps: [
+          '**Vue d’ensemble** : courbe d’évolution 6 mois (revenus/inscriptions/réservations, couleur bordeaux), tuile **GMV cumulé** (total des encaissements) avec résiliations 30 jours.',
+          '**Donut actifs** « Abonnements actifs » (couleur par formule).',
+          '**« Progression de la plateforme »** : 3 cercles animés — missions abouties (vert), KYC validés (bordeaux), satisfaction clients (soleil).',
+        ],
+        tips: ['Chaque export PDF est journalisé (`report.export`).'],
+        link: { label: 'Vue d’ensemble', to: '/admin/dashboard' },
+      },
+      {
+        id: 'suppression-rgpd', icon: 'fa-user-xmark', title: 'Comptes supprimés (RGPD self-service)',
+        summary: 'Ce qui se passe lorsqu’un utilisateur supprime son compte lui-même.',
+        steps: [
+          'L’utilisateur passe par **Profil → Zone dangereuse** → « Supprimer mon compte » avec son mot de passe.',
+          'Profil anonymisé (nom, email, téléphone), sessions invalidées, profil technicien sorti du catalogue.',
+          'Transactions conservées en l’état anonymisé (traçabilité escrow / garanties) — la suppression n’est pas réversible.',
+          'Journalisation dans le journal d’audit (`account.delete`).',
+        ],
+        tips: ['Les litiges en cours survivent à la suppression ; les escrows sont donc clos selon la procédure habituelle.'],
+      },
     ],
     faq: [
+      { q: 'Quelles actions sont journalisées dans l’audit ?', a: 'Comptes (création/suspension/suppression/rôle), offres et plans, abonnements (attribution/révocation), maintenance, annonces, KYC, rapports PDF, décisions de litiges et d’escrow (libération, litige, résolution), comptes supprimés (account.delete) et portfolio à la une (portfolio.feature).' },
       { q: 'J’ai arrêté la plateforme mais je vois encore le site, est-ce normal ?', a: 'Oui : en tant qu’administrateur, vous gardez l’accès complet. Ouvrez le site en navigation privée, ou déconnectez-vous, pour voir ce que voient les utilisateurs.' },
       { q: 'Un utilisateur a perdu son mot de passe et son email.', a: 'Utilisez « Réinitialiser le mot de passe » dans sa fiche : un mot de passe temporaire s’affiche une fois. Transmettez-le par un canal sûr et demandez-lui de le changer.' },
       { q: 'Puis-je changer le prix d’une offre sans pénaliser les abonnés ?', a: 'Oui. Le nouveau prix ne s’applique qu’aux prochains paiements ; seuls les avantages et limites sont mis à jour immédiatement pour les abonnés actuels.' },
