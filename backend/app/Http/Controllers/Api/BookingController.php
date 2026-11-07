@@ -270,8 +270,9 @@ class BookingController extends Controller
         ]);
 
         // Notifier l'artisan que le client a partagé sa position
+        $maps = 'https://www.google.com/maps?q=' . $request->input('latitude') . ',' . $request->input('longitude');
         Notifier::send($booking->artisan, 'booking.client_location', 'Position du client partagée',
-            $user->first_name . ' a partagé sa position pour l\'intervention #' . $booking->id . '.',
+            $user->first_name . ' a partagé sa position pour l\'intervention #' . $booking->id . " ({$request->input('latitude')}, {$request->input('longitude')}).\\nOuvrir dans Google Maps : " . $maps,
             '/artisan/dashboard/bookings');
 
         return response()->json([

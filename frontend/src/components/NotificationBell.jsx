@@ -7,6 +7,7 @@ import api from '../services/api';
 const ICONS = {
   'booking.new': ['fa-calendar-plus', 'bg-bordeaux text-white'],
   'booking.status': ['fa-calendar-check', 'bg-vert-soft text-vert'],
+  'booking.client_location': ['fa-location-dot', 'bg-bordeaux-soft text-bordeaux'],
   'message.new': ['fa-comment', 'bg-navy text-white'],
   'review.new': ['fa-star', 'bg-sun-soft text-sun'],
   'review.reply': ['fa-reply', 'bg-vert-soft text-vert'],

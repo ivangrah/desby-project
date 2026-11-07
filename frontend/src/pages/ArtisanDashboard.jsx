@@ -103,11 +103,11 @@ const ArtisanDashboard = () => {
 
   // Suivi client : position GPS partagée par le client (pour trouver le domicile)
   useEffect(() => {
-    const enCours = (bookings || []).filter((b) => b.status === 'en_cours');
-    if (enCours.length === 0) { setArtisanTracking({}); return; }
+    const tracked = (bookings || []).filter((b) => ['en_attente', 'confirmee', 'en_cours'].includes(b.status));
+    if (tracked.length === 0) { setArtisanTracking({}); return; }
     let cancelled = false;
     const fetchAll = async () => {
-      const results = await Promise.all(enCours.map((b) =>
+      const results = await Promise.all(tracked.map((b) =>
         api.get(`/bookings/${b.id}/tracking`).then((r) => [b.id, r.data]).catch(() => [b.id, null])
       ));
       if (cancelled) return;
@@ -379,7 +379,7 @@ const ArtisanDashboard = () => {
                       <span className="text-xs text-navy/55 font-semibold self-center">En attente de validation du client pour la libération des fonds.</span>
                     )}
                     {b.status === 'en_cours' && <span className="text-xs text-navy/55 font-semibold self-center">Le client validera la fin des travaux.</span>}
-                    {b.status === 'en_cours' && artisanTracking[b.id] && artisanTracking[b.id].client?.latitude && (
+                    {artisanTracking[b.id] && artisanTracking[b.id].client?.latitude && (
                       <div className="w-full rounded-2xl bg-bordeaux-soft p-3 text-navy mt-2">
                         <div className="flex items-center gap-2 font-bold text-bordeaux">
                           <i className="fa-solid fa-location-dot animate-pulse"></i>
@@ -393,6 +393,14 @@ const ArtisanDashboard = () => {
                               <i className="fa-regular fa-clock mr-1"></i>Dernière mise à jour : {new Date(artisanTracking[b.id].client.location_shared_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                             </span>
                           )}
+                          <a
+                            href={`https://www.google.com/maps?q=${artisanTracking[b.id].client.latitude},${artisanTracking[b.id].client.longitude}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-2 inline-flex items-center gap-2 rounded-full bg-bordeaux px-4 py-2 text-xs font-bold text-white hover:bg-bordeaux-dark transition-colors"
+                          >
+                            <i className="fa-solid fa-map-location-dot"></i> Ouvrir dans Google Maps
+                          </a>
                         </div>
                       </div>
                     )}
