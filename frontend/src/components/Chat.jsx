@@ -244,7 +244,14 @@ export default function Chat({ partnerKey, quickReplies = false }) {
           toast('Position partagée avec le technicien.', 'success');
         } catch (e) { toast(errorMessage(e, 'Impossible de partager la position.'), 'error'); }
         finally { setSharingLocation(false); }
-      }, () => { setSharingLocation(false); toast('Position non disponible.', 'error'); }, { timeout: 10000, enableHighAccuracy: true });
+      }, (err) => {
+      setSharingLocation(false);
+      const msg = err?.code === 1 ? 'Permission refusée : autorisez la localisation dans votre navigateur.'
+        : err?.code === 2 ? 'Position indisponible (GPS/réseau). Réessayez.'
+        : err?.code === 3 ? 'Délai dépassé. Réessayez.'
+        : 'Position non disponible.';
+      toast(msg, 'error');
+    }, { timeout: 15000, enableHighAccuracy: false, maximumAge: 60000 });
     } catch (e) { toast(errorMessage(e, 'Impossible de récupérer les réservations.'), 'error'); }
   };
 
@@ -259,7 +266,14 @@ export default function Chat({ partnerKey, quickReplies = false }) {
         toast('Votre position a été partagée avec le technicien.', 'success');
       } catch (e) { toast(errorMessage(e, 'Impossible de partager la position.'), 'error'); }
       finally { setSharingLocation(false); }
-    }, () => { setSharingLocation(false); toast('Position non disponible.', 'error'); }, { timeout: 10000, enableHighAccuracy: true });
+    }, (err) => {
+      setSharingLocation(false);
+      const msg = err?.code === 1 ? 'Permission refusée : autorisez la localisation dans votre navigateur.'
+        : err?.code === 2 ? 'Position indisponible (GPS/réseau). Réessayez.'
+        : err?.code === 3 ? 'Délai dépassé. Réessayez.'
+        : 'Position non disponible.';
+      toast(msg, 'error');
+    }, { timeout: 15000, enableHighAccuracy: false, maximumAge: 60000 });
   };
 
   // Lien direct « ?with=ID » (depuis le profil d'un artisan) : ouvre la discussion avec cette personne
