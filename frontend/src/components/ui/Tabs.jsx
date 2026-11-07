@@ -17,7 +17,7 @@ export default function Tabs({ tabs, current, onChange, id = 'tabs' }) {
             {active && (
               <motion.span
                 layoutId={`${id}-pill`}
-                className="absolute inset-0 rounded-full bg-navy shadow-soft"
+                className="absolute inset-0 rounded-full bg-gradient-to-br from-bordeaux to-[#4E1522] shadow-glow"
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
               />
             )}

@@ -119,18 +119,18 @@ const DashboardLayout = () => {
   const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`;
 
   return (
-    <div className="flex h-screen bg-transparent overflow-hidden">
+    <div className="flex h-screen brand-surface-strong overflow-hidden">
       {menuOpen && <div className="fixed inset-0 bg-navy/50 backdrop-blur-sm z-30 lg:hidden animate-fade-in" onClick={() => setMenuOpen(false)} />}
 
       {/* ===== Rail latéral (desktop) — icônes + micro-libellés, palette Desby ===== */}
-      <aside className="no-print fixed lg:static inset-y-0 left-0 z-40 hidden lg:flex w-[88px] xl:w-[96px] bg-white border-r border-navy/5 flex-col items-center py-5 gap-1.5 shadow-[8px_0_30px_-18px_rgba(107,29,47,.25)]">
+      <aside className="no-print rail-bordeaux fixed lg:static inset-y-0 left-0 z-40 hidden lg:flex w-[88px] xl:w-[96px] border-r border-black/20 flex-col items-center py-5 gap-1.5 shadow-[8px_0_34px_-18px_rgba(78,21,34,.55)]">
         <Link to="/" title="Desby — accueil" aria-label="Desby — accueil" className="mb-3">
-          <img src={logo} alt="Desby" className="h-11 w-11 rounded-2xl object-cover ring-2 ring-bordeaux/20 transition-transform duration-700 hover:rotate-[8deg]" />
+          <img src={logo} alt="Desby" className="h-12 w-12 rounded-2xl object-cover ring-2 ring-sun/50 shadow-glow transition-transform duration-700 hover:rotate-[8deg]" />
         </Link>
 
         <nav className="flex-grow w-full px-2.5 space-y-1.5 overflow-y-auto overflow-x-hidden">
           {links.map((link) => {
-            if (link.group) return <div key={link.group} aria-hidden="true" className="mx-2 my-2 border-t border-navy/10" />;
+            if (link.group) return <div key={link.group} aria-hidden="true" className="mx-3 my-2 border-t border-white/15" />;
             const isActive = location.pathname === link.path;
             return (
               <Link
@@ -139,11 +139,11 @@ const DashboardLayout = () => {
                 aria-label={link.name}
                 title={link.name}
                 className={`group relative flex flex-col items-center justify-center gap-1 py-2 rounded-2xl transition-all duration-300 ${
-                  isActive ? 'bg-bordeaux text-white shadow-glow' : 'text-navy/45 hover:text-bordeaux hover:bg-bordeaux-soft'
+                  isActive ? 'bg-white text-bordeaux shadow-glow' : 'text-white/70 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <i className={`fa-solid ${link.icon} text-[17px] ${link.accent && !isActive ? 'text-sun' : ''}`}></i>
-                <span className={`text-[9px] font-bold leading-none tracking-wide ${isActive ? 'text-white' : ''}`}>{link.short || link.name}</span>
+                <i className={`fa-solid ${link.icon} text-[17px] ${isActive ? 'icon-bob' : ''} ${link.accent && !isActive ? 'text-sun' : ''}`}></i>
+                <span className={`text-[9px] font-bold leading-none tracking-wide ${isActive ? 'text-bordeaux' : ''}`}>{link.short || link.name}</span>
                 {link.badge && counts[link.badge] > 0 && (
                   <span className="absolute top-1 right-2 h-4 min-w-[16px] px-1 rounded-full bg-sun text-navy text-[9px] font-extrabold flex items-center justify-center dot-pulse">{counts[link.badge]}</span>
                 )}
@@ -153,7 +153,7 @@ const DashboardLayout = () => {
         </nav>
 
         <button onClick={handleLogout} title="Déconnexion" aria-label="Déconnexion"
-          className="h-12 w-12 rounded-2xl text-navy/40 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors">
+          className="h-12 w-12 rounded-2xl text-white/50 hover:text-white hover:bg-[#c0392b] flex items-center justify-center transition-colors">
           <i className="fa-solid fa-right-from-bracket text-lg"></i>
         </button>
       </aside>
@@ -201,7 +201,8 @@ const DashboardLayout = () => {
       {/* ===== Colonne principale ===== */}
       <div className="flex-grow flex flex-col overflow-hidden min-w-0">
         {/* Barre haute : recherche façon « command bar » + actions + chip utilisateur */}
-        <header className="no-print relative z-30 h-[72px] flex items-center gap-3 sm:gap-4 px-3 sm:px-5 bg-white/70 backdrop-blur border-b border-navy/5">
+        <header className="no-print relative z-30 h-[72px] flex items-center gap-3 sm:gap-4 px-3 sm:px-5 bg-white/85 backdrop-blur border-b border-bordeaux/10">
+          <span aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-[3px] w-full bg-gradient-to-r from-bordeaux via-sun to-bordeaux"></span>
           <button className="lg:hidden h-11 w-11 rounded-2xl bg-bordeaux-soft text-bordeaux flex items-center justify-center shrink-0" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu">
             <i className="fa-solid fa-bars"></i>
           </button>
@@ -228,7 +229,7 @@ const DashboardLayout = () => {
             <Link to="/" title="Voir le site public" aria-label="Voir le site public" className="h-11 w-11 rounded-2xl bg-white border border-navy/10 text-navy/60 hover:text-bordeaux hover:border-bordeaux/30 flex items-center justify-center transition-all">
               <i className="fa-solid fa-house"></i>
             </Link>
-            <Link to={profilePath} title="Mon profil" className="flex items-center gap-2 sm:gap-2.5 h-11 pl-1.5 pr-1.5 sm:pr-3.5 rounded-2xl bg-bordeaux text-white shadow-soft hover:shadow-glow transition-all">
+            <Link to={profilePath} title="Mon profil" className="flex items-center gap-2 sm:gap-2.5 h-11 pl-1.5 pr-1.5 sm:pr-3.5 rounded-2xl bg-gradient-to-br from-bordeaux to-[#4E1522] text-white shadow-glow hover:-translate-y-0.5 transition-all">
               {user.avatar
                 ? <img src={user.avatar} alt="" className="h-8 w-8 rounded-xl object-cover ring-1 ring-white/40" />
                 : <span className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center font-heading text-xs font-extrabold">{initials}</span>}

@@ -286,7 +286,7 @@ const ArtisanDashboard = () => {
                 { label: 'Formule', v: sub?.plan ? sub.plan : 'free', icon: 'fa-crown', c: 'bg-navy text-white', cap: true },
               ].map((t) => (
                 <div key={t.label} className="card card-accent group">
-                  <span className={`h-11 w-11 rounded-xl flex items-center justify-center ${t.c}`}><i className={`fa-solid ${t.icon} icon-wiggle`}></i></span>
+                  <span className={`h-11 w-11 rounded-xl flex items-center justify-center ${t.c}`}><i className={`fa-solid ${t.icon} icon-bob`}></i></span>
                   <div className={`mt-4 font-heading text-4xl font-extrabold ${t.cap ? 'capitalize' : ''}`}>{t.v}</div>
                   <div className="text-sm text-navy/55 mt-1">{t.label}</div>
                 </div>
@@ -349,11 +349,11 @@ const ArtisanDashboard = () => {
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-white/10 p-3">
-                  <div className="flex items-center gap-1.5 text-sun"><i className="fa-solid fa-star text-xs"></i><span className="font-heading text-xl font-extrabold text-white">{Number(profile.average_rating || 0).toFixed(1)}</span></div>
+                  <div className="flex items-center gap-1.5 text-sun"><i className="fa-solid fa-star text-xs icon-sway"></i><span className="font-heading text-xl font-extrabold text-white">{Number(profile.average_rating || 0).toFixed(1)}</span></div>
                   <div className="text-[10px] text-white/60 mt-0.5">{profile.total_reviews || 0} avis</div>
                 </div>
                 <div className="rounded-2xl bg-white/10 p-3">
-                  <div className="flex items-center gap-1.5 text-sun"><i className="fa-solid fa-briefcase text-xs"></i><span className="font-heading text-xl font-extrabold text-white">{profile.total_bookings || 0}</span></div>
+                  <div className="flex items-center gap-1.5 text-sun"><i className="fa-solid fa-briefcase text-xs icon-float"></i><span className="font-heading text-xl font-extrabold text-white">{profile.total_bookings || 0}</span></div>
                   <div className="text-[10px] text-white/60 mt-0.5">missions conclues</div>
                 </div>
               </div>

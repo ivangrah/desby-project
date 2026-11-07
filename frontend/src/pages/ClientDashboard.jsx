@@ -321,7 +321,7 @@ const ClientDashboard = () => {
                 { label: 'Terminées', v: list.filter((b) => b.status === 'terminee').length, icon: 'fa-circle-check', c: 'bg-vert-soft text-vert' },
               ].map((t) => (
                 <div key={t.label} className="card card-accent group">
-                  <span className={`h-11 w-11 rounded-xl flex items-center justify-center ${t.c}`}><i className={`fa-solid ${t.icon} icon-wiggle`}></i></span>
+                  <span className={`h-11 w-11 rounded-xl flex items-center justify-center ${t.c}`}><i className={`fa-solid ${t.icon} icon-bob`}></i></span>
                   <div className="mt-4 font-heading text-4xl font-extrabold">{t.v}</div>
                   <div className="text-sm text-navy/55 mt-1">{t.label}</div>
                 </div>
@@ -388,7 +388,7 @@ const ClientDashboard = () => {
                   ['fa-book-open', "Guide d'utilisation", '/dashboard/guide'],
                 ].map(([icon, label, to]) => (
                   <Link key={to} to={to} className="flex items-center gap-3 py-3 group">
-                    <span className="h-10 w-10 rounded-xl bg-bordeaux-soft text-bordeaux flex items-center justify-center shrink-0 group-hover:bg-bordeaux group-hover:text-white transition-colors"><i className={`fa-solid ${icon}`}></i></span>
+                    <span className="h-10 w-10 rounded-xl bg-bordeaux-soft text-bordeaux flex items-center justify-center shrink-0 group-hover:bg-bordeaux group-hover:text-white transition-colors"><i className={`fa-solid ${icon} icon-float`}></i></span>
                     <span className="text-sm font-semibold flex-1">{label}</span>
                     <i className="fa-solid fa-arrow-right text-navy/30 group-hover:text-bordeaux group-hover:translate-x-1 transition-all"></i>
                   </Link>
