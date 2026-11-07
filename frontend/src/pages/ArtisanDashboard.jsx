@@ -10,6 +10,7 @@ import ProgressBar from '../components/ui/ProgressBar';
 import { SkeletonList, SkeletonStats } from '../components/ui/Skeleton';
 import Chat from '../components/Chat';
 import ContactsPanel from '../components/ContactsPanel';
+import QuoteOpportunities from '../components/quote/QuoteOpportunities';
 import PortfolioManager from '../components/artisan/PortfolioManager';
 import AvailabilityEditor from '../components/artisan/AvailabilityEditor';
 import StatsPanel from '../components/artisan/StatsPanel';
@@ -24,6 +25,7 @@ import KycModal from '../components/KycModal';
 const TABS = [
   { id: 'overview', label: "Vue d'ensemble" },
   { id: 'bookings', label: 'Demandes' },
+  { id: 'demandes', label: 'Devis' },
   { id: 'messages', label: 'Messagerie' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'portfolio', label: 'Portfolio' },
@@ -69,6 +71,12 @@ const ArtisanDashboard = () => {
   const [refuseTarget, setRefuseTarget] = useState(null);
   const [refuseReason, setRefuseReason] = useState('');
   const [busy, setBusy] = useState(false);
+  // Évaluation du client par le technicien (feature interne)
+  const [clientRatingBooking, setClientRatingBooking] = useState(null);
+  const [clientRating, setClientRating] = useState(5);
+  const [clientRatingComment, setClientRatingComment] = useState('');
+  const [clientRatingBusy, setClientRatingBusy] = useState(false);
+  const [clientRated, setClientRated] = useState({});
   const [artisanTracking, setArtisanTracking] = useState({}); // bookingId -> { client lat/lng }
 
   // KYC
@@ -375,6 +383,11 @@ const ArtisanDashboard = () => {
                     {b.status === 'terminee' && (
                       <button onClick={() => downloadFacture(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-file-invoice-dollar"></i> Générer la facture</button>
                     )}
+                    {b.status === 'terminee' && (
+                      clientRated[b.id]
+                        ? <span className="text-xs text-vert font-bold self-center"><i className="fa-solid fa-circle-check mr-1"></i>Client évalué</span>
+                        : <button onClick={() => { setClientRatingBooking(b); setClientRating(5); setClientRatingComment(''); }} className="btn-outline !py-2.5 text-sm !border-sun !text-[#a07400] hover:!bg-sun-soft"><i className="fa-solid fa-star"></i> Noter le client</button>
+                    )}
                     {b.escrow_status === 'held' && b.status === 'terminee' && (
                       <span className="text-xs text-navy/55 font-semibold self-center">En attente de validation du client pour la libération des fonds.</span>
                     )}
@@ -448,6 +461,7 @@ const ArtisanDashboard = () => {
         </div>
       )}
 
+      {currentTab === 'demandes' && <QuoteOpportunities />}
       {currentTab === 'messages' && <Chat partnerKey="client" quickReplies />}
       {currentTab === 'contacts' && <ContactsPanel />}
       {currentTab === 'portfolio' && <PortfolioManager />}
@@ -513,6 +527,36 @@ const ArtisanDashboard = () => {
       {currentTab === 'guide' && <GuideView role="artisan" embedded />}
 
       {/* ============ MODALES ============ */}
+      {clientRatingBooking && (
+        <div className="modal-backdrop">
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            setClientRatingBusy(true);
+            try {
+              const r = await api.post(`/bookings/${clientRatingBooking.id}/client-review`, { rating: clientRating, comment: clientRatingComment.trim() || undefined });
+              toast(r.data.message || 'Client évalué.', 'success');
+              setClientRated((m) => ({ ...m, [clientRatingBooking.id]: true }));
+              setClientRatingBooking(null);
+            } catch (err) {
+              toast(errorMessage(err, 'Notation impossible.'), 'error');
+            } finally { setClientRatingBusy(false); }
+          }} className="modal-panel max-w-md space-y-5">
+            <button type="button" onClick={() => setClientRatingBooking(null)} className="absolute top-5 right-5 h-9 w-9 rounded-full hover:bg-vert-soft" aria-label="Fermer"><i className="fa-solid fa-xmark"></i></button>
+            <h3 className="font-heading text-2xl font-bold">Noter votre client</h3>
+            <p className="text-sm text-navy/60">{clientRatingBooking.client?.first_name} {clientRatingBooking.client?.last_name} — réservation #{clientRatingBooking.id}</p>
+            <div className="flex gap-2">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" onClick={() => setClientRating(n)} aria-label={`${n} étoile${n > 1 ? 's' : ''}`} className="text-4xl transition-transform hover:scale-110">
+                  <i className={`fa-${n <= clientRating ? 'solid' : 'regular'} fa-star text-sun`}></i>
+                </button>
+              ))}
+            </div>
+            <textarea rows={3} value={clientRatingComment} onChange={(e) => setClientRatingComment(e.target.value)} maxLength={1000} className="input-field" placeholder="Commentaire (facultatif) : ponctualité, sérieux…" />
+            <button disabled={clientRatingBusy} className="btn-primary w-full !py-3.5">{clientRatingBusy ? 'Envoi…' : 'Confirmer la note'}</button>
+          </form>
+        </div>
+      )}
+
       {acceptTarget && (
         <div className="modal-backdrop">
           <form onSubmit={confirmAccept} className="modal-panel max-w-md space-y-5">

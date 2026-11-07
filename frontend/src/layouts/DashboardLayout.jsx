@@ -8,6 +8,7 @@ const LINKS = {
   client: [
     { name: 'Tableau de bord', path: '/dashboard', icon: 'fa-chart-pie' },
     { name: 'Mes Réservations', path: '/dashboard/bookings', icon: 'fa-calendar-days' },
+    { name: 'Demandes de devis', path: '/dashboard/demandes', icon: 'fa-file-signature' },
     { name: 'Messagerie', path: '/dashboard/messages', icon: 'fa-comments', badge: 'messages' },
     { name: 'Mes Contacts', path: '/dashboard/contacts', icon: 'fa-address-book' },
     { name: 'Mes Favoris', path: '/dashboard/favorites', icon: 'fa-heart' },
@@ -18,6 +19,7 @@ const LINKS = {
   artisan: [
     { name: 'Tableau de bord', path: '/artisan/dashboard', icon: 'fa-chart-pie' },
     { name: 'Mes Demandes', path: '/artisan/dashboard/bookings', icon: 'fa-envelope-open-text' },
+    { name: 'Demandes de devis', path: '/artisan/dashboard/demandes', icon: 'fa-file-signature' },
     { name: 'Messagerie', path: '/artisan/dashboard/messages', icon: 'fa-comments', badge: 'messages' },
     { name: 'Mes Contacts', path: '/artisan/dashboard/contacts', icon: 'fa-address-book' },
     { name: 'Mon Portfolio', path: '/artisan/dashboard/portfolio', icon: 'fa-images' },
@@ -53,6 +55,7 @@ const pageTitle = (pathname) => {
   return {
     bookings: 'Réservations',
     litiges: 'Litiges & garantie',
+    demandes: 'Demandes de devis',
     messages: 'Messagerie',
     favorites: 'Mes Favoris',
     contacts: 'Mes Contacts',

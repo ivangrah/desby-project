@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ClientReviewController;
+use App\Http\Controllers\Api\QuoteRequestController;
 use App\Http\Controllers\Api\EstimatorController;
 use App\Http\Controllers\Api\ArtisanController;
 use App\Http\Controllers\Api\DevisController;
@@ -131,6 +133,16 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/reviews', [ReviewController::class, 'store'])->middleware('throttle:reviews');
     Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->middleware('throttle:reviews');
     Route::post('/reviews/{review}/report', [ReviewController::class, 'report'])->middleware('throttle:reviews');
+    Route::post('/bookings/{booking}/client-review', [ClientReviewController::class, 'store'])->middleware('throttle:reviews');
+    Route::get('/clients/{user}/reliability', [ClientReviewController::class, 'reliability'])->middleware('throttle:60,1');
+
+    // Demande de devis publique
+    Route::post('/quote-requests', [QuoteRequestController::class, 'store'])->middleware('throttle:30,1');
+    Route::get('/quote-requests/mine', [QuoteRequestController::class, 'mine']);
+    Route::post('/quote-requests/{quoteRequest}/cancel', [QuoteRequestController::class, 'cancel'])->middleware('throttle:30,1');
+    Route::post('/quote-requests/{quoteRequest}/accept/{response}', [QuoteRequestController::class, 'accept'])->middleware('throttle:30,1');
+    Route::get('/artisan/quote-requests', [QuoteRequestController::class, 'open'])->middleware(['throttle:60,1', 'kyc.verified']);
+    Route::post('/artisan/quote-requests/{quoteRequest}/respond', [QuoteRequestController::class, 'respond'])->middleware(['throttle:20,1', 'kyc.verified']);
 
     // Vérification d'identité (KYC)
     Route::get('/kyc/status', [KycController::class, 'status']);

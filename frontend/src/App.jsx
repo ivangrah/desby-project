@@ -30,8 +30,8 @@ const NotFound = lazy(() => import('./pages/errors/NotFound'));
 const Forbidden = lazy(() => import('./pages/errors/Forbidden'));
 const Maintenance = lazy(() => import('./pages/errors/Maintenance'));
 
-const CLIENT_TABS = ['bookings', 'messages', 'contacts', 'favorites', 'subscription', 'profile', 'guide'];
-const ARTISAN_TABS = ['bookings', 'messages', 'contacts', 'portfolio', 'availability', 'stats', 'reviews', 'profile', 'subscription', 'guide'];
+const CLIENT_TABS = ['bookings', 'demandes', 'messages', 'contacts', 'favorites', 'subscription', 'profile', 'guide'];
+const ARTISAN_TABS = ['bookings', 'demandes', 'messages', 'contacts', 'portfolio', 'availability', 'stats', 'reviews', 'profile', 'subscription', 'guide'];
 const ADMIN_TABS = ['pending', 'kyc', 'users', 'bookings', 'litiges', 'categories', 'reviews', 'plans', 'billing', 'announcements', 'system', 'guide'];
 
 const App = () => {

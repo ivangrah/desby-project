@@ -257,6 +257,9 @@ const ArtisanProfile = () => {
                 </div>
 
                 <div className="flex flex-wrap gap-3 mt-3">
+                  {artisan.total_bookings > 0 && (
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-vert bg-vert-soft px-2.5 py-0.5 rounded-full"><i className="fa-solid fa-briefcase"></i>{artisan.total_bookings} mission{artisan.total_bookings > 1 ? 's' : ''} conclue{artisan.total_bookings > 1 ? 's' : ''}</span>
+                  )}
                   {artisan.badges?.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {artisan.badges.map((b) => (

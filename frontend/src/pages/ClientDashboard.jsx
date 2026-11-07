@@ -9,6 +9,7 @@ import { StatusBadge } from '../components/ui/Badge';
 import { SkeletonList, SkeletonStats } from '../components/ui/Skeleton';
 import Chat from '../components/Chat';
 import ContactsPanel from '../components/ContactsPanel';
+import ClientQuoteRequests from '../components/quote/ClientQuoteRequests';
 import SubscriptionManager from '../components/SubscriptionManager';
 import GuideView from '../components/GuideView';
 import GuideBanner from '../components/GuideBanner';
@@ -21,6 +22,7 @@ import { getCategoryEmojiFallback } from '../utils/iconHelper';
 const TABS = [
   { id: 'overview', label: "Vue d'ensemble" },
   { id: 'bookings', label: 'Réservations' },
+  { id: 'demandes', label: 'Devis' },
   { id: 'messages', label: 'Messagerie' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'favorites', label: 'Favoris' },
@@ -445,6 +447,7 @@ const ClientDashboard = () => {
         )
       )}
 
+      {currentTab === 'demandes' && <ClientQuoteRequests />}
       {currentTab === 'messages' && <Chat partnerKey="artisan" />}
       {currentTab === 'contacts' && <ContactsPanel />}
       {currentTab === 'subscription' && <SubscriptionManager />}
