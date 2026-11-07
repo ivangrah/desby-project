@@ -16,6 +16,7 @@ import AvailabilityEditor from '../components/artisan/AvailabilityEditor';
 import StatsPanel from '../components/artisan/StatsPanel';
 import ReviewsPanel from '../components/artisan/ReviewsPanel';
 import AvatarUploader from '../components/AvatarUploader';
+import ReferralCard from '../components/ReferralCard';
 import SubscriptionManager from '../components/SubscriptionManager';
 import GuideView from '../components/GuideView';
 import GuideBanner from '../components/GuideBanner';
@@ -606,6 +607,10 @@ const ArtisanDashboard = () => {
 
           <button disabled={savingProfile} className="btn-primary !py-3">{savingProfile ? 'Enregistrement…' : 'Enregistrer les modifications'}</button>
         </form>
+      )}
+
+      {currentTab === 'profile' && (
+        <div className="mt-6"><ReferralCard /></div>
       )}
 
       {/* ============ ABONNEMENT ============ */}

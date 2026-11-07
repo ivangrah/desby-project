@@ -31,6 +31,8 @@ class AuthController extends Controller
                 'role' => ['required', 'in:client,artisan'],
                 'city' => ['nullable', 'string', 'max:255'],
                 'accepted_terms' => ['required', 'accepted'],
+                // Rattachement parrainage (code saisi ou issu du lien de partage)
+                'referral_code' => ['nullable', 'string', 'max:6', 'regex:/^[A-Za-z0-9]{6}$/'],
                 // Champs spécifiques Artisan
                 'bio' => ['nullable', 'string'],
                 'experience_years' => ['nullable', 'integer', 'min:0'],
@@ -73,7 +75,16 @@ class AuthController extends Controller
             'role' => $validated['role'],
             'city' => $validated['city'] ?? null,
             'is_verified' => false,
+            'referral_code' => \App\Services\Referral::generateCode(),
         ]);
+
+        // Rattache le filleul à son parrain (sans jamais rattacher un compte à lui-même)
+        if (!empty($validated['referral_code'])) {
+            $referrer = User::where('referral_code', strtoupper($validated['referral_code']))->first();
+            if ($referrer && $referrer->id !== $user->id) {
+                $user->update(['referred_by_id' => $referrer->id]);
+            }
+        }
 
         if ($user->role === 'artisan') {
             // Création du profil artisan

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ClientReviewController;
 use App\Http\Controllers\Api\EntryCodeController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\QuoteRequestController;
+use App\Http\Controllers\Api\ReferralController;
 use App\Http\Controllers\Api\EstimatorController;
 use App\Http\Controllers\Api\ArtisanController;
 use App\Http\Controllers\Api\DevisController;
@@ -119,6 +120,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     // Réservations (Bookings) — la création exige une identité vérifiée
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::get('/loyalty', [BookingController::class, 'loyalty']);
+    Route::get('/referrals/me', [ReferralController::class, 'me']);
     Route::post('/bookings', [BookingController::class, 'store'])->middleware(['kyc.verified', 'throttle:bookings']);
     Route::get('/bookings/{booking}', [BookingController::class, 'show']);
     Route::match(['put', 'patch'], '/bookings/{booking}/status', [BookingController::class, 'updateStatus']);

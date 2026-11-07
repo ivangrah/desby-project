@@ -9,6 +9,7 @@ import { StatusBadge } from '../components/ui/Badge';
 import { SkeletonList, SkeletonStats } from '../components/ui/Skeleton';
 import Chat from '../components/Chat';
 import ContactsPanel from '../components/ContactsPanel';
+import ReferralCard from '../components/ReferralCard';
 import ClientQuoteRequests from '../components/quote/ClientQuoteRequests';
 import SubscriptionManager from '../components/SubscriptionManager';
 import GuideView from '../components/GuideView';
@@ -532,6 +533,10 @@ const ClientDashboard = () => {
           <div><label className="label-field">Ville de résidence</label><CitySelect value={profile.city || ''} onChange={(v) => setProfile({ ...profile, city: v })} /></div>
           <button disabled={busy} className="btn-primary !py-3">{busy ? 'Enregistrement…' : 'Mettre à jour mon profil'}</button>
         </form>
+      )}
+
+      {currentTab === 'profile' && (
+        <div className="mt-6"><ReferralCard /></div>
       )}
 
       {/* ============ MODALE AVIS ============ */}

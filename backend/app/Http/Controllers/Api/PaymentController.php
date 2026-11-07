@@ -54,40 +54,54 @@ class PaymentController extends Controller
             $amount = max(1, (int) round($amount * (100 - $discountPercent) / 100));
         }
 
+        // Parrainage : les crédits de fidélité diminuent le montant (avant la passerelle)
+        $creditsAvailable = \App\Services\Referral::available($user);
+        $creditApplied = min($creditsAvailable, max(0, $amount - 1)); // jamais 0 FCFA, 1 FCFA minimum
+        $amountAfterCredit = $amount - $creditApplied;
+
         $reference = 'DESBY-SUB-' . strtoupper(\Illuminate\Support\Str::random(20));
+
+        // Créer la transaction locale d'abord (les crédits lui sont rattachés)
+        $transaction = PaymentTransaction::create([
+            'user_id' => $user->id,
+            'subscription_plan' => $plan,
+            'amount' => $amountAfterCredit,
+            'discount_percent' => $discountPercent,
+            'original_amount' => $originalAmount,
+            'reference' => $reference,
+            'status' => 'pending',
+        ]);
 
         // Initialiser auprès de Genius Pay (montant déjà remisé)
         $paymentData = $this->geniusPayService->initiatePayment([
-            'amount' => $amount,
+            'amount' => $amountAfterCredit,
             'description' => "Abonnement Desby " . $planModel->name . ($user->role === 'client' ? ' - Client ' : ' - Artisan ') . $user->first_name . " " . $user->last_name
-                . ($discountPercent ? " (-{$discountPercent}% fidélité)" : ''),
+                . ($discountPercent ? " (-{$discountPercent}% fidélité)" : '') . ($creditApplied ? " (-{$creditApplied} FCFA parrainage)" : ''),
             'currency' => 'XOF',
         ]);
 
         if (!$paymentData || !isset($paymentData['data']['checkout_url'])) {
+            $transaction->delete(); // aucune donnée conservée si la passerelle est injoignable
+
             return response()->json([
                 'message' => "La passerelle de paiement Genius Pay n'est pas joignable pour le moment (réseau). Veuillez réessayer dans quelques instants.",
                 'error' => 'gateway_unreachable',
             ], 503);
         }
 
-        // Créer la transaction locale
-        PaymentTransaction::create([
-            'user_id' => $user->id,
-            'subscription_plan' => $plan,
-            'amount' => $amount,
-            'discount_percent' => $discountPercent,
-            'original_amount' => $originalAmount,
-            'reference' => $reference,
-            'status' => 'pending',
-            'payment_id' => $paymentData['data']['payment_id'] ?? null,
-        ]);
+        // Consommer les crédits utilisés (libérés si le paiement échoue — voir webhook)
+        if ($creditApplied > 0) {
+            \App\Services\Referral::consume($user, $creditApplied, $transaction);
+        }
+
+        $transaction->update(['payment_id' => $paymentData['data']['payment_id'] ?? null]);
 
         return response()->json([
             'checkout_url' => $paymentData['data']['checkout_url'],
             'reference' => $reference,
-            'amount' => $amount,
+            'amount' => $amountAfterCredit,
             'discount_percent' => $discountPercent,
+            'referral_credit_applied' => $creditApplied,
         ]);
     }
 
@@ -220,6 +234,9 @@ class PaymentController extends Controller
                 'method' => $payloadData['method'] ?? 'Mobile Money',
             ]);
 
+            // Programme de parrainage : 1 000 FCFA au parrain si c'est le premier achat du filleul
+            \App\Services\Referral::mintFor($transaction);
+
             if ($transaction->booking_id) {
                 // Escrow : un paiement rattaché à une réservation passe les fonds en « bloqués »
                 $booking = Booking::find($transaction->booking_id);
@@ -275,6 +292,8 @@ class PaymentController extends Controller
                 'status' => 'failed',
                 'payment_id' => $paymentId ?? $transaction->payment_id,
             ]);
+            // Restituer les crédits de parrainage consommés
+            \App\Services\Referral::restore($transaction);
             Log::info("La transaction {$reference} a échoué.");
         }
 

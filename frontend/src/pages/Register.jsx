@@ -220,6 +220,9 @@ const Register = () => {
     setFieldErrors({});
     setSubmitting(true);
 
+    let ref = null;
+    try { ref = localStorage.getItem('desby_ref'); } catch { /* stockage indisponible */ }
+
     const formData = {
       first_name: firstName,
       last_name: lastName,
@@ -231,6 +234,7 @@ const Register = () => {
       city: city,
       accepted_terms: acceptedTerms,
     };
+    if (ref) formData.referral_code = ref;
 
     if (role === 'artisan') {
       formData.bio = bio;
@@ -241,6 +245,7 @@ const Register = () => {
 
     try {
       await register(formData);
+      try { localStorage.removeItem('desby_ref'); } catch { /* stockage indisponible */ }
       // Le compte est créé : un code a été envoyé par email, il faut le saisir pour accéder à son espace
       navigate('/verify-email', { state: { fresh: true } });
     } catch (err) {
