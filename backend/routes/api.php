@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ClientReviewController;
 use App\Http\Controllers\Api\EntryCodeController;
+use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\QuoteRequestController;
 use App\Http\Controllers\Api\EstimatorController;
 use App\Http\Controllers\Api\ArtisanController;
@@ -136,6 +137,12 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/reviews/{review}/report', [ReviewController::class, 'report'])->middleware('throttle:reviews');
     Route::post('/bookings/{booking}/client-review', [ClientReviewController::class, 'store'])->middleware('throttle:reviews');
     Route::post('/bookings/{booking}/entry-code/request', [EntryCodeController::class, 'requestCode'])->middleware('throttle:10,1');
+
+    // Fil d'actu
+    Route::get('/feed', [PostController::class, 'index']);
+    Route::post('/posts', [PostController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('/posts/{post}/like', [PostController::class, 'like'])->middleware('throttle:60,1');
+    Route::delete('/posts/{post}', [PostController::class, 'destroy']);
     Route::get('/clients/{user}/reliability', [ClientReviewController::class, 'reliability'])->middleware('throttle:60,1');
 
     // Demande de devis publique

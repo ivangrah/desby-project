@@ -85,6 +85,7 @@ const PublicLayout = () => {
           <nav className="hidden lg:flex items-center gap-8 whitespace-nowrap">
             <NavLink to="/search" className={navLink}>Trouver un technicien</NavLink>
             <NavLink to="/pricing" className={navLink}>Offres techniciens</NavLink>
+            <NavLink to="/fil" className={navLink}>Fil des pros</NavLink>
             <Link to="/#how-it-works" className="nav-link text-sm font-semibold text-navy/75 hover:text-navy transition-colors">Comment ça marche</Link>
             <NavLink to="/guide" className={navLink}>Aide</NavLink>
           </nav>

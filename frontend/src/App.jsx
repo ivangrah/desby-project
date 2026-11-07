@@ -15,6 +15,7 @@ const Register = lazy(() => import('./pages/Register'));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const Search = lazy(() => import('./pages/Search'));
 const ArtisanProfile = lazy(() => import('./pages/ArtisanProfile'));
+const Fil = lazy(() => import('./pages/Fil'));
 const ClientDashboard = lazy(() => import('./pages/ClientDashboard'));
 const ArtisanDashboard = lazy(() => import('./pages/ArtisanDashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
@@ -55,6 +56,7 @@ const App = () => {
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/search" element={<Search />} />
               <Route path="/guide" element={<Guide />} />
+              <Route path="/fil" element={<Fil />} />
               <Route path="/artisans/:id" element={<ArtisanProfile />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
