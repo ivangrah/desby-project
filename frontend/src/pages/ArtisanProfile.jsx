@@ -208,7 +208,7 @@ const ArtisanProfile = () => {
                 <div
                   className="w-full h-48 bg-vert-soft rounded-t-2xl flex items-center justify-center text-navy"
                 >
-                  {artisan.user?.first_name[0]}{artisan.user?.last_name[0]}
+                  {artisan.user?.first_name?.[0]}{artisan.user?.last_name?.[0]}
                 </div>
               )}
               <div className="p-6">
