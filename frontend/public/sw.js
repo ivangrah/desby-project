@@ -1,6 +1,6 @@
 // Service worker Desby : l'interface reste utilisable si la connexion coupe.
 // Stratégie : réseau d'abord pour les pages, cache pour les fichiers statiques. L'API n'est jamais mise en cache.
-const CACHE = 'desby-v1';
+const CACHE = 'desby-v2';
 const SHELL = ['/', '/icon.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
