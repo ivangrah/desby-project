@@ -26,6 +26,7 @@ class Booking extends Model
         'estimated_price',
         'final_price',
         'cancellation_reason',
+        'deposit_amount',
         // Escrow / garantie « Satisfait ou Refait »
         'escrow_status',
         'paid_at',
@@ -51,6 +52,7 @@ class Booking extends Model
         'guarantee_claimed' => 'boolean',
         'tracking_active' => 'boolean',
         'eta_minutes' => 'integer',
+        'deposit_amount' => 'integer',
         'location_shared_at' => 'datetime',
     ];
 

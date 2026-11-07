@@ -186,6 +186,18 @@ const ClientDashboard = () => {
     } catch (err) { toast(errorMessage(err, 'Paiement impossible.'), 'error'); } finally { setBusy(false); }
   };
 
+  const payDeposit = async (b) => {
+    setBusy(true);
+    try {
+      const r = await api.post(`/bookings/${b.id}/pay-deposit`);
+      if (r.data.checkout_url) {
+        window.location.href = r.data.checkout_url;
+        return;
+      }
+      toast('Acompte initialisé.', 'success');
+    } catch (err) { toast(errorMessage(err, "L'acompte est impossible."), 'error'); } finally { setBusy(false); }
+  };
+
   // Le client partage sa position GPS avec le technicien (pour qu'il trouve le domicile)
   const shareClientLocation = async (b) => {
     if (!navigator.geolocation) {
@@ -470,9 +482,30 @@ const ClientDashboard = () => {
                   {b.status === 'terminee' && !b.review && (
                     <button onClick={() => setReview({ bookingId: b.id })} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-star"></i> Laisser un avis</button>
                   )}
-                  {b.escrow_status === 'none' && ['confirmee', 'en_cours', 'terminee'].includes(b.status) && (
-                    <button disabled={busy} onClick={() => payBooking(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-shield-halved"></i> Payer l'intervention</button>
-                  )}
+                  {(((b.escrow_status === 'none') || (b.escrow_status === 'held' && Number(b.deposit_amount || 0) > 0)) && ['confirmee', 'en_cours', 'terminee'].includes(b.status)) && (() => {
+                    const total = Number(b.estimated_price || 0);
+                    const deposit = Number(b.deposit_amount || 0);
+                    if (deposit > 0) {
+                      const remaining = Math.max(0, total - deposit);
+                      const pct = Math.min(100, Math.round((deposit / Math.max(1, total)) * 100));
+                      return (
+                        <div className="w-full">
+                          <div className="flex items-center justify-between mb-1"><span className="text-[10px] font-bold uppercase tracking-wide text-vert"><i className="fa-solid fa-circle-check mr-1"></i>Acompte payé</span><span className="text-[10px] text-navy/45">{deposit.toLocaleString('fr-FR')} / {total.toLocaleString('fr-FR')} FCFA</span></div>
+                          <div className="h-2 rounded-full bg-vert-soft overflow-hidden mb-2"><div className="h-full bg-vert rounded-full" style={{ width: `${pct}%` }} /></div>
+                          <button disabled={busy} onClick={() => payBooking(b)} className="btn-primary !py-2.5 text-sm w-full"><i className="fa-solid fa-shield-halved"></i> Compléter le règlement ({remaining.toLocaleString('fr-FR')} FCFA)</button>
+                        </div>
+                      );
+                    }
+                    const half = Math.round(total * 0.5);
+                    return (
+                      <>
+                        {b.status !== 'terminee' && total > 199 && (
+                          <button disabled={busy} onClick={() => payDeposit(b)} className="btn-outline !py-2.5 text-sm !border-sun !text-[#a07400] hover:!bg-sun-soft w-full"><i className="fa-solid fa-coins"></i> Payer l'acompte 50 % ({half.toLocaleString('fr-FR')} FCFA)</button>
+                        )}
+                        <button disabled={busy} onClick={() => payBooking(b)} className="btn-primary !py-2.5 text-sm w-full"><i className="fa-solid fa-shield-halved"></i> Payer l'intervention ({total.toLocaleString('fr-FR')} FCFA)</button>
+                      </>
+                    );
+                  })()}
                   {b.status === 'terminee' && b.escrow_status === 'held' && (
                     <>
                       <button onClick={() => reportDefect(b)} className="btn-outline !py-2.5 text-sm !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white"><i className="fa-solid fa-triangle-exclamation"></i> Signaler un défaut</button>

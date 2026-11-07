@@ -25,6 +25,14 @@ class EscrowController extends Controller
             return response()->json(['message' => 'Aucun fonds bloqué pour cette réservation.'], 422);
         }
 
+        // Le client doit avoir réglé la totalité (acompte + solde) avant libération
+        $expected = (int) ($booking->final_price ?? $booking->estimated_price ?? 0);
+        $paid = (int) \App\Models\PaymentTransaction::where('booking_id', $booking->id)->whereIn('status', ['completed', 'released'])->sum('amount');
+        if ($expected > 0 && $paid < $expected) {
+            $missing = $expected - $paid;
+            return response()->json(['message' => "Il reste {$missing} FCFA à régler avant la libération des fonds."], 422);
+        }
+
         $booking->update(['escrow_status' => 'released', 'released_at' => now()]);
 
         // Le paiement (transaction) passé par l'orchestrateur passe en « libéré » pour l'artisan

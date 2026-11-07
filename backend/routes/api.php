@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\EntryCodeController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\QuoteRequestController;
 use App\Http\Controllers\Api\ReferralController;
+use App\Http\Controllers\Api\DepositController;
 use App\Http\Controllers\Api\EstimatorController;
 use App\Http\Controllers\Api\ArtisanController;
 use App\Http\Controllers\Api\DevisController;
@@ -177,6 +178,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/subscription/resume', [SubscriptionController::class, 'resume']);
     Route::post('/payments/subscribe', [PaymentController::class, 'initiate'])->middleware('throttle:payments');
     Route::post('/bookings/{booking}/pay', [PaymentController::class, 'payBooking'])->middleware('throttle:payments');
+    Route::post('/bookings/{booking}/pay-deposit', [DepositController::class, 'payDeposit'])->middleware('throttle:payments');
 
     // Administration (Rôle: admin uniquement)
     Route::middleware('role:admin')->prefix('admin')->group(function () {

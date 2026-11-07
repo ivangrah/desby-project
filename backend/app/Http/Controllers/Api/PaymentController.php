@@ -120,13 +120,21 @@ class PaymentController extends Controller
             return response()->json(['message' => 'La réservation doit être confirmée par le technicien avant le paiement.'], 422);
         }
 
-        if ($booking->escrow_status !== 'none') {
+        // Solde autorisé quand un acompte a été versé (fonds partiels) ; sinon, seul un état « sans paiement » permet de payer
+        $isHeld = $booking->escrow_status === 'held';
+        $done = in_array($booking->escrow_status, ['disputed', 'released', 'refunded'], true);
+        if (!$isHeld && $booking->escrow_status !== 'none') {
             return response()->json(['message' => 'Cette intervention est déjà réglée ou en cours de litige.'], 422);
         }
+        if ($done) {
+            return response()->json(['message' => 'Cette intervention est déjà réglée ou en litige.'], 422);
+        }
 
-        $amount = (int) ($booking->final_price ?? $booking->estimated_price ?? 0);
+        $deposit = (int) ($booking->deposit_amount ?? 0);
+        $total = (int) ($booking->final_price ?? $booking->estimated_price ?? 0);
+        $amount = max(0, $total - $deposit);
         if ($amount < 100) {
-            return response()->json(['message' => 'Le montant de l\'intervention est invalide.'], 422);
+            return response()->json(['message' => $deposit > 0 ? 'Cette intervention est déjà entièrement réglée. Activez la validation du client pour libérer les fonds.' : 'Le montant de l\'intervention est invalide.'], 422);
         }
 
         $reference = 'DESBY-BOOK-' . strtoupper(\Illuminate\Support\Str::random(20));
@@ -145,6 +153,7 @@ class PaymentController extends Controller
             'user_id' => $user->id,
             'booking_id' => $booking->id,
             'subscription_plan' => null,
+            'kind' => 'booking',
             'amount' => $amount,
             'discount_percent' => 0,
             'reference' => $reference,
@@ -249,6 +258,10 @@ class PaymentController extends Controller
                     Notifier::send($booking->artisan, 'booking.escrow', 'Paiement sécurisé reçu',
                         'Le client a réglé l\'intervention #' . $booking->id . '. Les fonds seront libérés après validation du client.',
                         '/artisan/dashboard/bookings');
+                }
+
+                if ($booking && $transaction->kind === 'deposit') {
+                    $booking->increment('deposit_amount', $transaction->amount);
                 }
 
                 Log::info("Paiement escrow enregistré pour la réservation {$booking?->id}.");
