@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 // Onglets en pilule : l'indicateur glisse d'un onglet à l'autre (layoutId Framer Motion)
 export default function Tabs({ tabs, current, onChange, id = 'tabs' }) {
   return (
-    <div className="flex w-full sm:w-fit max-w-full p-1.5 bg-white rounded-full shadow-soft border border-navy/5 overflow-x-auto">
+    <div className="flex w-full sm:w-fit max-w-full p-1.5 bg-[#FDFAF6] rounded-full shadow-soft border border-bordeaux/5 overflow-x-auto">
       {tabs.map((t) => {
         const active = current === t.id;
         return (

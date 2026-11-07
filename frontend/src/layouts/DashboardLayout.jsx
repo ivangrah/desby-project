@@ -119,7 +119,7 @@ const DashboardLayout = () => {
   const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`;
 
   return (
-    <div className="flex h-screen brand-surface-strong overflow-hidden">
+    <div className="flex h-screen brand-surface-strong dashboard-soft overflow-hidden">
       {menuOpen && <div className="fixed inset-0 bg-navy/50 backdrop-blur-sm z-30 lg:hidden animate-fade-in" onClick={() => setMenuOpen(false)} />}
 
       {/* ===== Rail latéral (desktop) — icônes + micro-libellés, palette Desby ===== */}

@@ -314,3 +314,29 @@ html.lenis, html.lenis body { height: auto; }
   background-position: center, center;
 }
 
+/* ---------- Dashboard « sable chaud » : blanc moins agressif ----------
+   Cartes en blanc chaud doux sur crème, ombres chaudes et plus diffuses. */
+.dashboard-soft .bg-white { background-color: #FDFAF6 !important; }
+.dashboard-soft .card,
+.dashboard-soft .brand-card,
+.dashboard-soft .modal-panel {
+  background-color: #FDFAF6 !important;
+  border-color: rgba(107, 29, 47, 0.08) !important;
+  box-shadow: 0 14px 34px -12px rgba(78, 21, 34, 0.28) !important;
+}
+.dashboard-soft main .bg-white\/85,
+.dashboard-soft .bg-white\/85 { background-color: rgba(253, 250, 246, .88) !important; }
+.dashboard-soft .bg-white\/70 { background-color: rgba(253, 250, 246, .75) !important; }
+.dashboard-soft .bg-white\/80 { background-color: rgba(253, 250, 246, .85) !important; }
+.dashboard-soft .input-field,
+.dashboard-soft input:not([type]),
+.dashboard-soft select,
+.dashboard-soft textarea { background-color: #FBF7F1 !important; }
+.dashboard-soft .shadow-soft,
+.dashboard-soft .shadow-card,
+.dashboard-soft .shadow-elevated { box-shadow: 0 12px 30px -14px rgba(78, 21, 34, 0.35) !important; }
+.dashboard-soft .bg-white\/10 { background-color: rgba(107,29,47,.07) !important; }
+.dashboard-soft ::-webkit-scrollbar { width: 10px; }
+.dashboard-soft ::-webkit-scrollbar-thumb { background: #D9BEC3; }
+.dashboard-soft ::-webkit-scrollbar-thumb:hover { background: #B98A93; }
+
