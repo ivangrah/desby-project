@@ -233,10 +233,10 @@ const PublicLayout = () => {
             <div>
               <h3 className="font-heading text-xs font-bold uppercase tracking-widest text-sun mb-4">Légal</h3>
               <ul className="space-y-2.5 text-sm text-white/70">
-                <li><a href="#" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Conditions d'utilisation</a></li>
-                <li><a href="#" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Politique de confidentialité</a></li>
-                <li><a href="#" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Mentions légales</a></li>
-                <li><a href="#" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Cookies</a></li>
+                <li><Link to="/terms" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Conditions d'utilisation</Link></li>
+                <li><Link to="/privacy" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Politique de confidentialité</Link></li>
+                <li><Link to="/legal" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Mentions légales</Link></li>
+                <li><Link to="/cookies" className="hover:text-white hover:translate-x-1 inline-block transition-all duration-300">Cookies</Link></li>
               </ul>
             </div>
           </div>
@@ -272,7 +272,7 @@ const PublicLayout = () => {
             <span className="flex items-center gap-4">
               <a href="#" className="hover:text-white transition-colors">Confidentialité</a>
               <a href="#" className="hover:text-white transition-colors">CGU</a>
-              <a href="#" className="hover:text-white transition-colors">Cookies</a>
+              <Link to="/cookies" className="hover:text-white transition-colors">Cookies</Link>
             </span>
             <span>Développé par GRAH DESIRE JEAN IVAN · Abidjan</span>
           </div>

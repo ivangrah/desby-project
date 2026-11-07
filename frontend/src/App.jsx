@@ -22,6 +22,10 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const Guide = lazy(() => import('./pages/Guide'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
+const Legal = lazy(() => import('./pages/Legal'));
+const Cookies = lazy(() => import('./pages/Cookies'));
 const NotFound = lazy(() => import('./pages/errors/NotFound'));
 const Forbidden = lazy(() => import('./pages/errors/Forbidden'));
 const Maintenance = lazy(() => import('./pages/errors/Maintenance'));
@@ -52,6 +56,10 @@ const App = () => {
               <Route path="/search" element={<Search />} />
               <Route path="/guide" element={<Guide />} />
               <Route path="/artisans/:id" element={<ArtisanProfile />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/legal" element={<Legal />} />
+              <Route path="/cookies" element={<Cookies />} />
             </Route>
 
             <Route path="/login" element={<Login />} />
