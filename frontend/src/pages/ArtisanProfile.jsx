@@ -37,7 +37,7 @@ const startConversation = async (artisanUserId, navigate, toast) => {
   try {
     const r = await api2.post('/conversations/start', { user_id: artisanUserId });
     toast('Conversation ouverte.', 'success');
-    navigate(`/dashboard/messages/${r.data.conversation?.id || r.data.id}`);
+    navigate(`/dashboard/messages?with=${artisanUserId}`);
   } catch (err) {
     if (err?.response?.status === 403) {
       toast('Votre identité doit être vérifiée pour discuter.', 'error');
@@ -139,16 +139,24 @@ const ArtisanProfile = () => {
   // ─── Proposer un prix / Réserver ───
   const handlePriceSubmit = async (e) => {
     e.preventDefault();
+    if (!form.description || form.description.trim().length < 10) {
+      toast('Décrivez votre besoin (au moins 10 caractères).', 'error');
+      return;
+    }
+    if (!form.address || !form.date || !form.time) {
+      toast('Date, heure et adresse sont obligatoires.', 'error');
+      return;
+    }
     setPriceSaving(true);
     try {
+      const scheduledAt = `${form.date}T${form.time}`;
       const r = await api2.post('/bookings', {
-        artisan_user_id: artisan.user_id,
+        artisan_id: artisan.user_id,
         category_id: form.category_id,
         description: form.description,
         address: form.address,
-        date: form.date,
-        time: form.time,
-        price: form.price,
+        scheduled_at: scheduledAt,
+        estimated_price: form.price ? Number(form.price) : undefined,
       });
       setOffer(r.data);
       setPriceOpen(false);
@@ -407,7 +415,6 @@ const ArtisanProfile = () => {
               <input
                 type="hidden"
                 name="artisan_user_id"
-                value={artisan.user_id}
                 defaultValue={artisan.user_id}
               />
               <input
