@@ -244,6 +244,21 @@ const ArtisanDashboard = () => {
     } catch (e) { toast(errorMessage(e, 'Génération du devis impossible.'), 'error'); }
   };
 
+  const downloadReport = async (b) => {
+    try {
+      const r = await api.get(`/bookings/${b.id}/intervention-report`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([r.data], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desby-intervention-${b.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast('Rapport téléchargé.');
+    } catch (err) { toast(errorMessage(err, 'Rapport impossible.'), 'error'); }
+  };
+
   const downloadFacture = async (b) => {
     try {
       const r = await api.get(`/invoices/booking/${b.id}/pdf`, { responseType: 'blob' });
@@ -494,7 +509,10 @@ const ArtisanDashboard = () => {
                       <button onClick={() => downloadDevis(b)} className="btn-outline !py-2.5 text-sm !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white"><i className="fa-solid fa-file-pdf"></i> Générer le devis</button>
                     )}
                     {b.status === 'terminee' && (
-                      <button onClick={() => downloadFacture(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-file-invoice-dollar"></i> Générer la facture</button>
+                      <>
+                        <button onClick={() => downloadFacture(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-file-invoice-dollar"></i> Générer la facture</button>
+                        <button onClick={() => downloadReport(b)} className="btn-outline !py-2.5 text-sm !border-navy/15 !text-navy/60 hover:!bg-vert-soft hover:!text-vert hover:!border-vert"><i className="fa-solid fa-file-signature"></i> Rapport intervention</button>
+                      </>
                     )}
                     {b.status === 'terminee' && (
                       clientRated[b.id]
