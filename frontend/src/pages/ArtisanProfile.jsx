@@ -301,7 +301,7 @@ const ArtisanProfile = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <p className="text-sm text-navy/60">Années d'expérience</p>
-                        <p className="font-bold text-xl text-navy">{artisan.years_experience || 0}</p>
+                        <p className="font-bold text-xl text-navy">{artisan.experience_years || 0}</p>
                       </div>
                       <div>
                         <p className="text-sm text-navy/60">Garantie</p>
@@ -311,9 +311,9 @@ const ArtisanProfile = () => {
                   </div>
                 )}
 
-              {tab === 'portfolio' && artisan.portfolio?.length > 0 ? (
+              {tab === 'portfolio' && artisan.portfolios?.length > 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {artisan.portfolio.map((p, i) => (
+                  {artisan.portfolios.map((p, i) => (
                     <div
                       key={p.id}
                       className="rounded-xl overflow-hidden border border-navy/10 group hover:shadow-card transition-all duration-300"
@@ -323,7 +323,7 @@ const ArtisanProfile = () => {
                           src={p.image}
                           alt={p.description || 'Portfolio'}
                           className="w-full h-48 object-cover cursor-pointer hover:scale-105 transition-transform"
-                          onClick={() => setLightbox({ images: artisan.portfolio.map((x) => x.image), index: i })}
+                          onClick={() => setLightbox({ images: artisan.portfolios.map((x) => x.image), index: i })}
                         />
                       ) : (
                         <div className="w-full h-48 bg-vert-soft flex items-center justify-center text-white/45" />
