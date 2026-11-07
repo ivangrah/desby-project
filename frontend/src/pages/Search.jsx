@@ -101,9 +101,29 @@ const Search = () => {
       }
     };
     fetchArtisans();
-  }, [searchParams, page, selectedCat, city, minRating, minExp, verified, available, searchQuery, sort]);
+  }, [searchParams, page]);
 
-  // Mettre à jour les paramètres URL lors de l'application des filtres
+  // 2. Pousse les filtres dans l'URL (debounce 400 ms) — les résultats se (ré)actualisent en direct
+  const skipPush = useRef(true);
+  useEffect(() => {
+    if (skipPush.current) { skipPush.current = false; return undefined; }
+    const t = setTimeout(() => {
+      const params = {};
+      if (selectedCat) params.category_id = selectedCat;
+      if (city) params.city = city;
+      if (minRating !== '0') params.rating = minRating;
+      if (minExp !== '0') params.experience = minExp;
+      if (verified) params.verified = 'true';
+      if (available) params.available = 'true';
+      if (searchQuery) params.search = searchQuery;
+      if (sort) params.sort = sort;
+      setSearchParams(params, { replace: true });
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [selectedCat, city, minRating, minExp, verified, available, searchQuery, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Application immédiate (bouton)
   const applyFilters = () => {
     const params = {};
     if (selectedCat) params.category_id = selectedCat;
@@ -115,8 +135,8 @@ const Search = () => {
     if (searchQuery) params.search = searchQuery;
     if (sort) params.sort = sort;
 
-    setSearchParams(params);
-    setPage(1); // Retour à la première page
+    setSearchParams(params, { replace: true });
+    setPage(1);
   };
 
   const handleClearFilters = () => {
