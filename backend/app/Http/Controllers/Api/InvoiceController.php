@@ -53,10 +53,24 @@ class InvoiceController extends Controller
         abort_unless($booking->status === 'terminee', 404, 'La facture n\'est disponible qu\'après la clôture de la prestation.');
 
         $message = $this->devisService->findAcceptedForBooking($booking);
-        abort_unless($message, 404, 'Aucun devis accepté trouvé pour cette réservation.');
 
-        $lines = $this->devisService->linesFor($message);
         $finalPrice = (float) ($booking->final_price ?? $booking->estimated_price ?? 0);
+
+        if ($message) {
+            $lines = $this->devisService->linesFor($message);
+            $total = $finalPrice > 0 ? $finalPrice : $this->devisService->totalFor($message);
+        } else {
+            // Aucun devis accepté lié à cette réservation : on génère la facture
+            // à partir du montant de la prestation (filet de sécurité pour ne
+            // jamais bloquer la clôture d'un chantier terminé).
+            $categoryName = $booking->category?->name;
+            $lines = [[
+                'label' => $categoryName ? 'Prestation ' . $categoryName : 'Prestation d\'intervention',
+                'qty' => 1,
+                'unit_price' => (int) ($finalPrice > 0 ? $finalPrice : 0),
+            ]];
+            $total = $finalPrice > 0 ? $finalPrice : 0;
+        }
 
         return response()->json([
             'invoice' => [
@@ -64,7 +78,7 @@ class InvoiceController extends Controller
                 'number' => 'FACT-' . strtoupper(substr(sha1('desby:facture:' . $booking->id), 0, 8)),
                 'booking_id' => $booking->id,
                 'final_price' => $finalPrice,
-                'total' => $finalPrice > 0 ? $finalPrice : $this->devisService->totalFor($message),
+                'total' => $total,
                 'lines' => $lines,
                 'client' => $booking->client,
                 'artisan' => $booking->artisan,
@@ -86,10 +100,21 @@ class InvoiceController extends Controller
         abort_unless($booking->status === 'terminee', 404, 'La facture n\'est disponible qu\'après la clôture de la prestation.');
 
         $message = $this->devisService->findAcceptedForBooking($booking);
-        abort_unless($message, 404, 'Aucun devis accepté trouvé pour cette réservation.');
 
-        $lines = $this->devisService->linesFor($message);
         $finalPrice = (float) ($booking->final_price ?? $booking->estimated_price ?? 0);
+
+        if ($message) {
+            $lines = $this->devisService->linesFor($message);
+            $total = $finalPrice > 0 ? $finalPrice : $this->devisService->totalFor($message);
+        } else {
+            $categoryName = $booking->category?->name;
+            $lines = [[
+                'label' => $categoryName ? 'Prestation ' . $categoryName : 'Prestation d\'intervention',
+                'qty' => 1,
+                'unit_price' => (int) ($finalPrice > 0 ? $finalPrice : 0),
+            ]];
+            $total = $finalPrice > 0 ? $finalPrice : 0;
+        }
 
         $numero = 'FACT-' . strtoupper(substr(sha1('desby:facture:' . $booking->id), 0, 8));
         $filename = SafePath::filename($numero . '.pdf', 'facture.pdf');
@@ -98,7 +123,7 @@ class InvoiceController extends Controller
             'numero' => $numero,
             'date' => $booking->completed_at ?? now(),
             'lines' => $lines,
-            'total' => $finalPrice > 0 ? $finalPrice : $this->devisService->totalFor($message),
+            'total' => $total,
             'message' => $message,
             'client' => $booking->client,
             'artisan' => $booking->artisan,
