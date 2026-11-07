@@ -189,6 +189,8 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     // Administration (Rôle: admin uniquement)
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/artisans/pending', [AdminController::class, 'getPendingArtisans']);
+        Route::get('/portfolios', [PortfolioController::class, 'adminList']);
+        Route::post('/portfolios/{portfolio}/feature', [PortfolioController::class, 'adminFeature'])->middleware('throttle:30,1');
         Route::post('/artisans/{id}/approve', [AdminController::class, 'approveArtisan']);
         Route::post('/artisans/{id}/reject', [AdminController::class, 'rejectArtisan']);
         Route::get('/stats', [AdminController::class, 'stats']);

@@ -108,8 +108,9 @@ export default function AdminOverview({ goTo }) {
         </div>
       )}
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 stagger">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5 stagger">
         <StatTile icon="fa-coins" label="Revenus du mois" value={fcfa(s.revenue_month)} sub={`Total : ${fcfa(s.revenue_total)}`} />
+        <StatTile icon="fa-chart-line" tone="bg-sun-soft text-sun" label="GMV cumulé" value={fcfa(s.gmv_total ?? s.revenue_total)} sub={`${s.paid_subs_total ?? 0} payant(s) actif(s) · ${s.churned_30d ?? 0} résiliation(s) 30 j`} />
         <StatTile icon="fa-rotate" tone="bg-navy text-white" label="Revenu récurrent mensuel" value={fcfa(s.mrr)} sub="Abonnements payants actifs" />
         <StatTile icon="fa-users" tone="bg-vert-soft text-vert" label="Utilisateurs" value={s.users_total} sub={`${s.clients} clients · ${s.artisans_approved} techniciens`} />
         <StatTile icon="fa-calendar-check" tone="bg-sun-soft text-sun" label="Réservations" value={s.bookings} sub={s.suspended ? `${s.suspended} compte(s) suspendu(s)` : null} />

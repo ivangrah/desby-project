@@ -34,6 +34,7 @@ class EscrowController extends Controller
         }
 
         $booking->update(['escrow_status' => 'released', 'released_at' => now()]);
+        \App\Services\Audit::log('escrow.release', 'booking', $booking->id, ['actor' => $isAdmin ? 'admin' : 'client', 'amount' => $booking->final_price ?? $booking->estimated_price]);
 
         // Le paiement (transaction) passé par l'orchestrateur passe en « libéré » pour l'artisan
         PaymentTransaction::where('booking_id', $booking->id)->where('status', 'completed')->update(['status' => 'released']);
@@ -69,6 +70,7 @@ class EscrowController extends Controller
         }
 
         $booking->update(['escrow_status' => 'disputed', 'guarantee_claimed' => true]);
+        \App\Services\Audit::log('escrow.dispute', 'booking', $booking->id, ['actor' => $isAdmin ? 'admin' : 'client']);
 
         \App\Services\Notifier::send($booking->artisan, 'booking.guarantee', 'Litige ouvert — garantie Satisfait ou Refait',
             'Le client a signalé un défaut sur la réservation #' . $booking->id . '. Les fonds restent bloqués pendant la médiation de la plateforme.',
@@ -99,6 +101,7 @@ class EscrowController extends Controller
 
         if ($data['action'] === 'refund') {
             $booking->update(['escrow_status' => 'refunded', 'guarantee_claimed' => true]);
+            \App\Services\Audit::log('escrow.resolve', 'booking', $booking->id, ['action' => 'refund']);
             \App\Models\PaymentTransaction::where('booking_id', $booking->id)->where('status', 'completed')->update(['status' => 'refunded']);
 
             \App\Services\Notifier::send($booking->client, 'booking.guarantee', 'Remboursement effectué',
@@ -114,6 +117,7 @@ class EscrowController extends Controller
             ]);
         }
 
+        \App\Services\Audit::log('escrow.resolve', 'booking', $booking->id, ['action' => 'reprise', 'new_artisan_id' => $data['new_artisan_id'] ?? null]);
         // Reprise : la plateforme envoie un autre professionnel à ses frais
         $newArtisan = \App\Models\User::findOrFail($data['new_artisan_id']);
         if (!$newArtisan->isArtisan() || !$newArtisan->artisanProfile?->is_approved) {

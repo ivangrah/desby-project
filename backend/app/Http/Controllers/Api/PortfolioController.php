@@ -190,6 +190,39 @@ class PortfolioController extends Controller
         return response()->json(['message' => 'Réalisation supprimée.']);
     }
 
+    // Admin : « À la une » de la plateforme (recherche/homepage propulsées par ce tag)
+    public function adminList(Request $request)
+    {
+        $items = Portfolio::with(['artisanProfile.user:id,first_name,last_name,avatar', 'category:id,name'])
+            ->latest()
+            ->limit(15)
+            ->get()
+            ->map(fn ($p) => [
+                'id' => $p->id,
+                'title' => $p->title,
+                'cover' => $p->images[0] ?? null,
+                'is_featured' => (bool) $p->is_featured,
+                'artisan' => trim(($p->artisanProfile?->user?->first_name ?? '') . ' ' . ($p->artisanProfile?->user?->last_name ?? '')),
+                'category' => $p->category?->name,
+                'views' => (int) ($p->views_count ?? 0),
+            ]);
+
+        return response()->json(['portfolios' => $items]);
+    }
+
+    public function adminFeature(Request $request, Portfolio $portfolio)
+    {
+        $newValue = !$portfolio->is_featured;
+        $portfolio->update(['is_featured' => $newValue]);
+        if ($newValue) {
+            $this->syncFeatured($portfolio, true);
+        }
+
+        \App\Services\Audit::log('portfolio.feature', 'portfolio', $portfolio->id, ['featured' => $newValue, 'title' => $portfolio->title]);
+
+        return response()->json(['message' => $newValue ? 'Réalisation mise à la une ✨' : 'Retirée de la une.', 'is_featured' => $newValue]);
+    }
+
     // Compteur de vues d'une réalisation (consultation publique, une fois par visiteur/heure)
     public function trackView(Request $request, Portfolio $portfolio)
     {

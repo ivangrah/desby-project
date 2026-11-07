@@ -13,6 +13,7 @@ const LABELS = {
   'plan.create': ['Offre créée', 'neutral', 'fa-crown'], 'plan.update': ['Offre modifiée', 'neutral', 'fa-crown'], 'plan.delete': ['Offre supprimée', 'red', 'fa-crown'],
   'subscription.grant': ['Formule attribuée', 'green', 'fa-gift'], 'subscription.revoke': ['Abonnement résilié', 'amber', 'fa-ban'], 'transaction.refund': ['Remboursement', 'amber', 'fa-rotate-left'],
   'announcement.send': ['Message envoyé', 'neutral', 'fa-bullhorn'], 'announcement.retract': ['Bandeau retiré', 'neutral', 'fa-bullhorn'], 'booking.cancel': ['Réservation annulée', 'amber', 'fa-calendar-xmark'], 'report.export': ['Rapport exporté', 'neutral', 'fa-file-pdf'],
+  'escrow.release': ['Fonds libérés', 'green', 'fa-lock-open'], 'escrow.dispute': ['Litige ouvert', 'red', 'fa-triangle-exclamation'], 'escrow.resolve': ['Litige résolu', 'amber', 'fa-check-double'], 'account.delete': ['Compte supprimé', 'red', 'fa-user-slash'], 'portfolio.feature': ['Réalisation mise à la une', 'amber', 'fa-star'],
 };
 
 export default function SystemAdmin() {
@@ -25,6 +26,8 @@ export default function SystemAdmin() {
   const [logs, setLogs] = useState(null);
   const [meta, setMeta] = useState({ page: 1, last: 1 });
   const [filter, setFilter] = useState('');
+  const [featured, setFeatured] = useState(null);
+  const [featuring, setFeaturing] = useState(null);
 
   useEffect(() => { api.get('/admin/maintenance').then((r) => setForm({ message: r.data.maintenance.message, eta: r.data.maintenance.eta })).catch(() => {}); }, []);
 
@@ -35,6 +38,22 @@ export default function SystemAdmin() {
     } catch { setLogs((l) => l || []); }
   }, [filter]);
   useEffect(() => { loadLogs(1); }, [loadLogs]);
+
+  // Portfolio « À la une » de la plateforme
+  const loadFeatured = useCallback(() => {
+    api.get('/admin/portfolios').then((r) => setFeatured(r.data.portfolios)).catch(() => setFeatured([]));
+  }, []);
+  useEffect(() => { loadFeatured(); }, [loadFeatured]);
+
+  const toggleFeature = async (id) => {
+    setFeaturing(id);
+    try {
+      const r = await api.post(`/admin/portfolios/${id}/feature`);
+      toast(r.data.message, 'success');
+      setFeatured((list) => list.map((p) => (p.id === id ? { ...p, is_featured: r.data.is_featured } : p)));
+      loadLogs(1);
+    } catch (e) { toast(errorMessage(e), 'error'); } finally { setFeaturing(null); }
+  };
 
   const setMaintenance = async (enabled) => {
     setBusy(true);
@@ -83,6 +102,25 @@ export default function SystemAdmin() {
           <div className="flex gap-3"><button onClick={() => setConfirm(false)} className="btn-outline flex-1">Annuler</button><button disabled={busy} onClick={() => setMaintenance(true)} className="flex-1 py-3 rounded-full bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">{busy ? 'Arrêt…' : 'Oui, arrêter'}</button></div>
         </div>
       </Modal>
+
+      {/* Portfolio « À la une » */}
+      <Section title="Portfolio « À la une »" subtitle="Mettez en avant les plus belles réalisations (recherche/homepage).">
+        {featured === null ? <SkeletonTable /> : featured.length === 0 ? <Empty icon="fa-star">Aucune réalisation.</Empty> : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {featured.slice(0, 10).map((p) => (
+              <button key={p.id} onClick={() => toggleFeature(p.id)} className="group text-left">
+                <div className="relative rounded-2xl overflow-hidden border border-navy/10 aspect-square bg-vert-soft">
+                  {p.cover && <img src={p.cover} alt={p.title} loading="lazy" className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />}
+                  {p.is_featured && <span className="absolute top-2 right-2 h-7 w-7 rounded-full bg-sun text-navy flex items-center justify-center text-xs dot-pulse"><i className="fa-solid fa-star"></i></span>}
+                  {featuring === p.id && <span className="absolute inset-0 flex items-center justify-center bg-navy/40"><i className="fa-solid fa-spinner animate-spin text-white text-xl"></i></span>}
+                </div>
+                <div className="mt-1.5 text-[11px] font-bold leading-tight line-clamp-1">{p.title}</div>
+                <div className="text-[10px] text-navy/45 leading-tight line-clamp-1">{p.artisan}{p.category ? ` · ${p.category}` : ''}</div>
+              </button>
+            ))}
+          </div>
+        )}
+      </Section>
 
       {/* Journal d'audit */}
       <Section title="Journal d'audit" subtitle="Toutes les actions d'administration sont enregistrées." actions={
