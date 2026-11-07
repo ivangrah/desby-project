@@ -202,7 +202,6 @@ const Landing = () => {
     <div ref={root} className="relative">
       <FilRouge />
       {/* ══════════════════════════════ HERO ══════════════════════════════ */}
-      <SeasonalBanner />
       <section className="hero relative bg-transparent border-b border-navy/5 overflow-hidden">
         {/* ── Halos doux en arrière-plan (parallaxe GSAP) ── */}
         <div className="hero-3d-scene absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
@@ -225,7 +224,7 @@ const Landing = () => {
                 ))}
                 {/* Réserve la largeur du plus long mot pour éviter le décalage */}
                 <span className="whitespace-nowrap invisible" aria-hidden>de confiance</span>
-              </span>,{' '}
+              </span>{' '}
               <span className="block text-bordeaux h1-split">près de chez vous.</span>
             </h1>
 
@@ -239,12 +238,12 @@ const Landing = () => {
               onSubmit={handleSearch}
               className="hero-reveal brand-search flex flex-col sm:flex-row gap-2 rounded-xl p-2 max-w-xl focus-within:border-bordeaux transition-colors duration-200"
             >
-              <label className="flex items-center gap-2.5 px-3 py-2 flex-[1.2] min-w-0 border-b sm:border-b-0 sm:border-r border-navy/10">
+              <label className="flex items-center gap-2.5 px-3 py-2 flex-[1.1] min-w-0 border-b sm:border-b-0 sm:border-r border-navy/10">
                 <Search className="h-4 w-4 text-bordeaux shrink-0" />
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full bg-transparent text-navy font-medium focus:outline-none text-sm"
+                  className="w-full min-w-0 bg-transparent text-navy font-medium focus:outline-none text-sm truncate"
                 >
                   <option value="">Quel métier ?</option>
                   {categories.map((cat) => (
@@ -258,16 +257,19 @@ const Landing = () => {
                 <MapPin className="h-4 w-4 text-bordeaux shrink-0" />
                 <input
                   type="text"
-                  placeholder="Commune (ex : Cocody)"
+                  placeholder="Commune"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full bg-transparent font-medium text-sm text-navy placeholder:text-navy/45 focus:outline-none"
+                  className="w-full min-w-0 bg-transparent font-medium text-sm text-navy placeholder:text-navy/45 focus:outline-none"
                 />
               </label>
-              <button type="submit" className="btn-primary !px-6 !py-3 shrink-0 text-sm">
+              <button type="submit" className="btn-primary !px-5 !py-3 shrink-0 text-sm whitespace-nowrap">
                 Rechercher
               </button>
             </form>
+
+            {/* Conseil saisonnier (mois courant) */}
+            <div className="hero-reveal"><SeasonalBanner /></div>
 
             {/* Réassurance courte */}
             <ul className="hero-reveal flex flex-wrap gap-x-6 gap-y-2 text-sm text-navy/70">
