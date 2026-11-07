@@ -128,7 +128,7 @@ export default function UsersAdmin() {
       <Modal open={!!detail} onClose={() => setDetail(null)} title={detail && `${detail.user.first_name} ${detail.user.last_name}`} subtitle={detail && detail.user.email} size="max-w-xl">
         {detail && (() => { const u = detail.user; const st = detail.stats; return (
           <div className="space-y-5">
-            <div className="flex flex-wrap gap-2"><Pill tone={ROLE_TONE[u.role]}>{u.role === 'artisan' ? 'technicien' : u.role}</Pill>{u.suspended_at ? <Pill tone="red">Suspendu</Pill> : <Pill tone="green">Actif</Pill>}{u.artisan_profile && <Pill tone={u.artisan_profile.is_approved ? 'green' : 'amber'}>{u.artisan_profile.verification_status}</Pill>}{u.subscription && !u.subscription.plan.endsWith('free') && <Pill tone="bordeaux">Plan {u.subscription.plan.replace('client_', '')}</Pill>}</div>
+            <div className="flex flex-wrap gap-2"><Pill tone={ROLE_TONE[u.role]}>{u.role === 'artisan' ? 'technicien' : u.role}</Pill>{u.suspended_at ? <Pill tone="red">Suspendu</Pill> : <Pill tone="green">Actif</Pill>}{u.artisan_profile && <Pill tone={u.artisan_profile.is_approved ? 'green' : 'amber'}>{u.artisan_profile.verification_status}</Pill>}{u.subscription && u.subscription.plan && !u.subscription.plan.endsWith('free') && <Pill tone="bordeaux">Plan {u.subscription.plan.replace('client_', '')}</Pill>}</div>
             {u.suspended_at && <div className="rounded-xl bg-red-50 text-red-700 text-sm p-3">Suspendu le {fdatetime(u.suspended_at)} — {u.suspension_reason}</div>}
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
               <div><dt className="text-navy/40 text-xs">Téléphone</dt><dd className="font-semibold">{u.phone}</dd></div>

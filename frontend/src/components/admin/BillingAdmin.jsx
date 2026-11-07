@@ -110,7 +110,7 @@ export default function BillingAdmin() {
                   <td className="px-3 py-3 text-xs">{fdatetime(t.created_at)}</td>
                   <td className="px-3 py-3 text-xs font-mono">{t.invoice_number || <span className="text-navy/30">{t.reference.slice(0, 16)}</span>}</td>
                   <td className="px-3 py-3 font-semibold">{t.user ? `${t.user.first_name} ${t.user.last_name}` : '—'}</td>
-                  <td className="px-3 py-3">{t.subscription_plan.replace('client_', '')}{t.subscription_plan.startsWith('client_') && <span className="text-[10px] text-navy/35 ml-1">client</span>}</td>
+                  <td className="px-3 py-3">{t.subscription_plan ? <>{t.subscription_plan.replace('client_', '')}{t.subscription_plan.startsWith('client_') && <span className="text-[10px] text-navy/35 ml-1">client</span>}</> : <span className="text-navy/35">Intervention</span>}</td>
                   <td className="px-3 py-3 font-bold">{fcfa(t.amount)}</td>
                   <td className="px-3 py-3"><Pill tone={tone}>{label}</Pill></td>
                   <td className="px-3 py-3"><div className="flex justify-end gap-1">
@@ -134,7 +134,7 @@ export default function BillingAdmin() {
               {subs.map((s) => { const expired = new Date(s.expires_at) < new Date(); return (
                 <tr key={s.id} className="hover:bg-vert-pale/60">
                   <td className="px-3 py-3"><span className="font-semibold">{s.user?.first_name} {s.user?.last_name}</span> <Pill tone={s.user?.role === 'client' ? 'neutral' : 'bordeaux'}>{s.user?.role}</Pill></td>
-                  <td className="px-3 py-3">{s.plan.replace('client_', '')}</td>
+                  <td className="px-3 py-3">{s.plan ? s.plan.replace('client_', '') : <span className="text-navy/35">—</span>}</td>
                   <td className="px-3 py-3 text-xs">{fdate(s.started_at)}</td>
                   <td className="px-3 py-3 text-xs">{fdate(s.expires_at)}</td>
                   <td className="px-3 py-3">{s.status !== 'active' ? <Pill tone="red">{s.status}</Pill> : expired ? <Pill tone="amber">Échu</Pill> : s.cancelled_at ? <Pill tone="amber">Résilié</Pill> : <Pill tone="green">Actif</Pill>}</td>

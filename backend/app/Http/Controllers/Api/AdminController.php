@@ -99,6 +99,11 @@ class AdminController extends Controller
                 'name' => $p->name . ($p->audience === 'client' ? ' (client)' : ' (artisan)'), 'count' => \App\Models\Subscription::where('plan', $p->code)->where('status', 'active')->count(),
             ]),
             'monthly' => $months,
+            // Indicateurs de progression (cercles animés de l'onglet Vue d'ensemble)
+            'terminee' => Booking::where('status', 'terminee')->count(),
+            'without_cancel' => Booking::where('status', '!=', 'annulee')->count(),
+            'kyc_approved' => \App\Models\KycDocument::where('status', 'approved')->count(),
+            'avg_rating' => round((float) Review::avg('rating'), 2),
             'recent_users' => User::latest()->limit(5)->get(['id', 'first_name', 'last_name', 'role', 'created_at']),
         ]);
     }
