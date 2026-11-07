@@ -3,11 +3,15 @@ import { Link } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { lazy, Suspense } from 'react';
 import { FadeUp, Stagger, StaggerItem } from '../components/ui/Reveal';
 import { PhotoSticker } from '../components/ui/Sticker';
 import climPhoto from '../assets/intervention-clim.jpg';
 // Image de la carte « portrait » (femme de chantier), détourée
 import forewoman from '../assets/worker-plans-orange.png';
+
+// Sticker 3D flottant (GLB)
+const GLBSticker = lazy(() => import('../components/GLBSticker'));
 
 // Plugin scroll officiel gsap 3.15 (sous-module gsap/ScrollTrigger)
 gsap.registerPlugin(ScrollTrigger);
@@ -78,6 +82,14 @@ export default function HowItWorks() {
         className="hidden lg:block top-20 left-[3%] w-32 xl:w-36"
         rotate={-5}
       />
+      {/* Sticker 3D flottant côté droit */}
+      <Suspense fallback={null}>
+        <GLBSticker
+          src="/worker_peao.glb"
+          className="hidden lg:block absolute top-24 right-[3%] w-24 h-28 xl:w-28 xl:h-32"
+          rotate={6}
+        />
+      </Suspense>
       <div className="max-w-6xl mx-auto px-6 py-20 lg:py-24 relative z-10">
         <FadeUp className="max-w-2xl mx-auto text-center space-y-4 mb-14 lg:mb-16">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#F2A33A]">Comment ça marche</p>

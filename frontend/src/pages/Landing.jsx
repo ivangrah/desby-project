@@ -6,12 +6,13 @@ import {
 import { useCategories } from '../hooks/useApi';
 import { getCategoryEmojiFallback } from '../utils/iconHelper';
 // Visuel du hero : ouvrière détourée au casque jaune, bras croisés
-import heroWorker from '../assets/worker-portrait.png';
+// Portrait du hero : femme technicienne de chantier (casque jaune), détourée
+import heroWorker from '../assets/worker-portrait-female.png';
 import { FadeUp } from '../components/ui/Reveal';
 import { Sticker } from '../components/ui/Sticker';
 
-// Mascotte 3D (Three.js) : lazy-loadée pour ne pas alourdir le bundle du hero
-const Worker3D = lazy(() => import('../components/Worker3D'));
+// Stickers 3D (GLB → Three.js) : lazy, chunk séparé
+const GLBSticker = lazy(() => import('../components/GLBSticker'));
 // CTA final : petit bâtisseur 3D
 import builder3d from '../assets/builder-3d.png';
 // Autocollants éparpillés sur la landing
@@ -271,18 +272,23 @@ const Landing = () => {
 
           {/* ── Visuel : ouvrière détourée, posée sur un dégradé de marque ── */}
           <div className="hero-photo relative">
+            {/* Photo de la technicienne (casque jaune, détourée) */}
             <div className="relative aspect-[4/5]">
-              {/* Fallback 2D (chargement / prefers-reduced-motion) + mascotte 3D par-dessus */}
               <img
                 src={heroWorker}
-                alt="Ouvrière du bâtiment Desby"
-                className="absolute inset-0 h-full w-full object-contain"
+                alt="Technicienne du bâtiment Desby"
+                className="w-full h-full object-contain"
                 loading="eager"
               />
-              <Suspense fallback={null}>
-                <Worker3D />
-              </Suspense>
             </div>
+            {/* Sticker 3D flottant posé en haut à gauche de la photo */}
+            <Suspense fallback={null}>
+              <GLBSticker
+                src="/worker_peao.glb"
+                className="hidden lg:block absolute -left-12 top-6 w-24 h-28 xl:w-28 xl:h-32"
+                rotate={-6}
+              />
+            </Suspense>
             {/* Badge statique d'évaluation */}
             <div className="hero-badge absolute bottom-4 left-4 bg-white border border-navy/10 rounded-lg px-4 py-3 flex items-center gap-3">
               <span className="font-heading font-extrabold text-navy text-lg leading-none">4,8</span>
