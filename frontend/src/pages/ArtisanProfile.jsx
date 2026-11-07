@@ -398,7 +398,7 @@ const ArtisanProfile = () => {
         )}
 
         {/* Formulaire de réservation (client seulement) */}
-        {isClient && !artisanLoading && state !== 'missing' && (
+        {isClient && artisan && !artisanLoading && state === 'ok' && (
           <div className="brand-card mt-12 rounded-2xl border border-navy/10 p-6 md:p-8 max-w-md bg-white/90">
             <h3 className="font-heading text-xl font-bold text-navy mb-4 flex items-center gap-2">
               <i className="fa-solid fa-calendar-check text-bordeaux"></i> Réserver ce technicien
