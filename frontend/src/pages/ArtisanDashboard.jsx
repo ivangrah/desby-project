@@ -71,6 +71,13 @@ const ArtisanDashboard = () => {
   const [refuseTarget, setRefuseTarget] = useState(null);
   const [refuseReason, setRefuseReason] = useState('');
   const [busy, setBusy] = useState(false);
+  // Code de démarrage d'intervention (envoi au client, exigé à l'activation)
+  const [startTarget, setStartTarget] = useState(null);
+  const [startPhase, setStartPhase] = useState('request');
+  const [startCode, setStartCode] = useState('');
+  const [startEta, setStartEta] = useState('15');
+  const [startSending, setStartSending] = useState(false);
+
   // Évaluation du client par le technicien (feature interne)
   const [clientRatingBooking, setClientRatingBooking] = useState(null);
   const [clientRating, setClientRating] = useState(5);
@@ -167,13 +174,29 @@ const ArtisanDashboard = () => {
     if (ok) { setRefuseTarget(null); setRefuseReason(''); }
   };
 
-  const startIntervention = async (b) => {
-    let eta = 15;
-    const input = window.prompt('Temps estimé d\'arrivée (minutes) ?', '15');
-    if (input === null) return; // annulé
-    const parsed = parseInt(input, 10);
-    if (!isNaN(parsed) && parsed > 0) eta = parsed;
+  const startIntervention = (b) => {
+    setStartTarget(b);
+    setStartPhase('request');
+    setStartCode('');
+    setStartEta('15');
+  };
 
+  const sendStartCode = async () => {
+    if (!startTarget) return;
+    setStartSending(true);
+    try {
+      const r = await api.post(`/bookings/${startTarget.id}/entry-code/request`);
+      toast(r.data.message || 'Code envoyé au client.', 'success');
+      setStartPhase('input');
+    } catch (err) {
+      toast(errorMessage(err, 'Envoi du code impossible.'), 'error');
+    } finally { setStartSending(false); }
+  };
+
+  const confirmStart = async (e) => {
+    e.preventDefault();
+    if (!startTarget) return;
+    setStartSending(true);
     let lat = null, lng = null;
     if (navigator.geolocation) {
       try {
@@ -184,13 +207,21 @@ const ArtisanDashboard = () => {
         lng = pos.coords.longitude;
       } catch { /* géoloc optionnelle */ }
     }
-
-    await act(() => api.patch(`/bookings/${b.id}/status`, {
-      status: 'en_cours',
-      eta_minutes: eta,
-      latitude: lat,
-      longitude: lng,
-    }), `Intervention démarrée — arrivée estimée dans ${eta} min.`);
+    const eta = Math.max(1, parseInt(startEta, 10) || 15);
+    try {
+      const r = await api.patch(`/bookings/${startTarget.id}/status`, {
+        status: 'en_cours',
+        entry_code: startCode,
+        eta_minutes: eta,
+        latitude: lat,
+        longitude: lng,
+      });
+      toast(r.data.message || `Intervention démarrée — arrivée estimée dans ${eta} min.`, 'success');
+      setStartTarget(null);
+      loadBookings();
+    } catch (err) {
+      toast(errorMessage(err, 'Code incorrect ou expiré.'), 'error');
+    } finally { setStartSending(false); }
   };
 
   const downloadDevis = async (b) => {
@@ -609,6 +640,36 @@ const ArtisanDashboard = () => {
             <textarea rows={3} value={clientRatingComment} onChange={(e) => setClientRatingComment(e.target.value)} maxLength={1000} className="input-field" placeholder="Commentaire (facultatif) : ponctualité, sérieux…" />
             <button disabled={clientRatingBusy} className="btn-primary w-full !py-3.5">{clientRatingBusy ? 'Envoi…' : 'Confirmer la note'}</button>
           </form>
+        </div>
+      )}
+
+      {startTarget && (
+        <div className="modal-backdrop">
+          {startPhase === 'request' ? (
+            <div className="modal-panel max-w-md space-y-5">
+              <button type="button" onClick={() => setStartTarget(null)} className="absolute top-5 right-5 h-9 w-9 rounded-full hover:bg-vert-soft" aria-label="Fermer"><i className="fa-solid fa-xmark"></i></button>
+              <span className="h-14 w-14 rounded-2xl bg-bordeaux-soft text-bordeaux flex items-center justify-center text-2xl"><i className="fa-solid fa-key"></i></span>
+              <h3 className="font-heading text-2xl font-bold">Démarrer l'intervention</h3>
+              <p className="text-sm text-navy/60">Pour des raisons de sécurité, le client doit vous communiquer son <strong>code à 6 chiffres</strong>. Il le recevra par email et dans ses notifications.</p>
+              <button onClick={sendStartCode} disabled={startSending} className="btn-primary w-full !py-3.5">{startSending ? 'Envoi…' : 'Envoyer le code au client'}</button>
+            </div>
+          ) : (
+            <form onSubmit={confirmStart} className="modal-panel max-w-md space-y-5">
+              <button type="button" onClick={() => setStartTarget(null)} className="absolute top-5 right-5 h-9 w-9 rounded-full hover:bg-vert-soft" aria-label="Fermer"><i className="fa-solid fa-xmark"></i></button>
+              <h3 className="font-heading text-2xl font-bold">Code du client</h3>
+              <p className="text-sm text-navy/60">Demandez le code à 6 chiffres au client (il l'a reçu par email et dans ses notifications).</p>
+              <div>
+                <label className="label-field">Code à 6 chiffres *</label>
+                <input autoFocus required inputMode="numeric" pattern="\d{6}" maxLength={6} value={startCode} onChange={(e) => setStartCode(e.target.value.replace(/\D/g, ''))} className="input-field text-center tracking-[.5em] text-2xl font-bold font-mono" placeholder="••••••" />
+              </div>
+              <div>
+                <label className="label-field">Temps estimé d'arrivée (minutes)</label>
+                <input type="number" min="1" max="240" value={startEta} onChange={(e) => setStartEta(e.target.value)} className="input-field" />
+              </div>
+              <button type="button" onClick={sendStartCode} disabled={startSending} className="text-sm font-semibold text-bordeaux hover:underline">{startSending ? 'Renvoi…' : 'Code perdu ? Renvoyer'}</button>
+              <button disabled={startSending || startCode.length !== 6} className="btn-primary w-full !py-3.5">{startSending ? 'Envoi…' : 'Confirmer le démarrage'}</button>
+            </form>
+          )}
         </div>
       )}
 

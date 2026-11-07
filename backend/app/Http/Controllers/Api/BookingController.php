@@ -142,6 +142,7 @@ class BookingController extends Controller
             'status' => ['required', 'in:confirmee,en_cours,terminee,annulee'],
             'cancellation_reason' => ['nullable', 'string', 'required_if:status,annulee'],
             'estimated_price' => ['nullable', 'numeric', 'min:0'],
+            'entry_code' => ['nullable', 'string', 'size:6', 'regex:/^\d{6}$/'],
             'eta_minutes' => ['nullable', 'integer', 'min:1', 'max:240'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
@@ -161,6 +162,11 @@ class BookingController extends Controller
         } elseif ($newStatus === 'en_cours') {
             if ($user->role !== 'artisan' || $booking->status !== 'confirmee') {
                 return response()->json(['message' => 'Seul l\'artisan peut démarrer une intervention confirmée.'], 422);
+            }
+            // Vérification du code communiqué par le client (protection enfant/localisation/visiteur)
+            $codeError = \App\Http\Controllers\Api\EntryCodeController::verifyOrFail($booking, $request->input('entry_code'));
+            if ($codeError) {
+                return response()->json($codeError, 422);
             }
             $eta = $request->input('eta_minutes');
             $eta = is_numeric($eta) ? max(1, (int) $eta) : 15;
