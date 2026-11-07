@@ -80,7 +80,7 @@ class ConversationController extends Controller
             'artisan_id' => ['required_without:conversation_id', 'exists:users,id'],
             'conversation_id' => ['nullable', 'exists:conversations,id'],
             'content' => ['required_without_all:attachment,offer_amount,quote_items', 'nullable', 'string', 'max:2000'],
-            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'attachment' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf,audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/aac,audio/3gpp', 'max:5120'],
             'booking_id' => ['nullable', 'exists:bookings,id'],
             'offer_amount' => ['nullable', 'integer', 'min:1', 'max:100000000'],
             // Devis détaillé : lignes chiffrées. Le total n'est PAS pris du client,
@@ -202,7 +202,10 @@ class ConversationController extends Controller
             $file = $request->file('attachment');
             // Disque privé : l'accès se fait uniquement par URL signée
             $fileUrl = $file->store('messages', 'local');
-            $type = $quoteItems ? 'quote' : (str_starts_with($file->getMimeType(), 'image/') ? 'image' : 'file');
+            $mime = strtolower((string) $file->getMimeType());
+            $type = $quoteItems ? 'quote'
+                : (str_starts_with($mime, 'image/') ? 'image'
+                    : ((str_starts_with($mime, 'audio/') || $mime === 'application/ogg') ? 'audio' : 'file'));
         }
 
         $message = Message::create([

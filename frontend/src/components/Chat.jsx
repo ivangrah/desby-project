@@ -141,6 +141,14 @@ export default function Chat({ partnerKey, quickReplies = false }) {
   const [loading, setLoading] = useState(false);
   const [newChat, setNewChat] = useState(false);
 
+  // Messages vocaux (MediaRecorder)
+  const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const cancelRecordRef = useRef(false);
+  const startedAtRef = useRef(0);
+
   // Offre de prix
   const [offerOpen, setOfferOpen] = useState(false);
   const [offer, setOffer] = useState({ amount: '', booking_id: '', note: '' });
@@ -179,6 +187,64 @@ export default function Chat({ partnerKey, quickReplies = false }) {
   useEffect(() => {
     api.get('/categories').then((r) => setCategories(r.data.categories || [])).catch(() => {});
   }, []);
+
+  // Durée d'enregistrement + coupure automatique à 60 s
+  useEffect(() => {
+    if (!recording) return undefined;
+    const iv = setInterval(() => {
+      const secs = Math.floor((Date.now() - startedAtRef.current) / 1000);
+      setElapsed(secs);
+      if (secs >= 60) stopRecording();
+    }, 200);
+    return () => clearInterval(iv);
+  }, [recording]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const blobToFile = (blob) => {
+    const type = blob.type || 'audio/webm';
+    const ext = /ogg/.test(type) ? 'ogg' : /mp4/.test(type) ? 'm4a' : /mpeg/.test(type) ? 'mp3' : 'webm';
+    return new File([blob], `voix-${Date.now()}.${ext}`, { type });
+  };
+
+  const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) { toast("L'enregistrement vocal n'est pas supporté par ce navigateur.", 'error'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunksRef.current = [];
+      cancelRecordRef.current = false;
+      rec.ondataavailable = (e) => { if (e.data.size) chunksRef.current.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (cancelRecordRef.current) return;
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' });
+        send({ content: '', file: blobToFile(blob) });
+      };
+      recorderRef.current = rec;
+      startedAtRef.current = Date.now();
+      setElapsed(0);
+      setRecording(true);
+      rec.start();
+    } catch (err) {
+      toast(err?.name === 'NotAllowedError' ? "Microphone refusé : autorisez l'accès au micro." : "Impossible d'enregistrer l'audio.", 'error');
+    }
+  };
+
+  const stopRecording = () => {
+    cancelRecordRef.current = false;
+    try { recorderRef.current?.stop(); } catch { /* déjà arrêté */ }
+    recorderRef.current = null;
+    setRecording(false);
+    setElapsed(0);
+  };
+
+  const cancelRecording = () => {
+    cancelRecordRef.current = true;
+    try { recorderRef.current?.stop(); } catch { /* déjà arrêté */ }
+    recorderRef.current = null;
+    setRecording(false);
+    setElapsed(0);
+    toast('Message vocal annulé.', 'info');
+  };
 
   useEffect(() => {
     if (categories.length && !concludeForm.category_id) {
@@ -453,6 +519,7 @@ export default function Chat({ partnerKey, quickReplies = false }) {
     if (!m) return 'Débuter la discussion';
     if (m.type === 'offer') return `💰 Offre : ${fcfa(m.offer_amount)}`;
     if (m.type === 'quote') return `🧾 Devis : ${fcfa(m.offer_amount)}`;
+    if (m.type === 'audio') return '🎤 Message vocal';
     if (m.type !== 'text') return '📎 Pièce jointe';
     return m.content;
   };
@@ -612,6 +679,7 @@ export default function Chat({ partnerKey, quickReplies = false }) {
                     <motion.div key={m.id} initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                       className={`shrink-0 max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${mine ? 'bg-bordeaux text-white self-end rounded-br-md' : 'bg-white text-navy self-start rounded-bl-md shadow-soft'}`}>
                       {m.type === 'image' && safeUrl(m.file_url) && <a href={safeUrl(m.file_url)} target="_blank" rel="noopener noreferrer"><img src={safeUrl(m.file_url)} alt="" referrerPolicy="no-referrer" className="rounded-xl mb-1.5 max-h-52 object-cover" /></a>}
+                      {m.type === 'audio' && safeUrl(m.file_url) && <audio controls preload="none" className="block mb-1.5 max-w-[230px]" src={safeUrl(m.file_url)} />}
                       {m.type === 'file' && safeUrl(m.file_url) && <a href={safeUrl(m.file_url)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 underline mb-1"><i className="fa-solid fa-file-pdf"></i>Document joint</a>}
                       {m.content && <p className="whitespace-pre-line break-words">{m.content}</p>}
                       <span className={`flex items-center justify-end gap-1 text-[10px] mt-1 ${mine ? 'text-white/60' : 'text-navy/35'}`}>
@@ -789,20 +857,33 @@ export default function Chat({ partnerKey, quickReplies = false }) {
             )}
 
             <form onSubmit={(e) => { e.preventDefault(); send(); }} className="shrink-0 p-3 bg-white border-t border-navy/5 flex items-center gap-2">
-              <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={pickFile} />
-              <button type="button" onClick={() => fileRef.current?.click()} className="h-10 w-10 shrink-0 rounded-full hover:bg-vert-soft text-navy/60" aria-label="Joindre un fichier" title="Joindre un fichier"><i className="fa-solid fa-paperclip"></i></button>
-              {user?.role === 'client' && active && (
-                <button type="button" onClick={() => { setConcludeOpen((v) => !v); setConcludedBooking(null); setLocationShared(false); }} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${concludeOpen ? 'bg-vert text-white' : 'bg-vert-soft text-vert hover:bg-vert hover:text-white'}`} title="Conclure le marché et créer la réservation"><i className="fa-solid fa-handshake mr-1.5"></i><span className="hidden sm:inline">Conclure</span></button>
+              {recording ? (
+                <div className="flex-grow flex items-center gap-3 px-4 py-2 rounded-2xl bg-red-50 border border-red-200">
+                  <span className="h-3 w-3 rounded-full bg-red-600 animate-pulse" />
+                  <span className="text-sm font-black text-red-600 tabular-nums">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span>
+                  <span className="text-[10px] sm:text-xs text-red-400 flex-1 min-w-0">Enregistrement… (max 60 s)</span>
+                  <button type="button" onClick={cancelRecording} className="h-9 w-9 shrink-0 rounded-full text-red-400 hover:bg-red-100 hover:text-red-600" aria-label="Annuler"><i className="fa-solid fa-trash"></i></button>
+                  <button type="button" onClick={stopRecording} className="h-10 w-10 shrink-0 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-700" aria-label="Envoyer le message vocal"><i className="fa-solid fa-paper-plane"></i></button>
+                </div>
+              ) : (
+                <>
+                  <input ref={fileRef} type="file" accept="image/*,.pdf" className="hidden" onChange={pickFile} />
+                  <button type="button" onClick={() => fileRef.current?.click()} className="h-10 w-10 shrink-0 rounded-full hover:bg-vert-soft text-navy/60" aria-label="Joindre un fichier" title="Joindre un fichier"><i className="fa-solid fa-paperclip"></i></button>
+                  <button type="button" onClick={startRecording} className="h-10 w-10 shrink-0 rounded-full hover:bg-vert-soft text-navy/60" aria-label="Enregistrer un message vocal" title="Message vocal"><i className="fa-solid fa-microphone"></i></button>
+                  {user?.role === 'client' && active && (
+                    <button type="button" onClick={() => { setConcludeOpen((v) => !v); setConcludedBooking(null); setLocationShared(false); }} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${concludeOpen ? 'bg-vert text-white' : 'bg-vert-soft text-vert hover:bg-vert hover:text-white'}`} title="Conclure le marché et créer la réservation"><i className="fa-solid fa-handshake mr-1.5"></i><span className="hidden sm:inline">Conclure</span></button>
+                  )}
+                  {user?.role === 'client' && active && (
+                    <button type="button" onClick={shareLocationForLatest} disabled={sharingLocation} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${locationShared ? 'bg-vert text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Partager ma position avec le technicien"><i className="fa-solid fa-location-crosshairs mr-1.5"></i><span className="hidden sm:inline">{locationShared ? 'Position ✓' : 'Position'}</span></button>
+                  )}
+                  <button type="button" onClick={() => setOfferOpen((v) => !v)} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${offerOpen ? 'bg-bordeaux text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Proposer un prix"><i className="fa-solid fa-tag mr-1.5"></i><span className="hidden sm:inline">Prix</span></button>
+                  {user?.role === 'artisan' && (
+                    <button type="button" onClick={() => setQuoteOpen((v) => !v)} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${quoteOpen ? 'bg-bordeaux text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Envoyer un devis"><i className="fa-solid fa-file-invoice-dollar mr-1.5"></i><span className="hidden sm:inline">Devis</span></button>
+                  )}
+                  <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Écrivez votre message…" className="flex-grow min-w-0 px-4 py-2.5 rounded-full bg-vert-pale focus:outline-none focus:ring-2 focus:ring-bordeaux/20 text-sm" />
+                  <button type="submit" disabled={sending} className="btn-primary !h-10 !w-10 !p-0 !rounded-full shrink-0" aria-label="Envoyer"><i className="fa-solid fa-paper-plane text-sm"></i></button>
+                </>
               )}
-              {user?.role === 'client' && active && (
-                <button type="button" onClick={shareLocationForLatest} disabled={sharingLocation} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${locationShared ? 'bg-vert text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Partager ma position avec le technicien"><i className="fa-solid fa-location-crosshairs mr-1.5"></i><span className="hidden sm:inline">{locationShared ? 'Position ✓' : 'Position'}</span></button>
-              )}
-              <button type="button" onClick={() => setOfferOpen((v) => !v)} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${offerOpen ? 'bg-bordeaux text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Proposer un prix"><i className="fa-solid fa-tag mr-1.5"></i><span className="hidden sm:inline">Prix</span></button>
-              {user?.role === 'artisan' && (
-                <button type="button" onClick={() => setQuoteOpen((v) => !v)} className={`h-10 shrink-0 rounded-full px-3.5 text-sm font-bold transition-colors ${quoteOpen ? 'bg-bordeaux text-white' : 'bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white'}`} title="Envoyer un devis"><i className="fa-solid fa-file-invoice-dollar mr-1.5"></i><span className="hidden sm:inline">Devis</span></button>
-              )}
-              <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Écrivez votre message…" className="flex-grow min-w-0 px-4 py-2.5 rounded-full bg-vert-pale focus:outline-none focus:ring-2 focus:ring-bordeaux/20 text-sm" />
-              <button type="submit" disabled={sending} className="btn-primary !h-10 !w-10 !p-0 !rounded-full shrink-0" aria-label="Envoyer"><i className="fa-solid fa-paper-plane text-sm"></i></button>
             </form>
           </>
         ) : (

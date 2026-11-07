@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useLayoutEffect, lazy, Suspense } from 'react';
+import SeasonalBanner from '../components/SeasonalBanner';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Search, MapPin, ShieldCheck, Star, Wallet, ArrowRight,
@@ -201,6 +202,7 @@ const Landing = () => {
     <div ref={root} className="relative">
       <FilRouge />
       {/* ══════════════════════════════ HERO ══════════════════════════════ */}
+      <SeasonalBanner />
       <section className="hero relative bg-transparent border-b border-navy/5 overflow-hidden">
         {/* ── Halos doux en arrière-plan (parallaxe GSAP) ── */}
         <div className="hero-3d-scene absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>

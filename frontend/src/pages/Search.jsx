@@ -1,5 +1,5 @@
 import { ALL_PLACES } from '../data/geo';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import AnimatedPage from '../components/AnimatedPage';
@@ -33,6 +33,31 @@ const Search = () => {
   const [verified, setVerified] = useState(searchParams.get('verified') === 'true');
   const [available, setAvailable] = useState(searchParams.get('available') === 'true');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
+  // Recherche vocale (Web Speech API, fr-FR)
+  const recognitionRef = useRef(null);
+  const [listening, setListening] = useState(false);
+  const voiceSupported = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const toggleVoice = () => {
+    if (!voiceSupported) { toast("La recherche vocale n'est pas supportée par ce navigateur.", 'info'); return; }
+    if (listening) { try { recognitionRef.current?.stop(); } catch { /* déjà arrêtée */ } return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SR();
+    rec.lang = 'fr-FR';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    recognitionRef.current = rec;
+    rec.onresult = (ev) => {
+      const text = ev.results?.[0]?.[0]?.transcript || '';
+      if (text) { setSearchQuery(text); toast(`Recherche vocale : « ${text} »`, 'success'); }
+    };
+    rec.onerror = (ev) => {
+      toast(ev.error === 'not-allowed' ? "Microphone refusé : autorisez l'accès au micro." : 'La recherche vocale a échoué.', 'error');
+      setListening(false);
+    };
+    rec.onend = () => setListening(false);
+    rec.start();
+    setListening(true);
+  };
   const [sort, setSort] = useState(searchParams.get('sort') || '');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeCount = [selectedCat, city.trim(), Number(minRating) > 0, Number(minExp) > 0, verified, available, searchQuery.trim(), sort].filter(Boolean).length;
@@ -152,7 +177,12 @@ const Search = () => {
                 <label className="filter-label" htmlFor="f-search">Recherche</label>
                 <div className="relative">
                   <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-navy/30 text-sm"></i>
-                  <input id="f-search" type="text" placeholder="Nom, spécialité…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="input-field !pl-11 !py-2.5 text-sm" />
+                  <input id="f-search" type="text" placeholder="Nom, spécialité…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="input-field !pl-11 !pr-10 !py-2.5 text-sm" />
+                  {voiceSupported && (
+                    <button type="button" onClick={toggleVoice} aria-pressed={listening} aria-label={listening ? 'Arrêter la dictée' : 'Recherche vocale'} title={listening ? 'Arrêter la dictée' : 'Dicter votre recherche'} className={`absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full flex items-center justify-center transition-all ${listening ? 'bg-bordeaux text-white shadow-glow animate-pulse' : 'text-navy/40 hover:text-bordeaux hover:bg-bordeaux-soft'}`}>
+                      <i className={`fa-solid ${listening ? 'fa-stop' : 'fa-microphone'} text-sm`}></i>
+                    </button>
+                  )}
                 </div>
               </div>
 

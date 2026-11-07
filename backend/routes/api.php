@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\EntryCodeController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\QuoteRequestController;
 use App\Http\Controllers\Api\ReferralController;
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\DepositController;
 use App\Http\Controllers\Api\InterventionReportController;
 use App\Http\Controllers\Api\EstimatorController;
@@ -124,6 +125,8 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::get('/loyalty', [BookingController::class, 'loyalty']);
     Route::get('/referrals/me', [ReferralController::class, 'me']);
+    Route::get('/account/export', [AccountController::class, 'export'])->middleware('throttle:10,1');
+    Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');
     Route::post('/bookings', [BookingController::class, 'store'])->middleware(['kyc.verified', 'throttle:bookings']);
     Route::get('/bookings/{booking}', [BookingController::class, 'show']);
     Route::match(['put', 'patch'], '/bookings/{booking}/status', [BookingController::class, 'updateStatus']);

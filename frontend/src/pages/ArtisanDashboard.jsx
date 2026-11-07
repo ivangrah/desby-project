@@ -17,6 +17,7 @@ import StatsPanel from '../components/artisan/StatsPanel';
 import ReviewsPanel from '../components/artisan/ReviewsPanel';
 import AvatarUploader from '../components/AvatarUploader';
 import ReferralCard from '../components/ReferralCard';
+import DangerZone from '../components/DangerZone';
 import SubscriptionManager from '../components/SubscriptionManager';
 import GuideView from '../components/GuideView';
 import GuideBanner from '../components/GuideBanner';
@@ -654,7 +655,7 @@ const ArtisanDashboard = () => {
       )}
 
       {currentTab === 'profile' && (
-        <div className="mt-6"><ReferralCard /></div>
+        <div className="mt-6 space-y-6"><ReferralCard /><DangerZone /></div>
       )}
 
       {/* ============ ABONNEMENT ============ */}
