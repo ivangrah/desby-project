@@ -30,6 +30,7 @@ class AuthController extends Controller
                 'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
                 'role' => ['required', 'in:client,artisan'],
                 'city' => ['nullable', 'string', 'max:255'],
+                'accepted_terms' => ['required', 'accepted'],
                 // Champs spécifiques Artisan
                 'bio' => ['nullable', 'string'],
                 'experience_years' => ['nullable', 'integer', 'min:0'],

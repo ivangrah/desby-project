@@ -2,6 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+
+// Masque un numéro pour les visiteurs non autorisés : +225 07 47 •• •• ••
+const maskPhone = (phone) => {
+  if (!phone) return '';
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 6) return '••••••';
+  const prefix = phone.slice(0, 6);
+  return `${prefix} •• •• ••`;
+};
 import { useToast } from '../context/ToastContext';
 import { useFavorites, useApi } from '../hooks/useApi';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -251,7 +260,10 @@ const ArtisanProfile = () => {
                   )}
                   {artisan.user?.phone && (
                     <span className="flex items-center gap-1.5 text-xs text-navy bg-white/10 px-2.5 py-0.5 rounded-full">
-                      <i className="fa-solid fa-phone text-bordeaux"></i> {artisan.user.phone}
+                      <i className="fa-solid fa-phone text-bordeaux"></i>{' '}
+                      {me?.id === artisan.user?.id || me?.role === 'admin'
+                        ? artisan.user.phone
+                        : maskPhone(artisan.user.phone)}
                     </span>
                   )}
                   <span className="flex items-center gap-1.5 text-xs text-navy bg-white/10 px-2.5 py-0.5 rounded-full">

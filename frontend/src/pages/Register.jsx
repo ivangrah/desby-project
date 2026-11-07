@@ -38,6 +38,7 @@ const Register = () => {
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [city, setCity] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   // Artisan Specific Data
   const [bio, setBio] = useState('');
@@ -165,6 +166,10 @@ const Register = () => {
       errors.password_confirmation = ['Les mots de passe ne correspondent pas.'];
     }
 
+    if (!acceptedTerms) {
+      errors.accepted_terms = ['Vous devez accepter les conditions d\'utilisation et la politique de confidentialité.'];
+    }
+
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -224,6 +229,7 @@ const Register = () => {
       password_confirmation: passwordConfirm,
       role: role,
       city: city,
+      accepted_terms: acceptedTerms,
     };
 
     if (role === 'artisan') {
@@ -470,6 +476,21 @@ const Register = () => {
                 className={inputClass('password_confirmation')}
               /></IconField>
               <FieldError errors={fieldErrors} field="password_confirmation" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => { setAcceptedTerms(e.target.checked); if (e.target.checked) clearFieldError('accepted_terms'); }}
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-navy/20 text-bordeaux focus:ring-bordeaux"
+                />
+                <span className="text-xs text-navy/70 leading-relaxed">
+                  J'accepte les <Link to="/guide" className="text-bordeaux font-semibold hover:underline">conditions d'utilisation</Link> et la{' '}
+                  <Link to="/guide" className="text-bordeaux font-semibold hover:underline">politique de confidentialité</Link> de Desby.
+                </span>
+              </label>
+              <FieldError errors={fieldErrors} field="accepted_terms" />
             </div>
           </div>
         )}
