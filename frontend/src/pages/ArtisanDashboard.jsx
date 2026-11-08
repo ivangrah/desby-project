@@ -17,6 +17,7 @@ import StatsPanel from '../components/artisan/StatsPanel';
 import ReviewsPanel from '../components/artisan/ReviewsPanel';
 import AvatarUploader from '../components/AvatarUploader';
 import ReferralCard from '../components/ReferralCard';
+import DesbyCard from '../components/DesbyCard';
 import DangerZone from '../components/DangerZone';
 import SubscriptionManager from '../components/SubscriptionManager';
 import GuideView from '../components/GuideView';
@@ -602,6 +603,10 @@ const ArtisanDashboard = () => {
       {currentTab === 'reviews' && <ReviewsPanel />}
 
       {/* ============ PROFIL ============ */}
+      {currentTab === 'profile' && (
+        <div className="mb-6"><DesbyCard /></div>
+      )}
+
       {currentTab === 'profile' && (
         <form onSubmit={saveProfile} className="card max-w-3xl space-y-6">
           <h3 className="font-heading text-xl font-bold">Mon profil technicien</h3>

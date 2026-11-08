@@ -109,7 +109,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
         Route::get('/availabilities', [AvailabilityController::class, 'mine']);
         Route::put('/availabilities', [AvailabilityController::class, 'sync']);
         Route::get('/stats', [ArtisanStatsController::class, 'show']);
-        Route::get('/health', [ArtisanStatsController::class, 'health']);
+        Route::get('/health', [ArtisanStatsController::class, 'health'])->middleware('throttle:60,1');
         Route::get('/reviews', [ArtisanStatsController::class, 'reviews']);
         Route::post('/boost', [ArtisanStatsController::class, 'boost']);
         // Disponibilité en direct : visible immédiatement dans la recherche
@@ -124,7 +124,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     // Réservations (Bookings) — la création exige une identité vérifiée
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::get('/loyalty', [BookingController::class, 'loyalty']);
-    Route::get('/referrals/me', [ReferralController::class, 'me']);
+    Route::get('/referrals/me', [ReferralController::class, 'me'])->middleware('throttle:60,1');
     Route::get('/account/export', [AccountController::class, 'export'])->middleware('throttle:10,1');
     Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');
     Route::post('/bookings', [BookingController::class, 'store'])->middleware(['kyc.verified', 'throttle:bookings']);
@@ -147,15 +147,15 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/bookings/{booking}/entry-code/request', [EntryCodeController::class, 'requestCode'])->middleware('throttle:10,1');
 
     // Fil d'actu
-    Route::get('/feed', [PostController::class, 'index']);
+    Route::get('/feed', [PostController::class, 'index'])->middleware('throttle:90,1');
     Route::post('/posts', [PostController::class, 'store'])->middleware('throttle:10,1');
     Route::post('/posts/{post}/like', [PostController::class, 'like'])->middleware('throttle:60,1');
-    Route::delete('/posts/{post}', [PostController::class, 'destroy']);
+    Route::delete('/posts/{post}', [PostController::class, 'destroy'])->middleware('throttle:30,1');
     Route::get('/clients/{user}/reliability', [ClientReviewController::class, 'reliability'])->middleware('throttle:60,1');
 
     // Demande de devis publique
     Route::post('/quote-requests', [QuoteRequestController::class, 'store'])->middleware('throttle:30,1');
-    Route::get('/quote-requests/mine', [QuoteRequestController::class, 'mine']);
+    Route::get('/quote-requests/mine', [QuoteRequestController::class, 'mine'])->middleware('throttle:60,1');
     Route::post('/quote-requests/{quoteRequest}/cancel', [QuoteRequestController::class, 'cancel'])->middleware('throttle:30,1');
     Route::post('/quote-requests/{quoteRequest}/accept/{response}', [QuoteRequestController::class, 'accept'])->middleware('throttle:30,1');
     Route::get('/artisan/quote-requests', [QuoteRequestController::class, 'open'])->middleware(['throttle:60,1', 'kyc.verified']);
@@ -184,7 +184,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/payments/subscribe', [PaymentController::class, 'initiate'])->middleware('throttle:payments');
     Route::post('/bookings/{booking}/pay', [PaymentController::class, 'payBooking'])->middleware('throttle:payments');
     Route::post('/bookings/{booking}/pay-deposit', [DepositController::class, 'payDeposit'])->middleware('throttle:payments');
-    Route::get('/bookings/{booking}/intervention-report', [InterventionReportController::class, 'show']);
+    Route::get('/bookings/{booking}/intervention-report', [InterventionReportController::class, 'show'])->middleware('throttle:30,1');
 
     // Administration (Rôle: admin uniquement)
     Route::middleware('role:admin')->prefix('admin')->group(function () {
