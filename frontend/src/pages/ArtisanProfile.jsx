@@ -204,83 +204,100 @@ const ArtisanProfile = () => {
           )
         ) : (
           <>
-            {/* Header image + infos */}
-            <div className="rounded-2xl overflow-hidden mb-6">
-              {artisan.user?.avatar ? (
-                <img
-                  src={artisan.user.avatar}
-                  alt={artisan.user.first_name}
-                  className="w-full h-48 object-cover"
-                />
-              ) : (
-                <div
-                  className="w-full h-48 bg-vert-soft rounded-t-2xl flex items-center justify-center text-navy"
-                >
-                  {artisan.user?.first_name?.[0]}{artisan.user?.last_name?.[0]}
-                </div>
-              )}
-              <div className="p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
-                  <div>
-                    <h2 className="font-heading text-3xl font-bold text-white">{artisan.user?.first_name} {artisan.user?.last_name}</h2>
-                    <p className="text-navy/80 text-sm">{artisan.user?.city || 'Abidjan'}</p>
-                    <div className="flex gap-3 mt-2">
-                      {renderStars(artisan.average_rating || 0)}
-                      <span className="text-xs text-navy/60">({artisan.total_reviews || 0} avis)</span>
-                    </div>
+            {/* ===== Profil « CV » : photo complète + informations ===== */}
+            <div className="grid lg:grid-cols-12 gap-6 mb-6">
+              {/* Colonne photo (gauche) */}
+              <div className="lg:col-span-4 relative rounded-3xl overflow-hidden bg-navy shadow-card border border-navy/10 min-h-[26rem] sm:min-h-[30rem] flex flex-col">
+                {artisan.user?.avatar ? (
+                  <img
+                    src={artisan.user.avatar}
+                    alt={artisan.user?.first_name}
+                    className="absolute inset-0 h-full w-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center bg-navy">
+                    <span className="font-heading text-7xl font-extrabold text-white/90">{artisan.user?.first_name?.[0]}{artisan.user?.last_name?.[0]}</span>
                   </div>
+                )}
+                {/* Voile bas : lisibilité du nom */}
+                <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-navy/95 via-navy/55 to-transparent" />
+                {/* Badge vérifié flottant */}
+                {artisan.verification_status === 'verified' && (
+                  <span className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-vert px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-glow"><i className="fa-solid fa-shield-halved"></i>Vérifié</span>
+                )}
+                <div className="relative mt-auto p-6 text-white">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-sun">Technicien Desby</p>
+                  <h2 className="font-heading text-3xl sm:text-4xl font-extrabold leading-[1.05] mt-1">{artisan.user?.first_name}<br />{artisan.user?.last_name}</h2>
+                  <p className="mt-2 text-sm text-white/85 flex items-center gap-1.5"><i className="fa-solid fa-location-dot text-sun"></i>{artisan.user?.city || 'Abidjan'}</p>
+                  <div className="flex items-center gap-2 mt-3">
+                    {renderStars(artisan.average_rating || 0)}
+                    <span className="text-xs text-white/80"><strong className="text-white">{Number(artisan.average_rating || 0).toFixed(1)}</strong> · {artisan.total_reviews || 0} avis</span>
+                  </div>
+                </div>
+              </div>
 
-                  {/* Barre d'actions rapides (client seulement) */}
-                  {isClient && (
-                    <div className="flex gap-2 sm:flex-wrap">
-                      <button
-                        onClick={() => startConversation(artisan.user_id, navigate, toast)}
-                        className="btn-primary flex-1 sm:flex-auto py-3 text-sm font-semibold flex items-center justify-center gap-2"
-                      >
-                        <i className="fa-solid fa-comment-dots"></i> Discuter
-                      </button>
-                      <button
-                        onClick={() => setOpen(true)}
-                        className="rounded-full border-2 border-bordeaux text-bordeaux bg-white px-6 py-3 text-sm font-semibold hover:bg-bordeaux-soft hover:text-bordeaux transition-colors flex items-center justify-center gap-2 min-w-[110px]"
-                      >
-                        <i className="fa-solid fa-calendar-check text-bordeaux"></i> Réserver
-                      </button>
-                      <button
-                        onClick={handleToggleFav}
-                        className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${isFav ? 'bg-sun text-navy' : 'bg-white/10 text-white hover:bg-white/20'}`}
-                        title={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-                      >
-                        <i className={`fa-solid ${isFav ? 'fa-star' : 'fa-star'}`}></i>
-                      </button>
-                    </div>
-                  )}
+              {/* Colonne CV (droite) */}
+              <div className="lg:col-span-8 rounded-3xl bg-white text-navy p-6 sm:p-7 flex flex-col shadow-card border border-navy/5">
+                {/* Métiers */}
+                <div className="flex flex-wrap gap-2">
+                  {(artisan.categories || []).slice(0, 4).map((c) => (
+                    <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-bordeaux-soft text-bordeaux px-3.5 py-1.5 text-xs font-extrabold"><i className={`fa-solid ${c.icon || 'fa-screwdriver-wrench'} text-[10px]`}></i>{c.name}</span>
+                  ))}
                 </div>
 
-                <div className="flex flex-wrap gap-3 mt-3">
-                  {artisan.total_bookings > 0 && (
-                    <span className="flex items-center gap-1.5 text-xs font-bold text-vert bg-vert-soft px-2.5 py-0.5 rounded-full"><i className="fa-solid fa-briefcase"></i>{artisan.total_bookings} mission{artisan.total_bookings > 1 ? 's' : ''} conclue{artisan.total_bookings > 1 ? 's' : ''}</span>
-                  )}
-                  {artisan.badges?.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {artisan.badges.map((b) => (
-                        <span key={b.code} className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${b.color === 'vert' ? 'bg-vert-soft text-vert' : b.color === 'sun' ? 'bg-sun-soft text-navy' : 'bg-bordeaux-soft text-bordeaux'}`}>
-                          <i className={`fa-solid ${b.icon}`}></i> {b.label}
-                        </span>
-                      ))}
+                {/* Bio */}
+                <p className="mt-4 text-navy/75 leading-relaxed">{artisan.bio || 'Ce technicien n’a pas encore rédigé sa présentation.'}</p>
+
+                {/* Chiffres-clés façon CV */}
+                <div className="grid grid-cols-3 gap-3 sm:gap-4 mt-6 border-t border-navy/10 pt-6">
+                  {[
+                    [String(artisan.experience_years || 0), 'Années d’expérience'],
+                    [String(artisan.total_bookings || 0), 'Missions conclues'],
+                    [artisan.guarantee ? '30 j' : '—', 'Garantie incluse'],
+                  ].map(([v, l]) => (
+                    <div key={l} className="rounded-2xl bg-vert-pale border border-vert-line px-3 py-4 text-center">
+                      <div className="font-heading text-2xl sm:text-3xl font-extrabold text-bordeaux">{v}</div>
+                      <div className="text-[10px] sm:text-[11px] text-navy/55 font-semibold mt-1">{l}</div>
                     </div>
-                  )}
-                  {artisan.user?.phone && (
-                    <span className="flex items-center gap-1.5 text-xs text-navy bg-white/10 px-2.5 py-0.5 rounded-full">
-                      <i className="fa-solid fa-phone text-bordeaux"></i>{' '}
-                      {me?.id === artisan.user?.id || me?.role === 'admin'
-                        ? artisan.user.phone
-                        : maskPhone(artisan.user.phone)}
+                  ))}
+                </div>
+
+                {/* Badges */}
+                <div className="flex flex-wrap gap-2 mt-5 text-[11px]">
+                  {(artisan.badges || []).map((b) => (
+                    <span key={b.code} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ${b.color === 'vert' ? 'bg-vert-soft text-vert' : b.color === 'sun' ? 'bg-sun-soft text-navy' : 'bg-bordeaux-soft text-bordeaux'}`}>
+                      <i className={`fa-solid ${b.icon}`}></i>{b.label}
                     </span>
+                  ))}
+                  {artisan.total_bookings > 0 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-navy text-white px-3 py-1.5 font-bold"><i className="fa-solid fa-briefcase text-sun"></i>{artisan.total_bookings} mission{artisan.total_bookings > 1 ? 's' : ''}</span>
                   )}
-                  <span className="flex items-center gap-1.5 text-xs text-navy bg-white/10 px-2.5 py-0.5 rounded-full">
-                    <i className="fa-solid fa-location-dot text-bordeaux"></i> {artisan.intervention_zones?.length ? artisan.intervention_zones.join(', ') : artisan.user?.city || 'Abidjan'}
-                  </span>
                 </div>
+
+                {/* Boutons d'action (client seulement) */}
+                {isClient && (
+                  <div className="flex flex-col sm:flex-row gap-3 mt-7">
+                    <button
+                      onClick={() => startConversation(artisan.user_id, navigate, toast)}
+                      className="btn-primary flex-1 py-4 text-base font-bold flex items-center justify-center gap-2"
+                    >
+                      <i className="fa-solid fa-comment-dots"></i> Discuter avec {artisan.user?.first_name}
+                    </button>
+                    <button
+                      onClick={() => setOpen(true)}
+                      className="flex-1 rounded-full bg-navy text-white py-4 text-base font-bold hover:bg-bordeaux transition-colors flex items-center justify-center gap-2"
+                    >
+                      <i className="fa-solid fa-calendar-check"></i> Réserver
+                    </button>
+                    <button
+                      onClick={handleToggleFav}
+                      className={`w-16 h-16 sm:w-14 sm:h-14 self-center sm:self-auto shrink-0 rounded-2xl flex items-center justify-center transition-all ${isFav ? 'bg-sun text-navy' : 'border-2 border-navy/10 text-navy/60 hover:border-bordeaux hover:text-bordeaux'}`}
+                      aria-label={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                    >
+                      <i className="fa-solid fa-star text-xl"></i>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
