@@ -78,7 +78,7 @@ class QuoteRequestController extends Controller
         }
 
         $profile = $user->artisanProfile;
-        if (!$profile || !$profile->is_approved) {
+        if (!$this->artisanValidated($user)) {
             return response()->json(['message' => 'Votre profil doit être validé pour voir les demandes de devis.'], 403);
         }
 
@@ -114,8 +114,7 @@ class QuoteRequestController extends Controller
             return response()->json(['message' => 'Réservé aux techniciens.'], 403);
         }
 
-        $profile = $user->artisanProfile;
-        if (!$profile || !$profile->is_approved) {
+        if (!$this->artisanValidated($user)) {
             return response()->json(['message' => 'Votre profil doit être validé pour répondre.'], 403);
         }
 

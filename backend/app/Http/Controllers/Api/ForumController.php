@@ -160,8 +160,7 @@ class ForumController extends Controller
         $user = $request->user();
         abort_if(!$user || $user->role !== 'artisan', 403, 'Réservé aux techniciens.');
 
-        $profile = $user->artisanProfile;
-        if (!$profile || !$profile->is_approved) {
+        if (!$this->artisanValidated($user)) {
             return response()->json(['message' => 'Votre profil doit être validé pour participer au forum.'], 403);
         }
 
@@ -198,8 +197,7 @@ class ForumController extends Controller
         $user = $request->user();
         abort_if(!$user || $user->role !== 'artisan', 403, 'Réservé aux techniciens.');
 
-        $profile = $user->artisanProfile;
-        if (!$profile || !$profile->is_approved) {
+        if (!$this->artisanValidated($user)) {
             return response()->json(['message' => 'Votre profil doit être validé pour répondre.'], 403);
         }
 

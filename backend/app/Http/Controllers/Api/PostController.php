@@ -60,7 +60,7 @@ class PostController extends Controller
         if ($user->role !== 'artisan') {
             return response()->json(['message' => 'Seuls les techniciens peuvent publier.'], 403);
         }
-        if (!optional($user->artisanProfile)->is_approved) {
+        if (!$this->artisanValidated($user)) {
             return response()->json(['message' => 'Votre profil doit être validé pour publier.'], 403);
         }
 
