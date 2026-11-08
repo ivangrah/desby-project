@@ -225,6 +225,9 @@ const Search = () => {
                   <i className="fa-solid fa-location-dot absolute left-4 top-1/2 -translate-y-1/2 text-vert text-sm"></i>
                   <input id="f-city" list="city-suggestions" type="text" placeholder="Cocody, Bouaké…" value={city} onChange={(e) => { resetPage(); setCity(e.target.value); }} className="input-field !pl-11 !py-2.5 text-sm" />
                 </div>
+                <datalist id="city-suggestions">
+                  {ALL_PLACES.map((c) => <option key={c} value={c} />)}
+                </datalist>
               </div>
 
               {/* Note minimale : étoiles cliquables */}
@@ -317,7 +320,7 @@ const Search = () => {
                   className="card card-accent group border border-vert-soft flex flex-col justify-between p-6 bg-white relative"
                 >
                   {user?.role === 'client' && (
-                    <button onClick={(e) => toggleFav(e, artisan.user_id)} className={`absolute top-3 left-3 h-9 w-9 rounded-full z-10 transition-all active:scale-90 ${favIds.includes(artisan.user_id) ? 'bg-bordeaux text-white' : 'bg-white text-navy/40 shadow-soft hover:text-bordeaux'}`} aria-label="Favori">
+                    <button onClick={() => toggleFav(artisan.user_id)} className={`absolute top-3 left-3 h-9 w-9 rounded-full z-10 transition-all active:scale-90 ${favIds.includes(artisan.user_id) ? 'bg-bordeaux text-white' : 'bg-white text-navy/40 shadow-soft hover:text-bordeaux'}`} aria-label="Favori">
                       <i className={`fa-${favIds.includes(artisan.user_id) ? 'solid' : 'regular'} fa-heart`}></i>
                     </button>
                   )}

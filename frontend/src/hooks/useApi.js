@@ -142,7 +142,7 @@ export const useFavorites = () => {
   const [favIds, setFavIds] = useState([]);
 
   useEffect(() => {
-    get('/favorites/ids').then((r) => setFavIds(r?.data?.ids || [])).catch(() => setFavIds([]));
+    get('/favorites/ids').then((r) => setFavIds(r?.ids || [])).catch(() => setFavIds([]));
   }, [get]);
 
   const toggle = (artisanId) => {
