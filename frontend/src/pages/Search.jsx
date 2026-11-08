@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import { useCategories, useFavorites } from '../hooks/useApi';
 import { getCategoryIcon } from '../utils/iconHelper';
 import api, { errorMessage } from '../services/api';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 const BADGE_COLOR = {
   vert: 'bg-vert-soft text-vert',
