@@ -172,7 +172,17 @@ class KycController extends Controller
         $kyc->user->forceFill([
             'kyc_status' => $approved ? 'approved' : 'rejected',
             'kyc_verified_at' => $approved ? now() : null,
+            'is_verified' => $approved,
         ])->save();
+
+        // KYC = source de vérité : une identité vérifiée valide aussi le profil artisan
+        $artisanProfile = $kyc->user?->artisanProfile;
+        if ($artisanProfile) {
+            $artisanProfile->forceFill($approved
+                ? ['is_approved' => true, 'verification_status' => 'verified', 'approved_at' => now()]
+                : ['is_approved' => false, 'verification_status' => 'rejected']
+            )->save();
+        }
 
         Notifier::send($kyc->user, 'kyc.' . ($approved ? 'approved' : 'rejected'),
             $approved ? 'Identité vérifiée' : 'Vérification refusée',
