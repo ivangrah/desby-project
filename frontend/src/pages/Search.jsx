@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCategories, useFavorites } from '../hooks/useApi';
 import { getCategoryIcon } from '../utils/iconHelper';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 const BADGE_COLOR = {
   vert: 'bg-vert-soft text-vert',
@@ -341,17 +342,7 @@ const Search = () => {
                   <div className="space-y-4">
                     {/* Header info */}
                     <div className="flex items-center space-x-3">
-                      {artisan.user?.avatar ? (
-                        <img
-                          src={artisan.user.avatar}
-                          alt="Avatar"
-                          className="h-12 w-12 rounded-full border border-bordeaux/20 object-cover shrink-0"
-                        />
-                      ) : (
-                        <div className="h-12 w-12 bg-vert-soft rounded-full flex items-center justify-center font-bold text-navy tracking-wider border border-vert-line shrink-0">
-                          {artisan.user.first_name[0]}{artisan.user.last_name[0]}
-                        </div>
-                      )}
+                      <img src={artisan.user?.avatar || DEFAULT_AVATAR} alt={`${artisan.user.first_name} ${artisan.user.last_name}`} className="h-12 w-12 rounded-full border border-bordeaux/20 object-cover shrink-0 bg-white" />
                       <div>
                         <h4 className="font-heading text-lg font-bold text-navy leading-tight">
                           {artisan.user.first_name} {artisan.user.last_name}

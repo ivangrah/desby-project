@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { SkeletonTable } from '../ui/Skeleton';
 import { Section, Table, Pagination, Pill, Empty, Modal, Field, useDebounced, fdate, fdatetime } from './ui';
+import { DEFAULT_AVATAR } from '../../constants/avatar';
 
 const ROLE_TONE = { admin: 'navy', artisan: 'bordeaux', client: 'neutral' };
 const EMPTY = { first_name: '', last_name: '', email: '', phone: '+225', role: 'client', city: '', password: '' };
@@ -105,7 +106,7 @@ export default function UsersAdmin() {
             {rows.map((u) => (
               <tr key={u.id} className="hover:bg-vert-pale/60 transition-colors">
                 <td className="px-3 py-3"><button onClick={() => openDetail(u)} className="flex items-center gap-3 text-left group">
-                  {u.avatar ? <img src={u.avatar} alt="" className="h-10 w-10 rounded-xl object-cover" /> : <span className="h-10 w-10 rounded-xl bg-navy text-white flex items-center justify-center font-heading font-bold text-sm">{u.first_name[0]}{u.last_name[0]}</span>}
+                  <img src={u.avatar || DEFAULT_AVATAR} alt="" className="h-10 w-10 rounded-xl object-cover" />
                   <span><span className="font-semibold block group-hover:text-bordeaux">{u.first_name} {u.last_name}</span><span className="text-xs text-navy/40">{u.city || '—'}</span></span>
                 </button></td>
                 <td className="px-3 py-3"><Pill tone={ROLE_TONE[u.role]}>{u.role}</Pill></td>

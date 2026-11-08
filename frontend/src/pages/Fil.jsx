@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api, { errorMessage } from '../services/api';
 import { Skeleton } from '../components/ui/Skeleton';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 // Fil d'actu des techniciens : réalisations, chantiers récents, likes
 const timeAgo = (iso) => {
@@ -147,9 +148,7 @@ export default function Fil() {
               return (
                 <motion.article layout key={p.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={{ duration: .35 }} className="card">
                   <div className="flex items-start gap-3">
-                    {p.artisan.avatar
-                      ? <img src={p.artisan.avatar} alt="" className="h-11 w-11 rounded-2xl object-cover" />
-                      : <div className="h-11 w-11 rounded-2xl bg-bordeaux-soft text-bordeaux flex items-center justify-center font-heading font-extrabold text-sm">{p.artisan.first_name?.[0]}{p.artisan.last_name?.[0]}</div>}
+                    <img src={p.artisan.avatar || DEFAULT_AVATAR} alt="" className="h-11 w-11 rounded-2xl object-cover" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link to={`/artisans/${p.artisan.id}`} className="font-heading font-bold hover:text-bordeaux transition-colors">{p.artisan.first_name} {p.artisan.last_name}</Link>

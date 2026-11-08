@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext';
 import QRCode from 'qrcode';
 import { toPng } from 'html-to-image';
 import logo from '../assets/logo.png';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 // Carte Desby — navy/or, style business card. Aperçu en direct (scale responsive), export PNG au clic.
 const CARD_W = 1050;
@@ -122,7 +123,6 @@ export default function DesbyCard() {
   // Avatar EN DIRECT depuis user (avant le miroir /artisan/card serait stale)
   const rawAvatar = user?.avatar || card.avatar;
   const avatar = rawAvatar ? rawAvatar.replace(/^https?:\/\/[^/]+/i, '') : null;
-  const initials = `${(user?.first_name || card.first_name || '?')[0]}${(user?.last_name || card.last_name || '')[0]}`.toUpperCase();
 
   return (
     <div className="card space-y-4">
@@ -171,7 +171,7 @@ export default function DesbyCard() {
                 <div style={{ position: 'absolute', inset: -9, borderRadius: '50%', border: `3px solid ${GOLD}` }} />
                 {avatar
                   ? <img src={avatar} alt="" width="150" height="150" crossOrigin="anonymous" style={{ width: 150, height: 150, borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
-                  : <div style={{ width: 150, height: 150, borderRadius: '50%', background: '#1e2f56', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, fontWeight: 800, color: GOLD }}>{initials}</div>}
+                  : <img src={DEFAULT_AVATAR} alt="" width="150" height="150" style={{ width: 150, height: 150, borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />}
                 <div style={{ position: 'absolute', bottom: 2, right: 2, width: 38, height: 38, borderRadius: '50%', background: '#1F7A4D', border: `3px solid ${NAVY}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9.5 7.5 13.8 15 5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </div>

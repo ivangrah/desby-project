@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { SkeletonStats, Skeleton } from '../ui/Skeleton';
 import { StatTile, Section, fcfa, Pill, fdate } from './ui';
 import { downloadPdf } from '../artisan/InvoiceList';
+import { DEFAULT_AVATAR } from '../../constants/avatar';
 
 // Couleurs par série (donut abonnements)
 const SERIES = ['#6B1D2F', '#F2A33A', '#1F7A4D', '#0B1A33', '#B85C38', '#8B263E'];
@@ -196,7 +197,7 @@ export default function AdminOverview({ goTo }) {
           <div className="space-y-3">
             {s.recent_users.map((u) => (
               <div key={u.id} className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-navy text-white flex items-center justify-center font-heading font-bold text-sm">{u.first_name[0]}{u.last_name[0]}</div>
+                <img src={u.avatar || DEFAULT_AVATAR} alt="" className="h-10 w-10 rounded-xl object-cover" />
                 <div className="flex-1 min-w-0"><div className="font-semibold text-sm truncate">{u.first_name} {u.last_name}</div><div className="text-xs text-navy/40">{fdate(u.created_at)}</div></div>
                 <Pill tone={u.role === 'artisan' ? 'bordeaux' : u.role === 'admin' ? 'navy' : 'neutral'}>{u.role === 'artisan' ? 'technicien' : u.role}</Pill>
               </div>

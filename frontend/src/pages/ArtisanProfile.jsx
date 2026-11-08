@@ -16,6 +16,7 @@ import { useFavorites, useApi } from '../hooks/useApi';
 import { Skeleton } from '../components/ui/Skeleton';
 import NotFound from './errors/NotFound';
 import { gsap } from 'gsap';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 const DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const TABS = [['about', 'À propos'], ['portfolio', 'Portfolio'], ['pricing', 'Tarifs'], ['reviews', 'Avis']];
@@ -233,9 +234,7 @@ const ArtisanProfile = () => {
                       <span className="text-xs text-navy/50">({artisan.total_reviews || 0} avis)</span>
                     </div>
                   </div>
-                  {artisan.user?.avatar && (
-                    <img src={artisan.user.avatar} alt="" className="h-36 w-36 rounded-2xl object-cover ring-4 ring-white shadow-card" />
-                  )}
+                  <img src={artisan.user?.avatar || DEFAULT_AVATAR} alt="" className="h-36 w-36 rounded-2xl object-cover ring-4 ring-white shadow-card" />
                 </div>
                 <p className="text-sm text-navy/65 leading-relaxed mt-4">{artisan.bio || 'Ce artisan n’a pas encore renseigné de présentation.'}</p>
                 {canAct && (
@@ -305,7 +304,7 @@ const ArtisanProfile = () => {
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-64 sm:w-72 h-64 sm:h-72 rounded-full bg-gradient-to-br from-vert-soft via-vert-pale to-sun-soft blur-2xl" />
                   {artisan.user?.avatar
                     ? <img src={artisan.user.avatar} alt={`${artisan.user?.first_name} ${artisan.user?.last_name}`} className="relative h-full w-auto max-w-full object-contain object-bottom drop-shadow-2xl" />
-                    : <img src="/workers/worker-helmet-yellow.png" alt="Technicien Desby" className="relative h-full w-auto max-w-full object-contain object-bottom drop-shadow-2xl" />}
+                    : <div className="relative h-48 w-48 sm:h-64 sm:w-64 lg:h-72 lg:w-72 rounded-full overflow-hidden ring-8 ring-white/90 shadow-2xl"><img src={DEFAULT_AVATAR} alt="Technicien Desby" className="h-full w-full object-cover object-top" /></div>}
                   {/* Badge ville */}
                   <span className="absolute top-2 right-2 sm:-right-2 inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-navy bg-white/95 ring-1 ring-bordeaux/20 px-3 py-1.5 rounded-full shadow-soft"><i className="fa-solid fa-location-dot text-bordeaux"></i>{artisan.user?.city || 'Abidjan'}</span>
 
@@ -444,9 +443,9 @@ const ArtisanProfile = () => {
                     <div key={r.id} className="p-4 rounded-2xl border border-navy/10 bg-white shadow-soft">
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <span className="h-9 w-9 rounded-full bg-bordeaux-soft text-bordeaux flex items-center justify-center font-heading font-bold text-xs uppercase">{r.client_name?.[0]}</span>
+                          <img src={r.client?.avatar || DEFAULT_AVATAR} alt="" className="h-9 w-9 rounded-full object-cover ring-1 ring-navy/10" />
                           <div>
-                            <div className="font-semibold text-sm">{r.client_name}</div>
+                            <div className="font-semibold text-sm">{[r.client?.first_name, r.client?.last_name].filter(Boolean).join(' ') || 'Client vérifié'}</div>
                             <div className="text-[11px] text-navy/45">{r.created_at ? new Date(r.created_at).toLocaleDateString('fr-FR', { dateStyle: 'long' }) : ''}</div>
                           </div>
                         </div>

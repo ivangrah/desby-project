@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { DEFAULT_AVATAR } from '../../constants/avatar';
 
 const Stars = ({ n }) => <span className="text-sun">{[1, 2, 3, 4, 5].map((i) => <i key={i} className={`fa-${i <= n ? 'solid' : 'regular'} fa-star text-sm`}></i>)}</span>;
 
@@ -42,7 +43,7 @@ export default function ReviewsPanel() {
         <div key={r.id} className="card space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl bg-navy text-white flex items-center justify-center font-heading font-bold">{r.client.first_name[0]}{r.client.last_name[0]}</div>
+              <img src={r.client?.avatar || DEFAULT_AVATAR} alt="" className="h-11 w-11 rounded-xl object-cover" />
               <div>
                 <div className="font-semibold">{r.client.first_name} {r.client.last_name}</div>
                 <div className="text-xs text-navy/40">{new Date(r.created_at).toLocaleDateString('fr-FR')} {r.booking?.category && `· ${r.booking.category.name}`}</div>

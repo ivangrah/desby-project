@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import api, { errorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 // Photo de profil : envoi d'un vrai fichier (aperçu immédiat, 2 Mo max)
 export default function AvatarUploader() {
@@ -34,16 +35,12 @@ export default function AvatarUploader() {
     } finally { setUploading(false); setStatus(null); }
   };
 
-  const src = preview || user.avatar;
+  const src = preview || user.avatar || DEFAULT_AVATAR;
 
   return (
     <div className="flex items-center gap-5">
       <div className="relative">
-        {src ? (
-          <img src={src} alt="Votre photo" className={`h-24 w-24 rounded-2xl object-cover ring-4 ring-white shadow-card transition-opacity duration-300 ${uploading ? 'opacity-50' : ''}`} />
-        ) : (
-          <div className="h-24 w-24 rounded-2xl bg-navy text-white flex items-center justify-center font-heading text-3xl font-bold shadow-card">{user.first_name[0]}{user.last_name[0]}</div>
-        )}
+        <img src={src} alt="Votre photo" className={`h-24 w-24 rounded-2xl object-cover ring-4 ring-white shadow-card transition-opacity duration-300 ${uploading ? 'opacity-50' : ''}`} />
         {uploading && (
           <>
             {/* Barre de progression animée */}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { Skeleton } from '../ui/Skeleton';
+import { DEFAULT_AVATAR } from '../../constants/avatar';
 
 const STATUS_LABEL = { open: ['Ouverte', 'bg-sun-soft text-sun-dark'], closed: ['Devis accepté', 'bg-vert-soft text-vert'], cancelled: ['Annulée', 'bg-navy/10 text-navy/50'] };
 
@@ -149,9 +150,7 @@ export default function ClientQuoteRequests() {
                     <div className="mt-3 divide-y divide-navy/5 border-t border-navy/5">
                       {r.responses.map((res) => (
                         <div key={res.id} className="py-3 flex flex-wrap items-center gap-3">
-                          <span className="h-10 w-10 rounded-full bg-vert-soft text-vert flex items-center justify-center font-bold text-sm">
-                            {res.artisan?.first_name?.[0]}{res.artisan?.last_name?.[0]}
-                          </span>
+                          <img src={res.artisan?.avatar || DEFAULT_AVATAR} alt="" className="h-10 w-10 rounded-full object-cover ring-1 ring-navy/10" />
                           <div className="flex-1 min-w-[180px]">
                             <div className="text-sm font-semibold">{res.artisan?.first_name} {res.artisan?.last_name}</div>
                             <div className="text-xs text-navy/55">{res.amount ? <>Proposition : <strong className="text-bordeaux">{Number(res.amount).toLocaleString('fr-FR')} FCFA</strong></> : 'Devis sur étude'}</div>

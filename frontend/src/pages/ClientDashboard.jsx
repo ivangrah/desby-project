@@ -19,6 +19,7 @@ import KycBanner from '../components/KycBanner';
 import LoyaltyCard from '../components/LoyaltyCard';
 import KycModal from '../components/KycModal';
 import { getCategoryEmojiFallback } from '../utils/iconHelper';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 const TABS = [
   { id: 'overview', label: "Vue d'ensemble" },
@@ -391,9 +392,7 @@ const ClientDashboard = () => {
             <div className="card !bg-bordeaux brand-surface-bordeaux text-white !p-6">
               <div className="text-[10px] font-bold uppercase tracking-[.22em] text-sun">Client vérifié</div>
               <div className="flex items-center gap-4 mt-2">
-                {user.avatar
-                  ? <img src={user.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-white/25" />
-                  : <div className="h-14 w-14 rounded-2xl bg-sun text-navy flex items-center justify-center font-heading text-xl font-extrabold">{user.first_name?.[0]}{user.last_name?.[0]}</div>}
+                <img src={user.avatar || DEFAULT_AVATAR} alt="" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-white/25" />
                 <div className="min-w-0">
                   <div className="font-heading text-xl font-bold leading-tight truncate">{user.first_name} {user.last_name?.[0]}.</div>
                   <div className="text-xs text-white/70">{user.city || 'Abidjan'}{user.created_at ? ` · membre depuis ${new Date(user.created_at).getFullYear()}` : ''}</div>
@@ -557,7 +556,7 @@ const ClientDashboard = () => {
               <div key={a.id} className="card card-accent group relative">
                 <button onClick={() => removeFavorite(a.id)} className="absolute top-4 right-4 h-9 w-9 rounded-full bg-bordeaux-soft text-bordeaux hover:bg-bordeaux hover:text-white transition-colors" aria-label="Retirer des favoris"><i className="fa-solid fa-heart"></i></button>
                 <div className="flex items-center gap-3">
-                  {a.avatar ? <img src={a.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <div className="h-14 w-14 rounded-2xl bg-navy text-white flex items-center justify-center font-heading font-bold text-lg">{a.first_name[0]}{a.last_name[0]}</div>}
+                  <img src={a.avatar || DEFAULT_AVATAR} alt="" className="h-14 w-14 rounded-2xl object-cover" />
                   <div><div className="font-heading font-bold text-lg leading-tight">{a.first_name} {a.last_name}</div><div className="text-xs text-navy/50">{(a.artisan_profile?.categories || []).map((c) => c.name).join(' · ') || 'Technicien'}</div></div>
                 </div>
                 <div className="flex items-center justify-between mt-5 pt-4 border-t border-navy/5 text-sm">

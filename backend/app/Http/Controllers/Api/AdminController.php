@@ -107,7 +107,7 @@ class AdminController extends Controller
             'gmv_total' => (int) (clone $paid)->sum('amount'),
             'paid_subs_total' => \App\Models\Subscription::where('status', 'active')->where('plan', '!=', 'free')->where('expires_at', '>', now())->count(),
             'churned_30d' => \App\Models\Subscription::whereNotNull('cancelled_at')->where('cancelled_at', '>=', now()->subDays(30))->count(),
-            'recent_users' => User::latest()->limit(5)->get(['id', 'first_name', 'last_name', 'role', 'created_at']),
+            'recent_users' => User::latest()->limit(5)->get(['id', 'first_name', 'last_name', 'role', 'created_at', 'avatar']),
         ]);
     }
 

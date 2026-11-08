@@ -3,6 +3,7 @@ import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { Skeleton } from '../ui/Skeleton';
+import { DEFAULT_AVATAR } from '../../constants/avatar';
 
 // Forum techniciens — layout 3 colonnes inspiré de « Bootstrap Forum »
 // Gauche : forums · Centre : fil · Droite : contributeurs / recommandés
@@ -209,7 +210,7 @@ export default function ForumPanel() {
         {filtered?.map((t) => (
           <article key={t.id} className="card group">
             <div className="flex items-start gap-3">
-              {t.artisan?.avatar ? <img src={t.artisan.avatar} alt="" className="h-10 w-10 rounded-xl object-cover shrink-0" /> : <div className="h-10 w-10 rounded-xl bg-bordeaux-soft text-bordeaux flex items-center justify-center font-bold text-[11px] shrink-0">{t.artisan?.first_name?.[0]}{t.artisan?.last_name?.[0]}</div>}
+              <img src={t.artisan?.avatar || DEFAULT_AVATAR} alt="" className="h-10 w-10 rounded-xl object-cover shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold truncate">{t.artisan?.first_name} {t.artisan?.last_name?.[0]}.</span>
@@ -240,7 +241,7 @@ export default function ForumPanel() {
             {contributors.length === 0 && <p className="text-xs text-navy/40 py-3 text-center">Soyez le premier contributeur.</p>}
             {contributors.map((c) => (
               <div key={c.id} className="flex items-center gap-3 py-2">
-                {c.avatar ? <img src={c.avatar} alt="" className="h-9 w-9 rounded-full object-cover ring-1 ring-navy/5" /> : <div className="h-9 w-9 rounded-full bg-bordeaux-soft text-bordeaux flex items-center justify-center font-bold text-[10px]">{c.name.split(' ').map(w => w[0]).slice(0, 2).join('')}</div>}
+                <img src={c.avatar || DEFAULT_AVATAR} alt="" className="h-9 w-9 rounded-full object-cover ring-1 ring-navy/5" />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold truncate">{c.name}</div>
                   <div className="text-[10px] text-navy/45">{c.count} contribution{c.count > 1 ? 's' : ''}</div>
@@ -336,7 +337,7 @@ export default function ForumPanel() {
                   {replies?.length === 0 && <p className="text-xs text-navy/45 py-4 text-center">Pas encore de réponse.</p>}
                   {replies?.map((r) => (
                     <div key={r.id} className="py-2.5 flex items-start gap-2.5">
-                      {r.artisan?.avatar ? <img src={r.artisan.avatar} alt="" className="h-8 w-8 rounded-lg object-cover" /> : <div className="h-8 w-8 rounded-lg bg-bordeaux-soft text-bordeaux flex items-center justify-center font-bold text-[10px]">{r.artisan?.first_name?.[0]}{r.artisan?.last_name?.[0]}</div>}
+                      <img src={r.artisan?.avatar || DEFAULT_AVATAR} alt="" className="h-8 w-8 rounded-lg object-cover" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] font-bold">{r.artisan?.first_name} {r.artisan?.last_name?.[0]}.</span>

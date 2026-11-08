@@ -4,6 +4,7 @@ import api, { errorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { SkeletonList } from './ui/Skeleton';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 const since = (d) => {
   if (!d) return '';
@@ -75,7 +76,7 @@ export default function ContactsPanel() {
           {shown.map((c) => (
             <div key={c.id} className="card card-accent group flex flex-col">
               <div className="flex items-start gap-3">
-                {c.avatar ? <img src={c.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover" /> : <div className="h-14 w-14 rounded-2xl bg-navy text-white flex items-center justify-center font-heading font-bold text-lg">{c.first_name[0]}{c.last_name[0]}</div>}
+                <img src={c.avatar || DEFAULT_AVATAR} alt="" className="h-14 w-14 rounded-2xl object-cover" />
                 <div className="min-w-0 flex-1">
                   <div className="font-heading font-bold text-lg leading-tight truncate">{c.first_name} {c.last_name}</div>
                   <div className="text-xs text-navy/50 truncate">{isClient ? ((c.categories || []).join(' · ') || 'Technicien') : 'Client'}{c.city ? ` · ${c.city}` : ''}</div>

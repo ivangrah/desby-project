@@ -24,6 +24,7 @@ import GuideView from '../components/GuideView';
 import GuideBanner from '../components/GuideBanner';
 import KycBanner from '../components/KycBanner';
 import KycModal from '../components/KycModal';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 const TABS = [
   { id: 'overview', label: "Vue d'ensemble" },
@@ -426,9 +427,7 @@ const ArtisanDashboard = () => {
             <div className="card !bg-navy text-white !p-6">
               <div className="text-[10px] font-bold uppercase tracking-[.22em] text-sun">Technicien vérifié</div>
               <div className="flex items-center gap-4 mt-2">
-                {user.avatar
-                  ? <img src={user.avatar} alt="" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-white/25" />
-                  : <div className="h-14 w-14 rounded-2xl bg-sun text-navy flex items-center justify-center font-heading text-xl font-extrabold">{user.first_name?.[0]}{user.last_name?.[0]}</div>}
+                <img src={user.avatar || DEFAULT_AVATAR} alt="" className="h-14 w-14 rounded-2xl object-cover ring-2 ring-white/25" />
                 <div className="min-w-0">
                   <div className="font-heading text-xl font-bold leading-tight truncate">{user.first_name} {user.last_name?.[0]}.</div>
                   <div className="text-xs text-white/70">{user.city || 'Abidjan'}{sub?.plan ? ` · formule ${sub.plan}` : ''}</div>

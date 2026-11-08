@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { safeUrl } from '../../utils/safeUrl';
+import { DEFAULT_AVATAR } from '../../constants/avatar';
 
 const DOC_LABELS = {
   cni: 'Carte Nationale d\'Identité',
@@ -96,13 +97,7 @@ export default function KycAdmin() {
             return (
             <div key={doc.id} className="card !p-5 flex items-center gap-4 hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => { setSelected(doc); setAction(null); setReason(''); }}>
               {/* Avatar */}
-              {doc.user?.avatar ? (
-                <img src={doc.user.avatar} alt="" className="h-12 w-12 rounded-xl object-cover shrink-0" />
-              ) : (
-                <div className="h-12 w-12 rounded-xl bg-navy text-white flex items-center justify-center font-bold shrink-0">
-                  {doc.user?.first_name?.[0]}{doc.user?.last_name?.[0]}
-                </div>
-              )}
+              <img src={doc.user?.avatar || DEFAULT_AVATAR} alt="" className="h-12 w-12 rounded-xl object-cover shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="font-heading font-bold truncate">{doc.user?.first_name} {doc.user?.last_name}</div>
                 <div className="text-xs text-navy/50">{doc.user?.email} · {doc.user?.role}</div>

@@ -5,6 +5,7 @@ import api, { errorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { safeUrl } from '../utils/safeUrl';
 import { useToast } from '../context/ToastContext';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 const REPLIES = ['Bonjour, je suis disponible.', 'Je passe demain, à quelle heure ?', 'Pouvez-vous envoyer une photo ?', 'Merci, à bientôt !'];
 const timeOf = (d) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -16,9 +17,9 @@ const OFFER_STATUS = {
   declined: ['Refusée ou remplacée', 'bg-red-50 text-red-600'],
 };
 
-const Avatar = ({ p, size = 'h-11 w-11' }) => (p.avatar
-  ? <img src={p.avatar} alt="" className={`${size} rounded-xl object-cover shrink-0`} />
-  : <div className={`${size} rounded-xl bg-navy text-white flex items-center justify-center font-heading font-bold text-sm shrink-0`}>{p.first_name[0]}{p.last_name[0]}</div>);
+const Avatar = ({ p, size = 'h-11 w-11' }) => (
+  <img src={p?.avatar || DEFAULT_AVATAR} alt="" className={`${size} rounded-xl object-cover shrink-0`} />
+);
 
 // Fenêtre « Nouvelle discussion » : contacts habituels + recherche
 function NewChat({ open, onClose, onPick, role }) {

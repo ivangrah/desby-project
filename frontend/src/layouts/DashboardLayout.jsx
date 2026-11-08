@@ -3,6 +3,7 @@ import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import logo from '../assets/logo.png';
 import NotificationBell from '../components/NotificationBell';
+import { DEFAULT_AVATAR } from '../constants/avatar';
 
 // Structure inspirée des maquettes « app fintech » : rail vertical d'icônes + barre haute avec recherche « ⌘K ».
 // Palette Desby inchangée (bordeaux / vert / soleil / crème).
@@ -117,7 +118,6 @@ const DashboardLayout = () => {
   const links = LINKS[user.role] || LINKS.client;
   const roleLabel = user.role === 'admin' ? 'Admin' : user.role === 'artisan' ? 'Technicien' : 'Client';
   const profilePath = user.role === 'admin' ? '/admin/dashboard' : user.role === 'artisan' ? '/artisan/dashboard/profile' : '/dashboard/profile';
-  const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`;
 
   return (
     <div className="flex h-screen brand-surface-strong dashboard-soft overflow-hidden">
@@ -168,9 +168,7 @@ const DashboardLayout = () => {
           </Link>
         </div>
         <div className="relative mx-4 mb-4 p-4 rounded-2xl bg-white/[.06] border border-white/10 flex items-center gap-3">
-          {user.avatar
-            ? <img src={user.avatar} alt="" className="h-11 w-11 rounded-xl object-cover" />
-            : <div className="h-11 w-11 rounded-xl bg-bordeaux-light flex items-center justify-center font-heading font-bold">{initials}</div>}
+          <img src={user.avatar || DEFAULT_AVATAR} alt="" className="h-11 w-11 rounded-xl object-cover" />
           <div className="min-w-0">
             <div className="font-semibold text-sm truncate">{user.first_name} {user.last_name}</div>
             <div className="text-[11px] uppercase tracking-widest text-sun font-bold">Espace {roleLabel}</div>
@@ -231,9 +229,7 @@ const DashboardLayout = () => {
               <i className="fa-solid fa-house"></i>
             </Link>
             <Link to={profilePath} title="Mon profil" className="flex items-center gap-1.5 sm:gap-2 h-10 pl-1.5 pr-1.5 sm:pr-3 rounded-2xl bg-gradient-to-br from-bordeaux to-[#4E1522] text-white shadow-glow hover:-translate-y-0.5 transition-all">
-              {user.avatar
-                ? <img src={user.avatar} alt="" className="h-8 w-8 rounded-xl object-cover ring-1 ring-white/40" />
-                : <span className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center font-heading text-xs font-extrabold">{initials}</span>}
+              <img src={user.avatar || DEFAULT_AVATAR} alt="" className="h-8 w-8 rounded-xl object-cover ring-1 ring-white/40" />
               <span className="hidden sm:flex flex-col items-start leading-tight">
                 <span className="text-[11px] font-extrabold max-w-[70px] lg:max-w-[90px] xl:max-w-[110px] truncate">{user.first_name} {user.last_name?.[0]}.</span>
                 <span className="text-[9px] font-bold uppercase tracking-widest text-sun">{roleLabel}</span>
