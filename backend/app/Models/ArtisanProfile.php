@@ -12,6 +12,19 @@ class ArtisanProfile extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        // Génère le public_id au moment de la création, si absent
+        static::creating(function (self $profile) {
+            if (empty($profile->public_id)) {
+                do {
+                    $code = 'DB-' . strtoupper(bin2hex(random_bytes(4)));
+                } while (self::where('public_id', $code)->exists());
+                $profile->public_id = $code;
+            }
+        });
+    }
+
     protected $fillable = [
         'user_id',
         'bio',

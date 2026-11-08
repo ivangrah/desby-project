@@ -144,14 +144,25 @@ const ArtisanDashboard = () => {
   }, []);
 
   // KYC status
+  const prevKycRef = React.useRef(kycStatus);
   const loadKyc = useCallback(async () => {
     try {
       const r = await api.get('/kyc/status');
-      setKycStatus(r.data.kyc_status);
+      setKycStatus((prev) => {
+        prevKycRef.current = prev;
+        return r.data.kyc_status;
+      });
       if (r.data.document?.rejection_reason) setKycRejectionReason(r.data.document.rejection_reason);
     } catch { /* silencieux */ }
   }, []);
   useEffect(() => { loadKyc(); }, [loadKyc]);
+
+  // Toast « Carte Desby prête » dès que le KYC bascule sur approved
+  React.useEffect(() => {
+    if (prevKycRef.current && prevKycRef.current !== 'approved' && kycStatus === 'approved') {
+      toast('Votre carte Desby est prête !', 'success');
+    }
+  }, [kycStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = async (fn, okMsg) => {
     setBusy(true);
