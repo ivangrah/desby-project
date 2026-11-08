@@ -147,6 +147,21 @@ class KycController extends Controller
 
         $approved = $data['action'] === 'approve';
 
+        // Auto-définir le selfie KYC comme avatar public si l'utilisateur n'en a pas déjà un
+        if ($approved && empty($kyc->user->avatar)) {
+            try {
+                if (Storage::disk('local')->exists($kyc->selfie_url)) {
+                    $ext = pathinfo($kyc->selfie_url, PATHINFO_EXTENSION) ?: 'jpg';
+                    $dest = 'avatars/' . str_pad((string) $kyc->user->id, 6, '0', STR_PAD_LEFT) . '-selfie.' . $ext;
+                    $read = Storage::disk('local')->readStream($kyc->selfie_url);
+                    Storage::disk('public')->writeStream($dest, $read);
+                    $kyc->user->update(['avatar' => Storage::disk('public')->url($dest)]);
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Avatar KYC non dupliqué pour user {$kyc->user_id}: " . $e->getMessage());
+            }
+        }
+
         $kyc->update([
             'status' => $approved ? 'approved' : 'rejected',
             'rejection_reason' => $approved ? null : ($data['rejection_reason'] ?: 'Document illisible ou non conforme.'),
