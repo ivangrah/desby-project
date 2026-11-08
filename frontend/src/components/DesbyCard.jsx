@@ -127,13 +127,12 @@ export default function DesbyCard() {
         </div>
       </div>
 
-      {/* Aperçu responsive : canvas transformé selon la largeur du parent */}
-      <div ref={wrapRef} className="rounded-2xl border border-navy/10 overflow-hidden bg-navy">
-        <div style={{ width: CARD_W, height: CARD_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-          <div
-            ref={previewRef}
-            data-card="desby-card"
-            style={{
+      {/* Aperçu responsive : wrapper avec hauteur calculée (scale) + canvas en absolu au-dessus */}
+      <div ref={wrapRef} className="rounded-2xl border border-navy/10 overflow-hidden bg-navy relative" style={{ height: Math.round(CARD_H * scale), aspectRatio: `${CARD_W} / ${CARD_H}` }}>
+        <div
+          ref={previewRef}
+          data-card="desby-card"
+          style={{
               width: CARD_W,
               height: CARD_H,
               background: `linear-gradient(135deg, ${NAVY_LIGHT} 0%, ${NAVY} 55%, #050F22 100%)`,
@@ -219,7 +218,6 @@ export default function DesbyCard() {
                 </div>
               </div>
             </div>
-          </div>
         </div>
       </div>
 

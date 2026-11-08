@@ -222,7 +222,7 @@ const DashboardLayout = () => {
           </form>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden md:block text-right leading-tight">
+            <div className="hidden lg:block text-right leading-tight">
               <h1 key={location.pathname} className="font-heading text-base font-bold text-navy animate-fade-up">{pageTitle(location.pathname)}</h1>
             </div>
             <NotificationBell onCounts={setCounts} />
