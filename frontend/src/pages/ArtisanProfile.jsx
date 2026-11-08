@@ -76,7 +76,8 @@ const ArtisanProfile = () => {
   const [offer, setOffer] = useState({ amount: '', booking_id: '', note: '' });
 
   const isClient = me?.role === 'client';
-  const canAct = !me || isClient;
+  const isOwner = !!artisan && me?.role === 'artisan' && me?.id === artisan.user_id;
+  const canAct = !isOwner;
 
   // ─── Récupération de l'artisan ───
   const { data: artisanData, isLoading: artisanLoading, refresh: refreshArtisan } = useApi();
@@ -139,6 +140,11 @@ const ArtisanProfile = () => {
   // ─── Proposer un prix / Réserver ───
   const handlePriceSubmit = async (e) => {
     e.preventDefault();
+    if (!isAuthenticated) {
+      toast('Connectez-vous pour réserver ce technicien.', 'info');
+      navigate('/login', { state: { from: `/artisans/${id}` } });
+      return;
+    }
     if (!form.description || form.description.trim().length < 10) {
       toast('Décrivez votre besoin (au moins 10 caractères).', 'error');
       return;
@@ -284,7 +290,7 @@ const ArtisanProfile = () => {
                     </div>
                   ))}
                 </div>
-                {isClient && (
+                {canAct && (
                   <div className="border-t border-white/10 p-4 sm:p-5 flex justify-center">
                     <button onClick={() => setOpen(true)} className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full bg-sun text-navy px-10 py-4 text-base sm:text-lg font-extrabold uppercase tracking-wider hover:brightness-110 transition-all shadow-glow">
                       Réserver maintenant<i className="fa-solid fa-arrow-right"></i>
@@ -420,7 +426,7 @@ const ArtisanProfile = () => {
         )}
 
         {/* Formulaire de réservation (client seulement) */}
-        {isClient && artisan && !artisanLoading && state === 'ok' && (
+        {canAct && artisan && !artisanLoading && state === 'ok' && (
           <div className="brand-card mt-12 rounded-2xl border border-navy/10 p-6 md:p-8 max-w-md bg-white/90">
             <h3 className="font-heading text-xl font-bold text-navy mb-4 flex items-center gap-2">
               <i className="fa-solid fa-calendar-check text-bordeaux"></i> Réserver ce technicien
