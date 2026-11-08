@@ -18,7 +18,7 @@ const BADGE_COLOR = {
 };
 
 const Search = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const toast = useToast();
   const { favIds, toggle: toggleFav } = useFavorites();
