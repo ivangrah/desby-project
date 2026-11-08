@@ -152,7 +152,7 @@ class ArtisanController extends Controller
         $profile = ArtisanProfile::where('user_id', $id)
             ->where('is_approved', true)
             ->with([
-                'user:id,first_name,last_name,avatar,city,role',
+                'user:id,first_name,last_name,avatar,city,role,phone',
                 'user.subscription:id,user_id,plan,status,expires_at',
                 'categories',
                 'portfolios' => function ($q) {
@@ -182,6 +182,19 @@ class ArtisanController extends Controller
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning("Erreur affichage profil artisan #{$id}: " . $e->getMessage());
         }
+
+        // Téléphone masqué : visible par tout le monde, partiellement masqué
+        $rawPhone = $profile->user?->phone;
+        $phoneMasked = null;
+        if (is_string($rawPhone) && $rawPhone !== '') {
+            $digits = preg_replace('/\D+/', '', $rawPhone);
+            if (strlen($digits) >= 7) {
+                $phoneMasked = substr($rawPhone, 0, 6) . str_repeat('•', max(0, strlen($rawPhone) - 9)) . substr($rawPhone, -3);
+            } else {
+                $phoneMasked = substr($rawPhone, 0, 1) . str_repeat('•', max(0, strlen($rawPhone) - 2)) . substr($rawPhone, -1);
+            }
+        }
+        $profile->phone_masked = $phoneMasked;
 
         return response()->json([
             'artisan' => $profile

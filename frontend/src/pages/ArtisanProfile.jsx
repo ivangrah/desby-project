@@ -221,7 +221,7 @@ const ArtisanProfile = () => {
                   <circle cx="50%" cy="130%" r="150" fill="#E9E2D6" opacity="0.6" />
                 </svg>
                 <p className="relative text-[10px] sm:text-xs font-bold uppercase tracking-[0.22em] text-bordeaux">Desby · Technicien certifié</p>
-                <h2 className="relative font-heading text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[0.95] tracking-tight mt-2 text-navy">{artisan.first_name?.split(' ')[0] || 'Un artisan'}</h2>
+                <h2 className="relative font-heading text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[0.95] tracking-tight mt-2 text-navy">{[artisan.user?.first_name, artisan.user?.last_name].filter(Boolean).join(' ') || 'Technicien Desby'}</h2>
                 <h2 className="relative font-heading text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[0.9] tracking-tight text-bordeaux">{(artisan.categories?.[0]?.name || 'certifié')}</h2>
                 {/* Bandeau spécialité */}
                 <div className="relative inline-flex items-center gap-4 bg-bordeaux text-white px-6 sm:px-10 py-2 sm:py-3 mt-4 shadow-glow">
@@ -229,7 +229,7 @@ const ArtisanProfile = () => {
                   <span className="font-heading text-sm sm:text-lg font-extrabold uppercase tracking-[0.12em]">TECHNICIEN CERTIFIÉ DESBCY</span>
                   <i className="fa-solid fa-certificate text-sun"></i>
                 </div>
-                <p className="relative mt-3 text-xs text-navy/60 uppercase tracking-[0.18em]">— Bonjour {artisan.user?.first_name}, je réalise votre chantier —</p>
+                <p className="relative mt-3 text-xs text-navy/60 uppercase tracking-[0.18em]">— Technicien {artisan.categories?.[0]?.name || 'certifié'} — Secteur {artisan.user?.city || 'Abidjan'} —</p>
               </div>
 
               {/* Corps : checklist à gauche + photo à droite */}
@@ -272,6 +272,22 @@ const ArtisanProfile = () => {
                     : <img src="/workers/worker-portrait.png" alt="Technicien Desby" className="relative h-full w-auto max-w-full object-contain object-bottom drop-shadow-2xl" />}
                   {/* Badge ville */}
                   <span className="absolute top-2 right-2 sm:-right-2 inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-navy bg-white/95 ring-1 ring-bordeaux/20 px-3 py-1.5 rounded-full shadow-soft"><i className="fa-solid fa-location-dot text-bordeaux"></i>{artisan.user?.city || 'Abidjan'}</span>
+
+                  {/* Chips identité */}
+                  <div className="absolute -bottom-5 left-0 right-0 flex flex-wrap items-center justify-center gap-2">
+                    {artisan.categories?.[0]?.name && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-bordeaux text-white px-3 py-1.5 text-[10px] sm:text-[11px] font-bold uppercase"><i className="fa-solid fa-screwdriver-wrench"></i>{artisan.categories[0].name}</span>
+                    )}
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] sm:text-[11px] font-bold uppercase ${artisan.verification_status === 'verified' ? 'bg-vert text-white' : 'bg-sun text-navy'}`}><i className="fa-solid fa-shield-halved"></i>{artisan.verification_status === 'verified' ? 'KYC vérifié' : 'KYC en cours'}</span>
+
+                    {/* Téléphone masqué public */}
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur border border-navy/10 px-3 py-1.5 text-[10px] sm:text-[11px] font-bold text-navy shadow-soft"><i className="fa-solid fa-phone text-bordeaux"></i>{artisan.phone_masked || '+225 •• •• •• ••'}</span>
+
+                    {/* Discuter (quick) */}
+                    {canAct && (
+                      <button onClick={() => startConversation(artisan.user_id, navigate, toast)} type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-bordeaux text-white shadow-glow hover:bg-navy transition-colors" aria-label="Discuter" title="Discuter"><i className="fa-solid fa-comments"></i></button>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -291,9 +307,12 @@ const ArtisanProfile = () => {
                   ))}
                 </div>
                 {canAct && (
-                  <div className="border-t border-white/10 p-4 sm:p-5 flex justify-center">
+                  <div className="border-t border-white/10 p-4 sm:p-5 flex flex-col sm:flex-row justify-center gap-3">
                     <button onClick={() => setOpen(true)} className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full bg-sun text-navy px-10 py-4 text-base sm:text-lg font-extrabold uppercase tracking-wider hover:brightness-110 transition-all shadow-glow">
                       Réserver maintenant<i className="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button onClick={() => startConversation(artisan.user_id, navigate, toast)} className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full border-2 border-white/25 text-white px-10 py-4 text-base sm:text-lg font-extrabold uppercase tracking-wider hover:bg-white/10 hover:border-white/40 transition-all">
+                      Discuter<i className="fa-regular fa-comment-dots"></i>
                     </button>
                   </div>
                 )}
