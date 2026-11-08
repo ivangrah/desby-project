@@ -29,6 +29,7 @@ const LINKS = {
     { name: 'Disponibilités', path: '/artisan/dashboard/availability', icon: 'fa-clock', short: 'Dispos' },
     { name: 'Statistiques', path: '/artisan/dashboard/stats', icon: 'fa-chart-line', short: 'Stats' },
     { name: 'Avis', path: '/artisan/dashboard/reviews', icon: 'fa-star', short: 'Avis' },
+    { name: 'Forum', path: '/artisan/dashboard/forum', icon: 'fa-comments', short: 'Forum' },
     { name: 'Abonnement', path: '/artisan/dashboard/subscription', icon: 'fa-crown', short: 'Abo', accent: true },
     { name: 'Profil', path: '/artisan/dashboard/profile', icon: 'fa-user', short: 'Profil' },
     { name: 'Guide', path: '/artisan/dashboard/guide', icon: 'fa-book-open', short: 'Guide' },

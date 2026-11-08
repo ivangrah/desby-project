@@ -18,6 +18,7 @@ import ReviewsPanel from '../components/artisan/ReviewsPanel';
 import AvatarUploader from '../components/AvatarUploader';
 import DesbyCard from '../components/DesbyCard';
 import DangerZone from '../components/DangerZone';
+import ForumPanel from '../components/artisan/ForumPanel';
 import SubscriptionManager from '../components/SubscriptionManager';
 import GuideView from '../components/GuideView';
 import GuideBanner from '../components/GuideBanner';
@@ -34,6 +35,7 @@ const TABS = [
   { id: 'availability', label: 'Disponibilités' },
   { id: 'stats', label: 'Statistiques' },
   { id: 'reviews', label: 'Avis' },
+  { id: 'forum', label: 'Forum' },
   { id: 'profile', label: 'Profil' },
   { id: 'subscription', label: 'Abonnement' },
   { id: 'guide', label: 'Guide' },
@@ -605,6 +607,7 @@ const ArtisanDashboard = () => {
       )}
 
       {currentTab === 'demandes' && <QuoteOpportunities />}
+      {currentTab === 'forum' && <ForumPanel />}
       {currentTab === 'messages' && <Chat partnerKey="client" quickReplies />}
       {currentTab === 'contacts' && <ContactsPanel />}
       {currentTab === 'portfolio' && <PortfolioManager />}

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ClientReviewController;
 use App\Http\Controllers\Api\EntryCodeController;
 use App\Http\Controllers\Api\PostController;
+use App\Http\Controllers\Api\ForumController;
 use App\Http\Controllers\Api\QuoteRequestController;
 use App\Http\Controllers\Api\ReferralController;
 use App\Http\Controllers\Api\ArtisanCardController;
@@ -154,6 +155,16 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/posts', [PostController::class, 'store'])->middleware('throttle:10,1');
     Route::post('/posts/{post}/like', [PostController::class, 'like'])->middleware('throttle:60,1');
     Route::delete('/posts/{post}', [PostController::class, 'destroy'])->middleware('throttle:30,1');
+    // Forum techniciens (ouvert aux 3 plans)
+    Route::get('/forum/categories', [ForumController::class, 'categories']);
+    Route::get('/forum/threads', [ForumController::class, 'index'])->middleware('throttle:60,1');
+    Route::post('/forum/threads', [ForumController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('/forum/threads/{thread}', [ForumController::class, 'show'])->middleware('throttle:60,1');
+    Route::post('/forum/threads/{thread}/replies', [ForumController::class, 'reply'])->middleware('throttle:30,1');
+    Route::delete('/forum/replies/{id}', [ForumController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::delete('/forum/threads/{id}', [ForumController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/forum/react', [ForumController::class, 'react'])->middleware('throttle:90,1');
+
     Route::get('/clients/{user}/reliability', [ClientReviewController::class, 'reliability'])->middleware('throttle:60,1');
 
     // Demande de devis publique
@@ -208,6 +219,8 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
         Route::get('/users/{user}', [AdminUserController::class, 'show']);
         Route::put('/users/{user}', [AdminUserController::class, 'update']);
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy']);
+        Route::post('/forum/threads/{thread}/pin', [ForumController::class, 'togglePin'])->middleware('throttle:30,1');
+        Route::post('/forum/threads/{thread}/lock', [ForumController::class, 'toggleLock'])->middleware('throttle:30,1');
         Route::post('/users/{user}/suspend', [AdminUserController::class, 'suspend']);
         Route::post('/users/{user}/unsuspend', [AdminUserController::class, 'unsuspend']);
         Route::post('/users/{user}/reset-password', [AdminUserController::class, 'resetPassword']);

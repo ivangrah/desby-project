@@ -33,7 +33,17 @@ const initApi = async () => {
 };
 
 // Démarrer une conversation avec l'artisan (ouvre la messagerie)
-const startConversation = async (artisanUserId, navigate, toast) => {
+const requireAuth = (me, navigate, toast, inlineToast = true) => {
+  if (!me) {
+    if (inlineToast) toast('Connectez-vous pour effectuer cette action.', 'info');
+    navigate('/login', { state: { from: window.location.pathname } });
+    return false;
+  }
+  return true;
+};
+
+const startConversation = async (artisanUserId, navigate, toast, me) => {
+  if (!requireAuth(me, navigate, toast)) return;
   try {
     const r = await api2.post('/conversations/start', { user_id: artisanUserId });
     toast('Conversation ouverte.', 'success');
@@ -230,8 +240,8 @@ const ArtisanProfile = () => {
                 <p className="text-sm text-navy/65 leading-relaxed mt-4">{artisan.bio || 'Ce artisan n’a pas encore renseigné de présentation.'}</p>
                 {canAct && (
                   <div className="flex flex-col sm:flex-row gap-3 mt-5">
-                    <button onClick={() => setOpen(true)} className="btn-primary flex-1 !py-4"><i className="fa-solid fa-calendar-check mr-2"></i>Réserver</button>
-                    <button onClick={() => startConversation(artisan.user_id, navigate, toast)} className="btn-outline flex-1 !py-4"><i className="fa-regular fa-comment-dots mr-2"></i>Discuter</button>
+                    <button onClick={() => requireAuth(me, navigate, toast) && setOpen(true)} className="btn-primary flex-1 !py-4"><i className="fa-solid fa-calendar-check mr-2"></i>Réserver</button>
+                    <button onClick={() => startConversation(artisan.user_id, navigate, toast, me)} className="btn-outline flex-1 !py-4"><i className="fa-regular fa-comment-dots mr-2"></i>Discuter</button>
                   </div>
                 )}
                 <p className="text-[11px] text-navy/40 mt-3">Le profil premium avec poster CV est réservé aux formules Pro et Premium — tarifs affichés dans <a href="/pricing" className="text-bordeaux font-semibold hover:underline">Offres Techniciens</a>.</p>
@@ -295,7 +305,7 @@ const ArtisanProfile = () => {
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-64 sm:w-72 h-64 sm:h-72 rounded-full bg-gradient-to-br from-vert-soft via-vert-pale to-sun-soft blur-2xl" />
                   {artisan.user?.avatar
                     ? <img src={artisan.user.avatar} alt={`${artisan.user?.first_name} ${artisan.user?.last_name}`} className="relative h-full w-auto max-w-full object-contain object-bottom drop-shadow-2xl" />
-                    : <img src="/workers/worker-portrait.png" alt="Technicien Desby" className="relative h-full w-auto max-w-full object-contain object-bottom drop-shadow-2xl" />}
+                    : <img src="/workers/worker-helmet-yellow.png" alt="Technicien Desby" className="relative h-full w-auto max-w-full object-contain object-bottom drop-shadow-2xl" />}
                   {/* Badge ville */}
                   <span className="absolute top-2 right-2 sm:-right-2 inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-navy bg-white/95 ring-1 ring-bordeaux/20 px-3 py-1.5 rounded-full shadow-soft"><i className="fa-solid fa-location-dot text-bordeaux"></i>{artisan.user?.city || 'Abidjan'}</span>
 
@@ -311,7 +321,7 @@ const ArtisanProfile = () => {
 
                     {/* Discuter (quick) */}
                     {canAct && (
-                      <button onClick={() => startConversation(artisan.user_id, navigate, toast)} type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-bordeaux text-white shadow-glow hover:bg-navy transition-colors" aria-label="Discuter" title="Discuter"><i className="fa-solid fa-comments"></i></button>
+                      <button onClick={() => startConversation(artisan.user_id, navigate, toast, me)} type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-bordeaux text-white shadow-glow hover:bg-navy transition-colors" aria-label="Discuter" title="Discuter"><i className="fa-solid fa-comments"></i></button>
                     )}
                   </div>
                 </div>
@@ -334,10 +344,10 @@ const ArtisanProfile = () => {
                 </div>
                 {canAct && (
                   <div className="border-t border-white/10 p-4 sm:p-5 flex flex-col sm:flex-row justify-center gap-3">
-                    <button onClick={() => setOpen(true)} className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full bg-sun text-navy px-10 py-4 text-base sm:text-lg font-extrabold uppercase tracking-wider hover:brightness-110 transition-all shadow-glow">
+                    <button onClick={() => requireAuth(me, navigate, toast) && setOpen(true)} className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full bg-sun text-navy px-10 py-4 text-base sm:text-lg font-extrabold uppercase tracking-wider hover:brightness-110 transition-all shadow-glow">
                       Réserver maintenant<i className="fa-solid fa-arrow-right"></i>
                     </button>
-                    <button onClick={() => startConversation(artisan.user_id, navigate, toast)} className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full border-2 border-white/25 text-white px-10 py-4 text-base sm:text-lg font-extrabold uppercase tracking-wider hover:bg-white/10 hover:border-white/40 transition-all">
+                    <button onClick={() => startConversation(artisan.user_id, navigate, toast, me)} className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full border-2 border-white/25 text-white px-10 py-4 text-base sm:text-lg font-extrabold uppercase tracking-wider hover:bg-white/10 hover:border-white/40 transition-all">
                       Discuter<i className="fa-regular fa-comment-dots"></i>
                     </button>
                   </div>
