@@ -210,7 +210,33 @@ const ArtisanProfile = () => {
           )
         ) : (
           <>
-            {/* ===== AFFICHE DE CONFIANCE (style poster recrutement) ===== */}
+            {/* ===== Profil standard — plan gratuit ===== */}
+            {!artisan.can_view_poster ? (
+              <div className="rounded-3xl bg-[#FBF8F3] border border-navy/10 shadow-soft p-6 sm:p-8 mb-6">
+                <div className="flex flex-wrap items-start justify-between gap-6">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-bordeaux">Technicien Desby</p>
+                    <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-navy mt-1">{[artisan.user?.first_name, artisan.user?.last_name].filter(Boolean).join(' ')}</h2>
+                    <p className="mt-1 text-sm text-navy/55">{artisan.categories?.[0]?.name || 'Technicien'} · {artisan.user?.city}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <Stars n={artisan.average_rating || 0} />
+                      <span className="text-xs text-navy/50">({artisan.total_reviews || 0} avis)</span>
+                    </div>
+                  </div>
+                  {artisan.user?.avatar && (
+                    <img src={artisan.user.avatar} alt="" className="h-36 w-36 rounded-2xl object-cover ring-4 ring-white shadow-card" />
+                  )}
+                </div>
+                <p className="text-sm text-navy/65 leading-relaxed mt-4">{artisan.bio || 'Ce artisan n’a pas encore renseigné de présentation.'}</p>
+                {canAct && (
+                  <div className="flex flex-col sm:flex-row gap-3 mt-5">
+                    <button onClick={() => setOpen(true)} className="btn-primary flex-1 !py-4"><i className="fa-solid fa-calendar-check mr-2"></i>Réserver</button>
+                    <button onClick={() => startConversation(artisan.user_id, navigate, toast)} className="btn-outline flex-1 !py-4"><i className="fa-regular fa-comment-dots mr-2"></i>Discuter</button>
+                  </div>
+                )}
+                <p className="text-[11px] text-navy/40 mt-3">Le profil premium avec poster CV est réservé aux formules Pro et Premium — tarifs affichés dans <a href="/pricing" className="text-bordeaux font-semibold hover:underline">Offres Techniciens</a>.</p>
+              </div>
+            ) : (
             <div className="overflow-hidden rounded-3xl shadow-card border border-navy/10 bg-[#FBF8F3] text-navy mb-6">
               {/* Tête d'affiche */}
               <div className="relative px-6 sm:px-10 pt-8 sm:pt-10 pb-6 text-center">
@@ -318,6 +344,8 @@ const ArtisanProfile = () => {
                 )}
               </div>
             </div>
+
+            )}
 
             {/* Onglets */}
             <div className="border-b border-navy/10 mb-8">

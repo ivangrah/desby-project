@@ -170,7 +170,10 @@ class ArtisanController extends Controller
         }
 
         try {
-            $profile->guarantee = $this->hasGuarantee($profile->user?->subscription);
+            $plan = \App\Services\Entitlements::plan($profile->user);
+        $profile->can_view_poster = $plan ? (bool) $plan->poster_profile : false;
+
+        $profile->guarantee = $this->hasGuarantee($profile->user?->subscription);
             $profile->badges = app(\App\Services\BadgeService::class)->forProfile($profile);
 
             // Compteur de vues (hors visites de l'artisan lui-même)

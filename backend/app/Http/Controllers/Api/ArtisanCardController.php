@@ -30,6 +30,18 @@ class ArtisanCardController extends Controller
             return response()->json(['message' => 'Réservé aux techniciens.'], 403);
         }
 
+        $plan = \App\Services\Entitlements::plan($user);
+        $canCard = $plan ? (bool) $plan->desby_card : false;
+
+        // La carte Desby est réservée aux plans payants (Pro / Premium pour l'artisan)
+        if (!$canCard) {
+            return response()->json([
+                'message' => 'Votre offre ne permet pas encore la carte Desby. Passez en Pro ou Premium pour y accéder.',
+                'can_view' => false,
+                'upgrade_url' => '/artisan/dashboard/subscription',
+            ], 403);
+        }
+
         $profile = $user->artisanProfile()->with(['categories:id,name,slug'])->first();
         if (!$profile) {
             return response()->json(['message' => 'Profil artisan introuvable.'], 404);

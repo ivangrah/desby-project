@@ -100,7 +100,12 @@ export default function DesbyCard() {
     return (
       <div className="card text-center py-10 text-navy/50">
         <i className="fa-solid fa-id-card text-3xl mb-3 block text-navy/20"></i>
-        {err?.response?.status === 403 ? 'Carte réservée aux techniciens vérifiés KYC.' : 'Carte indisponible momentanément.'}
+        {err?.response?.status === 403 ? (
+          <>
+            <p className="text-navy/55 max-w-xs mx-auto">{err?.response?.data?.message || 'La carte Desby est réservée aux formules Pro / Premium.'}</p>
+            <a href="/artisan/dashboard/subscription" className="btn-primary !py-2.5 mt-3"><i className="fa-solid fa-crown mr-2"></i>Passer à Pro ou Premium</a>
+          </>
+        ) : 'Carte indisponible momentanément.'}
       </div>
     );
   }
@@ -115,7 +120,8 @@ export default function DesbyCard() {
   }
 
   // Avatar EN DIRECT depuis user (avant le miroir /artisan/card serait stale)
-  const avatar = user?.avatar || card.avatar;
+  const rawAvatar = user?.avatar || card.avatar;
+  const avatar = rawAvatar ? rawAvatar.replace(/^https?:\/\/[^/]+/i, '') : null;
   const initials = `${(user?.first_name || card.first_name || '?')[0]}${(user?.last_name || card.last_name || '')[0]}`.toUpperCase();
 
   return (
