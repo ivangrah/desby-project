@@ -215,26 +215,26 @@ const DashboardLayout = () => {
               onChange={(e) => setQuery(e.target.value)}
               type="text"
               aria-label="Rechercher un métier, une prestation, un technicien…"
-              placeholder="Rechercher un métier, une prestation, un technicien…"
-              className="w-full h-11 rounded-2xl border border-navy/10 bg-white pl-11 pr-16 text-sm font-medium text-navy placeholder:text-navy/35 shadow-soft focus:outline-none focus:border-bordeaux/40 focus:ring-2 focus:ring-bordeaux/15 transition-all"
+              placeholder="Rechercher…"
+              className="w-full h-10 pl-10 pr-11 rounded-xl border border-navy/10 bg-white text-sm font-medium text-navy placeholder:text-navy/35 shadow-soft focus:outline-none focus:border-bordeaux/40 focus:ring-2 focus:ring-bordeaux/15 transition-all"
             />
             <kbd aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 h-7 px-2 rounded-lg border border-navy/10 bg-bordeaux-soft/50 text-[10px] font-extrabold text-navy/60 items-center gap-1 hidden sm:flex select-none">⌘K</kbd>
           </form>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden lg:block text-right leading-tight">
+            <div className="hidden xl:block text-right leading-tight">
               <h1 key={location.pathname} className="font-heading text-base font-bold text-navy animate-fade-up">{pageTitle(location.pathname)}</h1>
             </div>
             <NotificationBell onCounts={setCounts} />
             <Link to="/" title="Voir le site public" aria-label="Voir le site public" className="h-11 w-11 rounded-2xl bg-white border border-navy/10 text-navy/60 hover:text-bordeaux hover:border-bordeaux/30 flex items-center justify-center transition-all">
               <i className="fa-solid fa-house"></i>
             </Link>
-            <Link to={profilePath} title="Mon profil" className="flex items-center gap-2 sm:gap-2.5 h-11 pl-1.5 pr-1.5 sm:pr-3.5 rounded-2xl bg-gradient-to-br from-bordeaux to-[#4E1522] text-white shadow-glow hover:-translate-y-0.5 transition-all">
+            <Link to={profilePath} title="Mon profil" className="flex items-center gap-1.5 sm:gap-2 h-10 pl-1.5 pr-1.5 sm:pr-3 rounded-2xl bg-gradient-to-br from-bordeaux to-[#4E1522] text-white shadow-glow hover:-translate-y-0.5 transition-all">
               {user.avatar
                 ? <img src={user.avatar} alt="" className="h-8 w-8 rounded-xl object-cover ring-1 ring-white/40" />
                 : <span className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center font-heading text-xs font-extrabold">{initials}</span>}
               <span className="hidden sm:flex flex-col items-start leading-tight">
-                <span className="text-xs font-extrabold max-w-[110px] truncate">{user.first_name} {user.last_name?.[0]}.</span>
+                <span className="text-[11px] font-extrabold max-w-[70px] lg:max-w-[90px] xl:max-w-[110px] truncate">{user.first_name} {user.last_name?.[0]}.</span>
                 <span className="text-[9px] font-bold uppercase tracking-widest text-sun">{roleLabel}</span>
               </span>
             </Link>
