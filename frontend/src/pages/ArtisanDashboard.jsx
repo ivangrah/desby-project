@@ -382,6 +382,21 @@ const ArtisanDashboard = () => {
             </button>
           </div>
 
+          {/* Complétez votre profil */}
+          {done < profileChecklist.length && (
+            <div className="card">
+              <div className="flex items-center justify-between mb-3"><h4 className="font-heading font-bold text-lg"><i className="fa-solid fa-list-check text-bordeaux mr-2"></i>Complétez votre profil</h4><span className="text-sm font-bold text-bordeaux">{done}/{profileChecklist.length}</span></div>
+              <div className="h-2 rounded-full bg-vert-soft overflow-hidden mb-4"><ProgressBar value={done} max={profileChecklist.length} bg="bordeaux" height="2" /></div>
+              <div className="flex flex-wrap gap-2">
+                {profileChecklist.map((c) => (
+                  <button key={c.label} onClick={() => changeTab(c.to)} className={`text-sm font-semibold px-3.5 py-2 rounded-full border-2 transition-colors ${c.ok ? 'border-vert-line bg-vert-soft text-vert' : 'border-navy/10 hover:border-bordeaux hover:text-bordeaux'}`}>
+                    <i className={`fa-solid ${c.ok ? 'fa-check' : 'fa-plus'} mr-1.5 text-xs`}></i>{c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {user.artisan_profile?.is_approved === false || profile.is_approved === false ? (
             <div className="card !border-sun/50 bg-sun-soft flex gap-4 items-start">
               <i className="fa-solid fa-hourglass-half text-xl mt-1"></i>
@@ -397,6 +412,40 @@ const ArtisanDashboard = () => {
               <button onClick={() => changeTab('bookings')} className="btn-outline !bg-white !border-white !text-bordeaux hover:!bg-navy hover:!text-white hover:!border-navy shrink-0">Voir les demandes</button>
             </div>
           )}
+          {/* Dernières demandes reçues */}
+          <div className="card">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h4 className="font-heading font-bold text-lg"><i className="fa-solid fa-inbox text-bordeaux mr-2"></i>Dernières demandes reçues</h4>
+              <button onClick={() => changeTab('bookings')} className="text-xs font-bold text-bordeaux hover:underline shrink-0">Voir tout <i className="fa-solid fa-arrow-right ml-0.5"></i></button>
+            </div>
+            {list.length === 0 ? (
+              <p className="text-sm text-navy/45 py-6 text-center"><i className="fa-regular fa-envelope-open text-2xl mb-2 block opacity-60"></i>Aucune demande pour le moment.<br /><span className="text-xs">Complétez votre profil et votre portfolio pour attirer des clients.</span></p>
+            ) : (
+              <ul className="divide-y divide-navy/5">
+                {[...list]
+                  .sort((a, b) => new Date(b.created_at || b.scheduled_at) - new Date(a.created_at || a.scheduled_at))
+                  .slice(0, 4)
+                  .map((b) => (
+                    <li key={b.id}>
+                      <button onClick={() => changeTab('bookings')} className="w-full flex items-center gap-3 py-3 text-left group">
+                        <img src={b.client?.avatar || DEFAULT_AVATAR} alt="" className="h-11 w-11 rounded-xl object-cover shrink-0" />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm truncate">{b.client?.first_name} {b.client?.last_name}</span>
+                            <StatusBadge status={b.status} />
+                            {b.category && <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-vert-soft text-vert">{b.category.name}</span>}
+                          </span>
+                          <span className="block text-xs text-navy/55 truncate mt-1"><i className="fa-solid fa-location-dot text-bordeaux mr-1"></i>{b.address}</span>
+                          <span className="block text-[11px] text-navy/40 mt-0.5"><i className="fa-regular fa-calendar mr-1"></i>{new Date(b.scheduled_at).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                        </span>
+                        <i className="fa-solid fa-chevron-right text-navy/25 group-hover:text-bordeaux group-hover:translate-x-0.5 transition-all shrink-0"></i>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </div>
+
           </div>{/* fin col. principale */}
 
           {/* ===== Colonne latérale ===== */}
@@ -446,18 +495,14 @@ const ArtisanDashboard = () => {
               <button onClick={() => changeTab('profile')} className="mt-4 w-full h-11 rounded-full bg-sun text-navy text-sm font-extrabold hover:bg-white transition-colors"><i className="fa-solid fa-pen mr-2"></i>Gérer mon profil</button>
             </div>
 
-            {/* Checklist de profil */}
-            {done < profileChecklist.length && (
-              <div className="card">
-                <div className="flex items-center justify-between mb-3"><h4 className="font-heading font-bold text-lg">Complétez votre profil</h4><span className="text-sm font-bold text-bordeaux">{done}/{profileChecklist.length}</span></div>
-                <div className="h-2 rounded-full bg-vert-soft overflow-hidden mb-4"><ProgressBar value={done} max={profileChecklist.length} bg="bordeaux" height="2" /></div>
-                <div className="flex flex-wrap gap-2">
-                  {profileChecklist.map((c) => (
-                    <button key={c.label} onClick={() => changeTab(c.to)} className={`text-sm font-semibold px-3.5 py-2 rounded-full border-2 transition-colors ${c.ok ? 'border-vert-line bg-vert-soft text-vert' : 'border-navy/10 hover:border-bordeaux hover:text-bordeaux'}`}>
-                      <i className={`fa-solid ${c.ok ? 'fa-check' : 'fa-plus'} mr-1.5 text-xs`}></i>{c.label}
-                    </button>
-                  ))}
-                </div>
+
+            {/* Passez en Premium — plan free uniquement */}
+            {!planActive && (
+              <div className="card !bg-gradient-to-br from-bordeaux to-[#4E1522] text-white text-center py-5 relative overflow-hidden">
+                <i className="fa-solid fa-gem text-3xl text-sun mb-2"></i>
+                <h4 className="font-heading font-bold">Passez au niveau Premium</h4>
+                <p className="text-[11px] text-white/70 mt-1 max-w-[230px] mx-auto">Carte Desby avec QR, profil « poster », mise en avant dans la recherche…</p>
+                <button onClick={() => changeTab('subscription')} className="mt-3 h-9 px-4 rounded-full bg-sun text-navy text-xs font-extrabold hover:bg-white transition-colors">Découvrir les formules</button>
               </div>
             )}
 
