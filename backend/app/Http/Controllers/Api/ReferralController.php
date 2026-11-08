@@ -12,6 +12,9 @@ class ReferralController extends Controller
 {
     public function me(Request $request)
     {
+        if (!\App\Services\Referral::enabled()) {
+            return response()->json(['message' => 'Le parrainage est temporairement désactivé.'], 404);
+        }
         $user = $request->user();
         if (!$user->referral_code) {
             // Filet : générer un code si absent (comptes anciens)

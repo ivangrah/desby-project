@@ -9,7 +9,6 @@ import { StatusBadge } from '../components/ui/Badge';
 import { SkeletonList, SkeletonStats } from '../components/ui/Skeleton';
 import Chat from '../components/Chat';
 import ContactsPanel from '../components/ContactsPanel';
-import ReferralCard from '../components/ReferralCard';
 import DangerZone from '../components/DangerZone';
 import ClientQuoteRequests from '../components/quote/ClientQuoteRequests';
 import SubscriptionManager from '../components/SubscriptionManager';
@@ -588,7 +587,7 @@ const ClientDashboard = () => {
       )}
 
       {currentTab === 'profile' && (
-        <div className="mt-6 space-y-6"><ReferralCard /><DangerZone /></div>
+        <div className="mt-6 space-y-6"><DangerZone /></div>
       )}
 
       {/* ============ MODALE AVIS ============ */}

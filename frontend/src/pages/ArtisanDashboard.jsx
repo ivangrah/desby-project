@@ -16,7 +16,6 @@ import AvailabilityEditor from '../components/artisan/AvailabilityEditor';
 import StatsPanel from '../components/artisan/StatsPanel';
 import ReviewsPanel from '../components/artisan/ReviewsPanel';
 import AvatarUploader from '../components/AvatarUploader';
-import ReferralCard from '../components/ReferralCard';
 import DesbyCard from '../components/DesbyCard';
 import DangerZone from '../components/DangerZone';
 import SubscriptionManager from '../components/SubscriptionManager';
@@ -671,7 +670,7 @@ const ArtisanDashboard = () => {
       )}
 
       {currentTab === 'profile' && (
-        <div className="mt-6 space-y-6"><ReferralCard /><DangerZone /></div>
+        <div className="mt-6 space-y-6"><DangerZone /></div>
       )}
 
       {/* ============ ABONNEMENT ============ */}

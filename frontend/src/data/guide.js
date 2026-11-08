@@ -13,7 +13,6 @@ export const GUIDES = {
       { label: 'Envoyer ma première demande de réservation', to: '/search' },
       { label: 'Noter le technicien après l\'intervention', to: '/dashboard/bookings' },
       { label: 'Demander plusieurs devis en un clic', to: '/dashboard/demandes' },
-      { label: 'Être crédité de 1 000 FCFA en invitant un ami', to: '/dashboard/profile' },
       { label: '🧪 Mode démo : tester les fonctionnalités', to: '/dashboard/bookings', description: 'Commande : `desby:demo {tracking|escrow|dispute|reset} --booking=<id>`' },
     ],
     sections: [
@@ -533,7 +532,6 @@ export const GUIDES = {
       { label: 'Configurer la production (webhook, cron, email)', to: '/admin/dashboard/guide#mise-en-production' },
       { label: 'Créer un second compte administrateur', to: '/admin/dashboard/users' },
       { label: 'Mettre en avant une réalisation dans « À la une »', to: '/admin/dashboard/system' },
-      { label: 'Voir les nouveaux KPI animés (GMV, churn, progression)', to: '/admin/dashboard' },
       { label: "🧪 Mode démo : tester les fonctionnalités", to: "/admin/dashboard/system", description: "Commande : `desby:demo {tracking|escrow|dispute|reset} --booking=<id>`" },
     ],
     sections: [

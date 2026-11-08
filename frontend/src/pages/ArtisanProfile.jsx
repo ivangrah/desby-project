@@ -204,97 +204,90 @@ const ArtisanProfile = () => {
           )
         ) : (
           <>
-            {/* ===== Profil « CV » : photo complète + informations ===== */}
-            <div className="grid lg:grid-cols-12 gap-6 mb-6">
-              {/* Colonne photo (gauche) */}
-              <div className="lg:col-span-4 relative rounded-3xl overflow-hidden bg-navy shadow-card border border-navy/10 min-h-[26rem] sm:min-h-[30rem] flex flex-col">
-                {artisan.user?.avatar ? (
-                  <img
-                    src={artisan.user.avatar}
-                    alt={artisan.user?.first_name}
-                    className="absolute inset-0 h-full w-full object-cover object-top"
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center bg-navy">
-                    <span className="font-heading text-7xl font-extrabold text-white/90">{artisan.user?.first_name?.[0]}{artisan.user?.last_name?.[0]}</span>
-                  </div>
-                )}
-                {/* Voile bas : lisibilité du nom */}
-                <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-navy/95 via-navy/55 to-transparent" />
-                {/* Badge vérifié flottant */}
-                {artisan.verification_status === 'verified' && (
-                  <span className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-vert px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-glow"><i className="fa-solid fa-shield-halved"></i>Vérifié</span>
-                )}
-                <div className="relative mt-auto p-6 text-white">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-sun">Technicien Desby</p>
-                  <h2 className="font-heading text-3xl sm:text-4xl font-extrabold leading-[1.05] mt-1">{artisan.user?.first_name}<br />{artisan.user?.last_name}</h2>
-                  <p className="mt-2 text-sm text-white/85 flex items-center gap-1.5"><i className="fa-solid fa-location-dot text-sun"></i>{artisan.user?.city || 'Abidjan'}</p>
-                  <div className="flex items-center gap-2 mt-3">
-                    {renderStars(artisan.average_rating || 0)}
-                    <span className="text-xs text-white/80"><strong className="text-white">{Number(artisan.average_rating || 0).toFixed(1)}</strong> · {artisan.total_reviews || 0} avis</span>
-                  </div>
+            {/* ===== AFFICHE DE CONFIANCE (style poster recrutement) ===== */}
+            <div className="overflow-hidden rounded-3xl shadow-card border border-navy/10 bg-[#FBF8F3] text-navy mb-6">
+              {/* Tête d'affiche */}
+              <div className="relative px-6 sm:px-10 pt-8 sm:pt-10 pb-6 text-center">
+                {/* Motifs de fond pois/cercle */}
+                <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-60" aria-hidden="true">
+                  <circle cx="7%" cy="12%" r="90" fill="#E9E2D6" />
+                  <circle cx="93%" cy="20%" r="70" fill="#E9E2D6" />
+                  <circle cx="50%" cy="130%" r="150" fill="#E9E2D6" opacity="0.6" />
+                </svg>
+                <p className="relative text-[10px] sm:text-xs font-bold uppercase tracking-[0.22em] text-bordeaux">Desby · Technicien certifié</p>
+                <h2 className="relative font-heading text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[0.95] tracking-tight mt-2 text-navy">{artisan.first_name?.split(' ')[0] || 'Un artisan'}</h2>
+                <h2 className="relative font-heading text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase leading-[0.9] tracking-tight text-bordeaux">{(artisan.categories?.[0]?.name || 'certifié')}</h2>
+                {/* Bandeau spécialité */}
+                <div className="relative inline-flex items-center gap-4 bg-bordeaux text-white px-6 sm:px-10 py-2 sm:py-3 mt-4 shadow-glow">
+                  <i className="fa-solid fa-certificate text-sun"></i>
+                  <span className="font-heading text-sm sm:text-lg font-extrabold uppercase tracking-[0.12em]">TECHNICIEN CERTIFIÉ DESBCY</span>
+                  <i className="fa-solid fa-certificate text-sun"></i>
+                </div>
+                <p className="relative mt-3 text-xs text-navy/60 uppercase tracking-[0.18em]">— Bonjour {artisan.user?.first_name}, je réalise votre chantier —</p>
+              </div>
+
+              {/* Corps : checklist à gauche + photo à droite */}
+              <div className="relative grid lg:grid-cols-2 gap-6 items-end px-6 sm:px-10 pb-4">
+                <div className="space-y-4">
+                  {/* PROFIL CERTIFIÉ */}
+                  <div className="inline-flex items-center gap-2 bg-vert-soft text-vert text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.16em] px-3 py-1.5 rounded-md"><i className="fa-solid fa-circle-check"></i>Profil certifié</div>
+                  <ul className="space-y-2 text-[13px] sm:text-[15px] text-navy/85">
+                    {[
+                      artisan.verification_status === 'verified' ? 'Identité vérifiée (KYC Desby)' : 'Profil artisan',
+                      `${artisan.experience_years || 0} an${(artisan.experience_years || 0) > 1 ? 's' : ''} d'expérience${artisan.pricing?.min > 0 ? ' — tarifs affichés' : ''}`,
+                      `${artisan.total_bookings || 0} mission${(artisan.total_bookings || 0) > 1 ? 's' : ''} conclue${artisan.total_bookings > 1 ? 's' : ''} sur Desby`,
+                      `${(artisan.reviews || []).length || 0} avis client${(artisan.reviews || []).length > 1 ? 's' : ''} — note ${Number(artisan.average_rating || 0).toFixed(1)}/5`,
+                      artisan.guarantee ? 'Garantie Satisfait ou Refait — 30 jours' : 'Interventions suivies en direct',
+                    ].map((line, i) => (
+                      <li key={i} className="flex items-start gap-2"><i className="fa-solid fa-circle-check text-vert text-sm mt-[2px]"></i><span>{line}</span></li>
+                    ))}
+                  </ul>
+
+                  {/* GARANTIES */}
+                  <div className="inline-flex items-center gap-2 bg-sun-soft text-[#a07400] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.16em] px-3 py-1.5 rounded-md mt-3"><i className="fa-solid fa-shield-halved"></i>Ce que je garantis</div>
+                  <ul className="space-y-2 text-[13px] sm:text-[15px] text-navy/85">
+                    {[
+                      artisan.guarantee ? 'Garantie Satisfait ou Refait 30 j (reprise ou remboursement)' : 'Intervention suivie du début à la fin',
+                      'Devis détaillé avant l’intervention',
+                      'Paiement sécurisé : les fonds sont bloqués jusqu’à validation',
+                      'Suivi direct de la localisation le jour J',
+                    ].map((line, i) => (
+                      <li key={i} className="flex items-start gap-2"><i className="fa-solid fa-circle-check text-sun text-sm mt-[2px]"></i><span>{line}</span></li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Photo de profil cutout */}
+                <div className="relative h-80 sm:h-96 lg:h-[26rem] mx-auto w-full max-w-sm flex items-end justify-center">
+                  {/* Halo dégradé derrière la silhouette */}
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-64 sm:w-72 h-64 sm:h-72 rounded-full bg-gradient-to-br from-vert-soft via-vert-pale to-sun-soft blur-2xl" />
+                  {artisan.user?.avatar
+                    ? <img src={artisan.user.avatar} alt={`${artisan.user?.first_name} ${artisan.user?.last_name}`} className="relative h-full w-auto max-w-full object-contain object-bottom drop-shadow-2xl" />
+                    : <img src="/workers/worker-portrait.png" alt="Technicien Desby" className="relative h-full w-auto max-w-full object-contain object-bottom drop-shadow-2xl" />}
+                  {/* Badge ville */}
+                  <span className="absolute top-2 right-2 sm:-right-2 inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-navy bg-white/95 ring-1 ring-bordeaux/20 px-3 py-1.5 rounded-full shadow-soft"><i className="fa-solid fa-location-dot text-bordeaux"></i>{artisan.user?.city || 'Abidjan'}</span>
                 </div>
               </div>
 
-              {/* Colonne CV (droite) */}
-              <div className="lg:col-span-8 rounded-3xl bg-white text-navy p-6 sm:p-7 flex flex-col shadow-card border border-navy/5">
-                {/* Métiers */}
-                <div className="flex flex-wrap gap-2">
-                  {(artisan.categories || []).slice(0, 4).map((c) => (
-                    <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-bordeaux-soft text-bordeaux px-3.5 py-1.5 text-xs font-extrabold"><i className={`fa-solid ${c.icon || 'fa-screwdriver-wrench'} text-[10px]`}></i>{c.name}</span>
-                  ))}
-                </div>
-
-                {/* Bio */}
-                <p className="mt-4 text-navy/75 leading-relaxed">{artisan.bio || 'Ce technicien n’a pas encore rédigé sa présentation.'}</p>
-
-                {/* Chiffres-clés façon CV */}
-                <div className="grid grid-cols-3 gap-3 sm:gap-4 mt-6 border-t border-navy/10 pt-6">
+              {/* Bandeau de stats + CTA (comme le bas de l'affiche) */}
+              <div className="relative bg-navy text-white">
+                <div className="grid grid-cols-3 divide-x divide-white/10">
                   {[
-                    [String(artisan.experience_years || 0), 'Années d’expérience'],
-                    [String(artisan.total_bookings || 0), 'Missions conclues'],
-                    [artisan.guarantee ? '30 j' : '—', 'Garantie incluse'],
-                  ].map(([v, l]) => (
-                    <div key={l} className="rounded-2xl bg-vert-pale border border-vert-line px-3 py-4 text-center">
-                      <div className="font-heading text-2xl sm:text-3xl font-extrabold text-bordeaux">{v}</div>
-                      <div className="text-[10px] sm:text-[11px] text-navy/55 font-semibold mt-1">{l}</div>
+                    ['fa-coins', Number(artisan.average_rating || 0).toFixed(1) + '/5', 'Note moyenne', 'text-sun'],
+                    ['fa-briefcase', String(artisan.total_bookings || 0), 'Missions conclues', 'text-vert'],
+                    ['fa-shield-halved', artisan.guarantee ? '30 JOURS' : 'SUIVI', 'Garantie certifiée', 'text-bordeaux'],
+                  ].map(([icon, value, label, tint]) => (
+                    <div key={label} className="flex flex-col items-center justify-center py-3 sm:py-4 px-2">
+                      <i className={`fa-solid ${icon} ${tint} text-base sm:text-lg mb-1`}></i>
+                      <div className="font-heading text-lg sm:text-2xl font-extrabold">{value}</div>
+                      <div className="text-[9px] sm:text-[11px] uppercase tracking-wide text-white/55 mt-0.5 text-center">{label}</div>
                     </div>
                   ))}
                 </div>
-
-                {/* Badges */}
-                <div className="flex flex-wrap gap-2 mt-5 text-[11px]">
-                  {(artisan.badges || []).map((b) => (
-                    <span key={b.code} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ${b.color === 'vert' ? 'bg-vert-soft text-vert' : b.color === 'sun' ? 'bg-sun-soft text-navy' : 'bg-bordeaux-soft text-bordeaux'}`}>
-                      <i className={`fa-solid ${b.icon}`}></i>{b.label}
-                    </span>
-                  ))}
-                  {artisan.total_bookings > 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-navy text-white px-3 py-1.5 font-bold"><i className="fa-solid fa-briefcase text-sun"></i>{artisan.total_bookings} mission{artisan.total_bookings > 1 ? 's' : ''}</span>
-                  )}
-                </div>
-
-                {/* Boutons d'action (client seulement) */}
                 {isClient && (
-                  <div className="flex flex-col sm:flex-row gap-3 mt-7">
-                    <button
-                      onClick={() => startConversation(artisan.user_id, navigate, toast)}
-                      className="btn-primary flex-1 py-4 text-base font-bold flex items-center justify-center gap-2"
-                    >
-                      <i className="fa-solid fa-comment-dots"></i> Discuter avec {artisan.user?.first_name}
-                    </button>
-                    <button
-                      onClick={() => setOpen(true)}
-                      className="flex-1 rounded-full bg-navy text-white py-4 text-base font-bold hover:bg-bordeaux transition-colors flex items-center justify-center gap-2"
-                    >
-                      <i className="fa-solid fa-calendar-check"></i> Réserver
-                    </button>
-                    <button
-                      onClick={handleToggleFav}
-                      className={`w-16 h-16 sm:w-14 sm:h-14 self-center sm:self-auto shrink-0 rounded-2xl flex items-center justify-center transition-all ${isFav ? 'bg-sun text-navy' : 'border-2 border-navy/10 text-navy/60 hover:border-bordeaux hover:text-bordeaux'}`}
-                      aria-label={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-                    >
-                      <i className="fa-solid fa-star text-xl"></i>
+                  <div className="border-t border-white/10 p-4 sm:p-5 flex justify-center">
+                    <button onClick={() => setOpen(true)} className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-full bg-sun text-navy px-10 py-4 text-base sm:text-lg font-extrabold uppercase tracking-wider hover:brightness-110 transition-all shadow-glow">
+                      Réserver maintenant<i className="fa-solid fa-arrow-right"></i>
                     </button>
                   </div>
                 )}
@@ -339,69 +332,70 @@ const ArtisanProfile = () => {
                   </div>
                 )}
 
-              {tab === 'portfolio' && artisan.portfolios?.length > 0 ? (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {tab === 'portfolio' && artisan.portfolios?.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {artisan.portfolios.map((p, i) => (
-                    <div
-                      key={p.id}
-                      className="rounded-xl overflow-hidden border border-navy/10 group hover:shadow-card transition-all duration-300"
-                    >
+                    <figure key={p.id} className="rounded-2xl overflow-hidden border border-navy/10 bg-vert-pale shadow-soft group hover:shadow-card hover:-translate-y-0.5 transition-all duration-300">
                       {p.image ? (
-                        <img
-                          src={p.image}
-                          alt={p.description || 'Portfolio'}
-                          className="w-full h-48 object-cover cursor-pointer hover:scale-105 transition-transform"
-                          onClick={() => setLightbox({ images: artisan.portfolios.map((x) => x.image), index: i })}
-                        />
+                        <img src={p.image} alt={p.description || 'Réalisation'} className="w-full h-52 object-cover cursor-pointer group-hover:scale-105 transition-transform duration-500" onClick={() => setLightbox({ images: artisan.portfolios.map((x) => x.image), index: i })} />
                       ) : (
-                        <div className="w-full h-48 bg-vert-soft flex items-center justify-center text-white/45" />
+                        <div className="w-full h-52 bg-vert-soft flex items-center justify-center text-vert"><i className="fa-solid fa-image text-3xl"></i></div>
                       )}
-                      <div className="p-3 text-center text-white/65">{p.description || ''}</div>
-                    </div>
+                      <figcaption className="p-3 text-xs text-navy/70 leading-snug">{p.description || 'Réalisation artisanale'}</figcaption>
+                    </figure>
                   ))}
                 </div>
-              ) : tab === 'portfolio' && (
-                <div className="flex items-center justify-center py-12">
-                  <Skeleton className="h-64 w-32 mx-auto mb-4" />
-                  <p className="text-white/65">Aucun portfolio pour l'instant.</p>
-                </div>
+              )}
+              {tab === 'portfolio' && !artisan.portfolios?.length && (
+                <div className="text-center py-12 text-navy/45"><i className="fa-solid fa-images text-3xl mb-3 block text-navy/15"></i>Aucune réalisation publiée pour l'instant.</div>
               )}
 
               {tab === 'pricing' && artisan.pricing?.length > 0 ? (
-                <div className="grid grid-cols-2 gap-4">
-                  {artisan.pricing.map((p, i) => (
-                    <div key={p.id} className="rounded-xl border border-navy/10 p-4">
-                      <h4 className="font-bold text-white">{p.name}</h4>
-                      <p className="text-white/65 text-sm">{p.description}</p>
-                      <p className="font-bold text-xl">{p.price === 0 ? '0 FCFA' : Number(p.price).toLocaleString('fr-FR') + ' FCFA'}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {artisan.pricing.map((p) => (
+                    <div key={p.id} className="rounded-2xl border border-navy/10 bg-vert-pale p-5 flex flex-col gap-2 relative overflow-hidden">
+                      <div className="absolute top-0 left-0 w-1 h-full bg-bordeaux" />
+                      <h4 className="font-bold text-navy">{p.name}</h4>
+                      <p className="text-navy/60 text-sm leading-snug">{p.description || 'Prestation sur ce chantier uniquement.'}</p>
+                      <p className="font-heading text-2xl font-extrabold text-bordeaux mt-auto">{p.price === 0 ? 'Gratuit' : Number(p.price).toLocaleString('fr-FR') + ' FCFA'}</p>
+                      <span className="text-[10px] uppercase tracking-wide text-navy/40 font-semibold">Prix indicatif · estimation réelle après visite</span>
                     </div>
                   ))}
                 </div>
               ) : tab === 'pricing' && (
-                <div className="flex items-center justify-center py-12">
-                  <Skeleton className="h-32 w-48 mx-auto mb-4" />
-                  <p className="text-white/65">Aucune offre de prix pour l'instant.</p>
-                </div>
+                <div className="text-center py-12 text-navy/45"><i className="fa-solid fa-tags text-3xl mb-3 block text-navy/15"></i>Aucune offre de prix publiée pour l'instant.</div>
               )}
 
               {tab === 'reviews' && artisan.reviews?.length > 0 ? (
                 <div className="space-y-4">
-                  {artisan.reviews.map((r, i) => (
-                    <div key={r.id} className="p-4 rounded-xl border border-navy/10 bg-white/20">
-                      <div className="flex items-center space-x-3 mb-2">
+                  {/* Résumé note */}
+                  <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-navy/10 bg-vert-pale p-4">
+                    <div className="font-heading text-4xl font-extrabold text-bordeaux">{Number(artisan.average_rating || 0).toFixed(1)}</div>
+                    <div className="flex-1 min-w-[160px]">
+                      <Stars n={artisan.average_rating || 0} />
+                      <div className="text-xs text-navy/50 mt-0.5">{artisan.total_reviews || 0} avis vérifié{artisan.total_reviews > 1 ? 's' : ''}</div>
+                    </div>
+                  </div>
+
+                  {artisan.reviews.map((r) => (
+                    <div key={r.id} className="p-4 rounded-2xl border border-navy/10 bg-white shadow-soft">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="h-9 w-9 rounded-full bg-bordeaux-soft text-bordeaux flex items-center justify-center font-heading font-bold text-xs uppercase">{r.client_name?.[0]}</span>
+                          <div>
+                            <div className="font-semibold text-sm">{r.client_name}</div>
+                            <div className="text-[11px] text-navy/45">{r.created_at ? new Date(r.created_at).toLocaleDateString('fr-FR', { dateStyle: 'long' }) : ''}</div>
+                          </div>
+                        </div>
                         <Stars n={r.rating} />
-                        <span className="text-white/65">{r.client_name}</span>
                       </div>
-                      <p className="text-white/75 leading-relaxed">{r.comment}</p>
-                      <p className="text-xs text-white/45">{r.created_at ? new Date(r.created_at).toLocaleDateString('fr-FR') : ''}</p>
+                      <p className="mt-3 text-navy/80 leading-relaxed">{r.comment}</p>
+                      {r.artisan_reply && <div className="mt-3 pl-3 border-l-2 border-bordeaux/25 text-sm text-navy/65"><strong className="text-bordeaux">Réponse du technicien :</strong> {r.artisan_reply}</div>}
                     </div>
                   ))}
                 </div>
               ) : tab === 'reviews' && (
-                <div className="py-12 text-center">
-                  <Skeleton className="h-32 w-48 mx-auto mb-4" />
-                  <p className="text-white/65">Aucun avis pour l'instant.</p>
-                </div>
+                <div className="text-center py-12 text-navy/45"><i className="fa-regular fa-star text-3xl mb-3 block text-navy/15"></i>Aucun avis pour l'instant.</div>
               )}
 
               {tab === 'bookings' && (

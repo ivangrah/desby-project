@@ -44,6 +44,11 @@ return [
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
     ],
 
+    // Parrainage — désactivé temporairement (trop peu de clients actifs). Réactiver : REFERRAL_ENABLED=true
+    'referrals' => [
+        'enabled' => env('REFERRAL_ENABLED', false),
+    ],
+
     'geniuspay' => [
         'key' => env('GENIUS_PAY_API_KEY'),
         'secret' => env('GENIUS_PAY_API_SECRET'),

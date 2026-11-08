@@ -36,15 +36,6 @@ const Landing = () => {
   const navigate = useNavigate();
   const root = useRef(null);
 
-  // Capture le code de parrainage (?ref=CODE) pour l'inscription
-  useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const ref = params.get('ref');
-      if (ref && /^[A-Za-z0-9]{6}$/.test(ref)) localStorage.setItem('desby_ref', ref.toUpperCase());
-    } catch { /* ignore */ }
-  }, []);
-
   // totalArtisans calculé depuis le hook
   const totalArtisans = categories.reduce((sum, c) => sum + (c.artisans_count || 0), 0);
 

@@ -126,6 +126,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::get('/loyalty', [BookingController::class, 'loyalty']);
     Route::get('/referrals/me', [ReferralController::class, 'me'])->middleware('throttle:60,1');
+    // (désactivé : endpoint conservé mais ReferralService renvoie 404 tant que REFERRAL_ENABLED=false)
     Route::get('/artisan/card', [ArtisanCardController::class, 'show'])->middleware('throttle:60,1');
     Route::get('/account/export', [AccountController::class, 'export'])->middleware('throttle:10,1');
     Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');

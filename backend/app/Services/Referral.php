@@ -13,6 +13,9 @@ class Referral
     public const CREDIT = 1000;
     public const MAX_CREDITS_PER_REFERRER = 20;
 
+    // Parrainage désactivé temporairement : passer REFERRAL_ENABLED=true au retour
+    public static function enabled(): bool { return (bool) config('services.referrals.enabled', false); }
+
     public static function generateCode(): string
     {
         do {
@@ -25,6 +28,7 @@ class Referral
     // Rattache le filleul à son parrain (au premier règlement réussi), si pas déjà fait
     public static function mintFor(PaymentTransaction $transaction): void
     {
+        if (!static::enabled()) { return; }
         $userId = $transaction->user_id;
         if (!$userId) {
             return;
@@ -58,13 +62,14 @@ class Referral
     // Crédits disponibles d'un utilisateur (cumulé)
     public static function available(User $user): int
     {
+        if (!static::enabled()) { return 0; }
         return (int) ReferralCredit::where('user_id', $user->id)->where('consumed', false)->sum('amount');
     }
 
     // Consomme les crédits les plus anciens pour un achat donné (enregistre leur utilisation)
     public static function consume(User $user, int $amountNeeded, PaymentTransaction $transaction): int
     {
-        if ($amountNeeded <= 0) {
+        if (!static::enabled() || $amountNeeded <= 0) {
             return 0;
         }
         $credits = ReferralCredit::where('user_id', $user->id)->where('consumed', false)->oldest()->get();
