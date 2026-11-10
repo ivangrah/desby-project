@@ -66,6 +66,8 @@ class ForumController extends Controller
                 'photo' => $t->photo,
                 'pinned' => (bool) $t->pinned,
                 'locked' => (bool) $t->locked,
+                'is_reported' => (bool) $t->is_reported,
+                'report_reason' => $t->report_reason,
                 'views' => (int) $t->views,
                 'reply_count' => (int) $t->replies_count,
                 'like_count' => (int) $t->reactions_count,
@@ -140,6 +142,8 @@ class ForumController extends Controller
                 'photo' => $thread->photo,
                 'pinned' => (bool) $thread->pinned,
                 'locked' => (bool) $thread->locked,
+                'is_reported' => (bool) $thread->is_reported,
+                'report_reason' => $thread->report_reason,
                 'views' => (int) $thread->views,
                 'like_count' => (int) $thread->reactions_count,
                 'liked' => $likedThread,
@@ -218,6 +222,21 @@ class ForumController extends Controller
             'photo' => $path ? Storage::disk('public')->url($path) : null,
         ]);
 
+        // L'auteur du sujet est notifié d'une nouvelle réponse (jamais à lui-même)
+        if ((int) $thread->user_id !== (int) $user->id) {
+            try {
+                \App\Services\Notifier::send(
+                    $thread->user,
+                    'forum.reply',
+                    'Nouvelle réponse à votre sujet',
+                    $user->first_name . ' réagit à « ' . \Str::limit($thread->title, 70) . ' ».',
+                    '/artisan/dashboard/forum'
+                );
+            } catch (\Throwable $e) {
+                \Log::warning('Notification forum.reply non envoyée: ' . $e->getMessage());
+            }
+        }
+
         return response()->json(['message' => 'Réponse ajoutée.', 'id' => $reply->id], 201);
     }
 
@@ -255,31 +274,37 @@ class ForumController extends Controller
         return response()->json(['liked' => true, 'count' => $model->reactions()->count()]);
     }
 
-    // Supprimer un sujet ou une réponse (auteur ou admin)
-    public function destroy(Request $request, string $type, $id)
+    // Supprimer un sujet (auteur ou admin) — cascade sur réponses & réactions
+    public function destroyThread(Request $request, ForumThread $thread)
     {
         $user = $request->user();
-        abort_if(!$user, 403);
-
-        if ($type === 'thread') {
-            $thread = ForumThread::findOrFail($id);
-            if ($user->role !== 'admin' && (int) $thread->user_id !== (int) $user->id) {
-                return response()->json(['message' => 'Non autorisé.'], 403);
-            }
-            $thread->delete();
-            return response()->json(['message' => ' Discussion supprimée.']);
+        if ($user->role !== 'admin' && (int) $thread->user_id !== (int) $user->id) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
-        if ($type === 'reply') {
-            $reply = ForumReply::findOrFail($id);
-            if ($user->role !== 'admin' && (int) $reply->user_id !== (int) $user->id) {
-                return response()->json(['message' => 'Non autorisé.'], 403);
-            }
-            $reply->delete();
-            return response()->json(['message' => 'Réponse supprimée.']);
+        $replyIds = ForumReply::where('thread_id', $thread->id)->pluck('id');
+        ForumReply::where('thread_id', $thread->id)->delete();
+        ForumReaction::where('reactable_type', 'thread')->where('reactable_id', $thread->id)->delete();
+        if ($replyIds->isNotEmpty()) {
+            ForumReaction::where('reactable_type', 'reply')->whereIn('reactable_id', $replyIds)->delete();
+        }
+        $thread->delete();
+
+        return response()->json(['message' => 'Discussion supprimée.']);
+    }
+
+    // Supprimer une réponse (auteur ou admin)
+    public function destroyReply(Request $request, ForumReply $reply)
+    {
+        $user = $request->user();
+        if ($user->role !== 'admin' && (int) $reply->user_id !== (int) $user->id) {
+            return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
-        return response()->json(['message' => 'Type inconnu.'], 422);
+        ForumReaction::where('reactable_type', 'reply')->where('reactable_id', $reply->id)->delete();
+        $reply->delete();
+
+        return response()->json(['message' => 'Réponse supprimée.']);
     }
 
     // Admin : épingler / désépingler
@@ -296,5 +321,40 @@ class ForumController extends Controller
         abort_if($request->user()->role !== 'admin', 403);
         $thread->update(['locked' => !$thread->locked]);
         return response()->json(['message' => $thread->locked ? 'Discussion verrouillée.' : 'Déverrouillée.', 'locked' => (bool) $thread->locked]);
+    }
+
+    // Signaler un sujet au support (modération)
+    public function report(Request $request, ForumThread $thread)
+    {
+        $user = $request->user();
+        abort_if(!$user || !in_array($user->role, ['artisan', 'admin'], true), 403);
+
+        $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
+
+        $thread->forceFill(['is_reported' => true, 'report_reason' => $data['reason']])->save();
+
+        foreach (\App\Models\User::where('role', 'admin')->get() as $admin) {
+            \App\Services\Notifier::send($admin, 'forum.report', 'Sujet signalé', 'Le sujet « ' . \Str::limit($thread->title, 70) . ' » a été signalé : ' . $data['reason'], '/admin/dashboard/forum');
+        }
+
+        return response()->json(['message' => "Sujet signalé. L'équipe Desby va l'examiner."]);
+    }
+
+    // Modifier un sujet (auteur ou admin)
+    public function update(Request $request, ForumThread $thread)
+    {
+        $user = $request->user();
+        $isAuthor = (int) $thread->user_id === (int) $user?->id;
+        $isAdmin = $user && $user->role === 'admin';
+        abort_if(!$isAuthor && !$isAdmin, 403, 'Seul l\'auteur ou un administrateur peut modifier ce sujet.');
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:4', 'max:180'],
+            'body' => ['required', 'string', 'min:10', 'max:4000'],
+        ]);
+
+        $thread->update(['title' => $data['title'], 'body' => $data['body']]);
+
+        return response()->json(['message' => 'Sujet modifié.']);
     }
 }

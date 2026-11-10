@@ -161,9 +161,11 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/forum/threads', [ForumController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/forum/threads/{thread}', [ForumController::class, 'show'])->middleware('throttle:60,1');
     Route::post('/forum/threads/{thread}/replies', [ForumController::class, 'reply'])->middleware('throttle:30,1');
-    Route::delete('/forum/replies/{id}', [ForumController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
-    Route::delete('/forum/threads/{id}', [ForumController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::delete('/forum/replies/{reply}', [ForumController::class, 'destroyReply'])->middleware('throttle:30,1');
+    Route::delete('/forum/threads/{thread}', [ForumController::class, 'destroyThread'])->middleware('throttle:30,1');
     Route::post('/forum/react', [ForumController::class, 'react'])->middleware('throttle:90,1');
+    Route::post('/forum/threads/{thread}/report', [ForumController::class, 'report'])->middleware('throttle:20,1');
+    Route::patch('/forum/threads/{thread}', [ForumController::class, 'update'])->middleware('throttle:30,1');
 
     Route::get('/clients/{user}/reliability', [ClientReviewController::class, 'reliability'])->middleware('throttle:60,1');
 
@@ -184,6 +186,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::get('/conversations/{conversation}/messages', [ConversationController::class, 'showMessages']);
     Route::post('/messages', [ConversationController::class, 'storeMessage'])->middleware(['throttle:messages', 'kyc.verified']);
     Route::post('/messages/{message}/offer', [ConversationController::class, 'respondOffer'])->middleware('kyc.verified');
+    Route::post('/conversations/{conversation}/video-call', [ConversationController::class, 'videoCall'])->middleware('throttle:30,1');
     Route::get('/contacts', [ConversationController::class, 'contacts']);
     Route::get('/contacts/search', [ConversationController::class, 'searchContacts']);
     Route::get('/contacts/{userId}/bookings', [ConversationController::class, 'bookingsWith']);
@@ -210,6 +213,8 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
         Route::get('/stats', [AdminController::class, 'stats']);
         Route::get('/reviews', [AdminController::class, 'getReviews']);
         Route::post('/reviews/{review}/moderate', [AdminController::class, 'moderateReview']);
+        Route::get('/forum-reports', [AdminController::class, 'getForumReports']);
+        Route::post('/forum-reports/{thread}/moderate', [AdminController::class, 'moderateForumReport']);
         Route::get('/all-categories', [AdminController::class, 'allCategories']);
 
         // Comptes utilisateurs

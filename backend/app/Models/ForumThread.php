@@ -6,11 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class ForumThread extends Model
 {
-    protected $fillable = ['category_id', 'user_id', 'title', 'body', 'photo', 'pinned', 'locked', 'views'];
+    protected $fillable = ['category_id', 'user_id', 'title', 'body', 'photo', 'pinned', 'locked', 'views', 'is_reported', 'report_reason'];
 
     protected function casts(): array
     {
-        return ['pinned' => 'boolean', 'locked' => 'boolean', 'views' => 'integer'];
+        return ['pinned' => 'boolean', 'locked' => 'boolean',
+            'is_reported' => 'boolean', 'views' => 'integer'];
     }
 
     public function user() { return $this->belongsTo(User::class); }

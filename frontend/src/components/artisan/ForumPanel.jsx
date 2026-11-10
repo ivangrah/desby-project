@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -26,6 +27,16 @@ export default function ForumPanel() {
   // Formulaire nouveau sujet
   const [form, setForm] = useState({ category_id: '', title: '', body: '', photo: null });
   const fileRef = useRef(null);
+  // Enregistrements (signet local) + états de soumission + édition auteur
+  const [bookmarks, setBookmarks] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem('desby.forum.bookmarks') || '[]'); } catch { return []; }
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [replySubmitting, setReplySubmitting] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [editForm, setEditForm] = useState({ title: '', body: '' });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openedOnce = useRef(null);
 
   const canPost = user?.role === 'artisan' || user?.role === 'admin';
   const isAdmin = user?.role === 'admin';
@@ -61,6 +72,7 @@ export default function ForumPanel() {
 
   // Ouvrir un sujet (charger le détail)
   const openThread = async (id) => {
+    setEditMode(false);
     setActiveThread({ loading: true });
     setReplies(null);
     try {
@@ -92,31 +104,36 @@ export default function ForumPanel() {
     const { title, body, category_id } = form;
     if (!title.trim() || title.trim().length < 4) return toast('Titre min. 4 caractères.', 'error');
     if (!body.trim() || body.trim().length < 10) return toast('Message min. 10 caractères.', 'error');
-    const fd = new FormData();
-    fd.append('category_id', category_id);
-    fd.append('title', title.trim());
-    fd.append('body', body.trim());
-    if (form.photo) fd.append('photo', form.photo);
+    setSubmitting(true);
     try {
+      const fd = new FormData();
+      fd.append('category_id', category_id);
+      fd.append('title', title.trim());
+      fd.append('body', body.trim());
+      if (form.photo) fd.append('photo', form.photo);
       const r = await api.post('/forum/threads', fd);
       toast(r.data.message || 'Discussion créée.', 'success');
       setNewThreadOpen(false);
       setForm((f) => ({ ...f, title: '', body: '', photo: null }));
       load(1, false);
     } catch (e) { toast(errorMessage(e, 'Impossible de publier.'), 'error'); }
+    finally { setSubmitting(false); }
   };
 
   const addReply = async (e) => {
     e.preventDefault();
+    const formEl = e.target;
     const fd = new FormData();
-    fd.append('body', e.target.body.value);
-    if (e.target.photo?.files?.[0]) fd.append('photo', e.target.photo.files[0]);
+    fd.append('body', formEl.body.value);
+    if (formEl.photo?.files?.[0]) fd.append('photo', formEl.photo.files[0]);
+    setReplySubmitting(true);
     try {
       const r = await api.post(`/forum/threads/${activeThread.id}/replies`, fd);
       toast(r.data.message || 'Réponse ajoutée.', 'success');
-      e.target.reset();
+      formEl.reset();
       openThread(activeThread.id);
-    } catch (e) { toast(errorMessage(e, 'Réponse impossible.'), 'error'); }
+    } catch (err) { toast(errorMessage(err, 'Réponse impossible.'), 'error'); }
+    finally { setReplySubmitting(false); }
   };
 
   const togglePin = async (id) => {
@@ -137,16 +154,83 @@ export default function ForumPanel() {
     try { await api.delete(`/forum/replies/${id}`); openThread(activeThread.id); } catch (e) { toast(errorMessage(e), 'error'); }
   };
 
+  const toggleBookmark = (t) => {
+    setBookmarks((prev) => {
+      const exists = prev.includes(t.id);
+      const next = exists ? prev.filter((x) => x !== t.id) : [...prev, t.id];
+      try { window.localStorage.setItem('desby.forum.bookmarks', JSON.stringify(next)); } catch { /* stockage indisponible */ }
+      toast(exists ? 'Retiré des sujets enregistrés.' : 'Sujet enregistré.', 'success');
+      return next;
+    });
+  };
+  const shareThread = (t) => {
+    const url = `${window.location.origin}/artisan/dashboard/forum?thread=${t.id}`;
+    const done = () => toast('Lien du sujet copié dans le presse-papier.', 'success');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(done).catch(() => toast('Impossible de copier le lien.', 'error'));
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch { toast('Impossible de copier le lien.', 'error'); }
+    document.body.removeChild(ta);
+  };
+  const reportThread = (t) => {
+    const reason = window.prompt('Pourquoi signaler ce sujet ? (propos, contenu abusif, faux profil…)');
+    if (!reason?.trim()) return;
+    api.post(`/forum/threads/${t.id}/report`, { reason: reason.trim() })
+      .then((r) => toast(r.data.message || 'Sujet signalé.', 'success'))
+      .catch((e) => toast(errorMessage(e, 'Signalement impossible.'), 'error'));
+  };
+  const startEdit = (t) => {
+    setEditForm({ title: t.title || '', body: t.body || '' });
+    setEditMode(true);
+  };
+  const saveEdit = async () => {
+    if (!activeThread?.id) return;
+    if (editForm.title.trim().length < 4) return toast('Titre min. 4 caractères.', 'error');
+    if (editForm.body.trim().length < 10) return toast('Message min. 10 caractères.', 'error');
+    setSubmitting(true);
+    try {
+      const r = await api.patch(`/forum/threads/${activeThread.id}`, { title: editForm.title.trim(), body: editForm.body.trim() });
+      toast(r.data.message || 'Sujet modifié.', 'success');
+      setEditMode(false);
+      openThread(activeThread.id);
+      load(page, true);
+    } catch (e) { toast(errorMessage(e, 'Modification impossible.'), 'error'); }
+    finally { setSubmitting(false); }
+  };
+  // Deep-link : /artisan/dashboard/forum?thread=ID ouvre le sujet directement
+  useEffect(() => {
+    const tid = Number(searchParams.get('thread'));
+    if (tid && openedOnce.current !== tid) {
+      openedOnce.current = tid;
+      openThread(tid);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const closeThreadModal = () => {
+    setActiveThread(null);
+    setEditMode(false);
+    if (searchParams.get('thread')) {
+      const p = new URLSearchParams(searchParams);
+      p.delete('thread');
+      setSearchParams(p, { replace: true });
+    }
+  };
+
   // Tabs: popular | featured | recent | unanswered — filtrer côté client pour MVP
   const filtered = useMemo(() => {
     if (!threads) return null;
     let list = [...threads];
+    if (tab === 'saved') return list.filter(t => bookmarks.includes(t.id));
     if (tab === 'featured') return list.filter(t => t.pinned).concat(list.filter(t => !t.pinned)); // épinglés en haut
     if (tab === 'recent') return list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     if (tab === 'unanswered') return list.filter(t => (t.reply_count || 0) === 0);
     // popular: tri par likes desc puis réponses
     return list.sort((a, b) => ((b.like_count || 0) - (a.like_count || 0)) || ((b.reply_count || 0) - (a.reply_count || 0)));
-  }, [threads, tab]);
+  }, [threads, tab, bookmarks]);
 
   // Top contributeurs : collaborateurs récents / plus actifs (dérivés des threads visibles)
   const contributors = useMemo(() => {
@@ -194,7 +278,7 @@ export default function ForumPanel() {
       <section className="lg:col-span-6 space-y-3">
         {/* Tabs */}
         <div className="card !p-2 flex flex-wrap gap-1">
-          {[{ id: 'popular', label: 'Populaires' }, { id: 'featured', label: 'À la une' }, { id: 'recent', label: 'Récents' }, { id: 'unanswered', label: 'Sans réponse' }].map(t => (
+          {[{ id: 'popular', label: 'Populaires' }, { id: 'featured', label: 'À la une' }, { id: 'recent', label: 'Récents' }, { id: 'unanswered', label: 'Sans réponse' }, { id: 'saved', label: 'Enregistrés' }].map(t => (
             <button key={t.id} onClick={() => setTab(t.id)} className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${tab === t.id ? 'bg-navy text-white' : 'text-navy/55 hover:text-navy hover:bg-vert-soft'}`}>{t.label}</button>
           ))}
         </div>
@@ -203,8 +287,8 @@ export default function ForumPanel() {
         {filtered?.length === 0 && (
           <div className="card text-center py-10 text-navy/45">
             <img src="/icons/community.jpeg" alt="" className="w-28 h-28 object-contain mx-auto mb-3 opacity-40" />
-            <p className="font-semibold">Aucun sujet</p>
-            <p className="text-xs mt-1">Active la discussion (« + Nouveau »).</p>
+            <p className="font-semibold">{tab === 'saved' ? 'Aucun sujet enregistré' : 'Aucun sujet'}</p>
+            <p className="text-xs mt-1">{tab === 'saved' ? 'Appuyez sur le signet d’un sujet pour le retrouver ici.' : 'Active la discussion (« + Nouveau »).'}</p>
           </div>
         )}
         {filtered?.map((t) => (
@@ -225,6 +309,10 @@ export default function ForumPanel() {
                   <span><i className="fa-regular fa-comment mr-1"></i>{t.reply_count}</span>
                   <span><i className="fa-regular fa-eye mr-1"></i>{t.views}</span>
                   <span>{new Date(t.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span>
+                  <span className="ml-auto flex items-center gap-1">
+                    <button onClick={() => shareThread(t)} title="Partager le sujet" className="h-7 w-7 rounded-full flex items-center justify-center text-navy/40 hover:text-bordeaux hover:bg-vert-soft transition-colors" aria-label="Partager le sujet"><i className="fa-solid fa-share-nodes text-xs"></i></button>
+                    <button onClick={() => toggleBookmark(t)} title={bookmarks.includes(t.id) ? 'Retirer des enregistrements' : 'Enregistrer ce sujet'} aria-label="Enregistrer le sujet" className={`h-7 w-7 rounded-full flex items-center justify-center transition-colors ${bookmarks.includes(t.id) ? 'text-sun bg-sun-soft ring-1 ring-sun/40' : 'text-navy/40 hover:text-navy hover:bg-vert-soft'}`}><i className={`fa-${bookmarks.includes(t.id) ? 'solid' : 'regular'} fa-bookmark text-xs`}></i></button>
+                  </span>
                 </div>
               </div>
             </div>
@@ -299,7 +387,7 @@ export default function ForumPanel() {
               <label className="label-field">Photo (facultatif)</label>
               <input ref={fileRef} type="file" accept="image/*" onChange={(e) => setForm({ ...form, photo: e.target.files?.[0] || null })} className="text-sm" />
             </div>
-            <button className="btn-primary w-full !py-3"><i className="fa-solid fa-paper-plane mr-2"></i>Publier</button>
+            <button disabled={submitting} className="btn-primary w-full !py-3 disabled:opacity-70 disabled:cursor-wait">{submitting ? <i className="fa-solid fa-spinner animate-spin mr-2"></i> : <i className="fa-solid fa-paper-plane mr-2"></i>}Publier</button>
           </form>
         </div>
       )}
@@ -317,17 +405,40 @@ export default function ForumPanel() {
                   </>
                 )}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
+                {(activeThread.can_delete || isAdmin) && <button onClick={() => startEdit(activeThread)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Modifier" title="Modifier le sujet"><i className="fa-solid fa-pen text-xs"></i></button>}
+                <button onClick={() => shareThread(activeThread)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Partager" title="Partager le sujet"><i className="fa-solid fa-share-nodes text-xs"></i></button>
+                <button onClick={() => toggleBookmark(activeThread)} className={`h-8 w-8 rounded-full hover:bg-vert-soft ${bookmarks.includes(activeThread.id) ? 'text-sun' : ''}`} aria-label="Enregistrer" title="Enregistrer le sujet"><i className={`fa-${bookmarks.includes(activeThread.id) ? 'solid' : 'regular'} fa-bookmark text-xs`}></i></button>
+                <button onClick={() => reportThread(activeThread)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Signaler" title="Signaler le sujet"><i className="fa-solid fa-flag text-xs"></i></button>
                 {activeThread.can_pin && <button onClick={() => togglePin(activeThread.id)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Épingler"><i className="fa-solid fa-thumbtack text-xs"></i></button>}
                 {activeThread.can_lock && <button onClick={() => toggleLock(activeThread.id)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Verrouiller"><i className={`fa-solid ${activeThread.locked ? 'fa-lock-open' : 'fa-lock'} text-xs`}></i></button>}
-                {activeThread.can_delete && <button onClick={() => deleteThread(activeThread.id)} className="h-8 w-8 rounded-full text-red-500 hover:bg-red-50" aria-label="Supprimer"><i className="fa-solid fa-trash-can text-xs"></i></button>}
-                <button onClick={() => setActiveThread(null)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Fermer"><i className="fa-solid fa-xmark"></i></button>
+                {activeThread.can_delete && <button onClick={() => deleteThread(activeThread.id)} className="h-8 w-8 rounded-full text-red-500 hover:bg-red-50" aria-label="Supprimer" title="Supprimer le sujet"><i className="fa-solid fa-trash-can text-xs"></i></button>}
+                <button onClick={closeThreadModal} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Fermer" title="Fermer"><i className="fa-solid fa-xmark"></i></button>
               </div>
             </div>
             {activeThread.loading ? <Skeleton className="h-40" /> : (
               <>
-                {activeThread.photo && <img src={activeThread.photo} alt="" className="rounded-2xl border border-navy/10 max-h-64 w-full object-cover" />}
-                <p className="text-navy/80 leading-relaxed whitespace-pre-line">{activeThread.body}</p>
+                {editMode ? (
+                  <form onSubmit={(e) => { e.preventDefault(); saveEdit(); }} className="space-y-3 rounded-2xl border border-sun/40 bg-sun-soft/30 p-4">
+                    <div>
+                      <label className="label-field" htmlFor="edit-title">Titre *</label>
+                      <input id="edit-title" required minLength={4} maxLength={180} value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} className="input-field" />
+                    </div>
+                    <div>
+                      <label className="label-field" htmlFor="edit-body">Message * (min. 10 caractères)</label>
+                      <textarea id="edit-body" required minLength={10} maxLength={4000} rows={4} value={editForm.body} onChange={(e) => setEditForm({ ...editForm, body: e.target.value })} className="input-field" />
+                    </div>
+                    <div className="flex gap-2 justify-end">
+                      <button type="submit" disabled={submitting} className="btn-primary !py-2 !px-4 text-xs disabled:opacity-70">{submitting ? <i className="fa-solid fa-spinner animate-spin mr-1.5"></i> : <i className="fa-solid fa-check mr-1.5"></i>}Enregistrer</button>
+                      <button type="button" onClick={() => setEditMode(false)} className="btn-ghost !py-2 !px-4 text-xs">Annuler</button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    {activeThread.photo && <img src={activeThread.photo} alt="" className="rounded-2xl border border-navy/10 max-h-64 w-full object-cover" />}
+                    <p className="text-navy/80 leading-relaxed whitespace-pre-line">{activeThread.body}</p>
+                  </>
+                )}
                 <div className="flex items-center gap-3 text-[11px] border-t border-navy/5 pt-3">
                   <button onClick={() => toggleLike('thread', activeThread.id)} className={`font-bold flex items-center gap-1.5 ${activeThread.liked ? 'text-bordeaux' : 'text-navy/50 hover:text-bordeaux'}`}><i className={`fa-${activeThread.liked ? 'solid' : 'regular'} fa-heart`}></i>{activeThread.like_count}</button>
                 </div>
@@ -357,7 +468,7 @@ export default function ForumPanel() {
                     <input name="body" required minLength={2} placeholder="Votre réponse…" className="input-field !py-2.5 flex-1 min-w-0 text-xs" />
                     <input name="photo" type="file" accept="image/*" className="hidden" id={`rp-${activeThread.id}`} />
                     <label htmlFor={`rp-${activeThread.id}`} className="h-10 w-10 rounded-full border border-navy/10 flex items-center justify-center cursor-pointer hover:bg-vert-soft" title="Photo"><i className="fa-regular fa-image text-xs"></i></label>
-                    <button type="submit" className="btn-primary !py-2.5 !px-4"><i className="fa-solid fa-paper-plane"></i></button>
+                    <button type="submit" disabled={replySubmitting} className="btn-primary !py-2.5 !px-4 disabled:opacity-60 disabled:cursor-wait" aria-label="Envoyer la réponse">{replySubmitting ? <i className="fa-solid fa-spinner animate-spin"></i> : <i className="fa-solid fa-paper-plane"></i>}</button>
                   </form>
                 )}
               </>

@@ -215,6 +215,38 @@ class AdminController extends Controller
         ]);
     }
 
+
+    // Modération des sujets forum signalés : liste (signalés d'abord), classer / supprimer
+    public function getForumReports(Request $request)
+    {
+        $query = \App\Models\ForumThread::with(['user:id,first_name,last_name,avatar,role', 'category:id,name'])
+            ->withCount('replies', 'reactions');
+
+        if ($request->boolean('reported')) {
+            $query->where('is_reported', true);
+        }
+
+        return response()->json([
+            'threads' => $query->orderByDesc('is_reported')->latest()->paginate(15),
+        ]);
+    }
+
+    public function moderateForumReport(Request $request, \App\Models\ForumThread $thread)
+    {
+        $data = $request->validate(['action' => ['required', 'in:dismiss,delete']]);
+
+        if ($data['action'] === 'delete') {
+            \App\Models\ForumReply::where('thread_id', $thread->id)->delete();
+            \App\Models\ForumReaction::where('reactable_type', 'thread')->where('reactable_id', $thread->id)->delete();
+            \App\Models\ForumReaction::where('reactable_type', 'reply')->whereIn('reactable_id', \App\Models\ForumReply::where('thread_id', $thread->id)->pluck('id'))->delete();
+            $thread->delete();
+        } else {
+            $thread->forceFill(['is_reported' => false, 'report_reason' => null])->save();
+        }
+
+        return response()->json(['message' => $data['action'] === 'delete' ? 'Sujet supprimé.' : 'Signalement classé sans suite.']);
+    }
+
     // Modération des avis : liste (signalés d'abord), masquer / rétablir / classer sans suite
     public function getReviews(Request $request)
     {

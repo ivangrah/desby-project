@@ -16,6 +16,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Alias polymorphiques : 'thread' / 'reply' (comme stocké dans forum_reactions)
+        \Illuminate\Database\Eloquent\Relations\Relation::morphMap([
+            'thread' => \App\Models\ForumThread::class,
+            'reply' => \App\Models\ForumReply::class,
+        ]);
+
         // Garde-fou : le mode debug est impossible en production, même si .env est mal réglé
         if ($this->app->isProduction()) {
             config(['app.debug' => false]);
