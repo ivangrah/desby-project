@@ -121,22 +121,51 @@ class QuoteRequestController extends Controller
         $data = $request->validate([
             'amount' => ['nullable', 'numeric', 'min:100', 'max:1000000000'],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
         ]);
 
         if ($quoteRequest->status !== 'open') {
             return response()->json(['message' => 'Cette demande n\'est plus ouverte.'], 422);
         }
 
+        // Nouveau devis éventuel : remplace l'ancien (cas du technicien qui corrige son prix)
+        $old = QuoteResponse::where('quote_request_id', $quoteRequest->id)->where('artisan_id', $user->id)->first();
+
+        $payload = ['amount' => $data['amount'] ?? null, 'message' => $data['message'], 'status' => 'pending'];
+
+        // Pièce jointe (photo de la pièce, devis PDF) stockée sur disque privé ;
+        // servi ensuite par URL signée /files/quote/{id}
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $path = $file->store('quotes/' . $user->id, 'local');
+            $payload['attachment_path'] = $path;
+            $payload['attachment_name'] = $file->getClientOriginalName();
+            $payload['attachment_mime'] = strtolower((string) $file->getMimeType());
+        } else {
+            // Pas de fichier joint : on conserve la pièce précédente éventuelle (technicien qui met juste à jour son prix)
+            if ($old?->attachment_path) {
+                $payload['attachment_path'] = $old->attachment_path;
+                $payload['attachment_name'] = $old->attachment_name;
+                $payload['attachment_mime'] = $old->attachment_mime;
+            }
+        }
+
         $response = QuoteResponse::updateOrCreate(
             ['quote_request_id' => $quoteRequest->id, 'artisan_id' => $user->id],
-            ['amount' => $data['amount'] ?? null, 'message' => $data['message'], 'status' => 'pending']
+            $payload
         );
 
-        \App\Services\Notifier::send($quoteRequest->user, 'quote.response', 'Vous avez un devis',
-            $user->first_name . ' a répondu à votre demande « ' . $quoteRequest->title . ' ».',
-            '/demander');
+        $withFile = $response->attachmentUrl() ? ' (avec pièce jointe)' : '';
 
-        return response()->json(['message' => 'Votre devis est envoyé.', 'response_id' => $response->id], 201);
+        \App\Services\Notifier::send($quoteRequest->user, 'quote.response', 'Vous avez un devis',
+            $user->first_name . ' a répondu à votre demande « ' . $quoteRequest->title . ' »' . $withFile . '.',
+            '/dashboard/demandes');
+
+        return response()->json([
+            'message' => 'Votre devis est envoyé' . ($response->attachment_name ? ' avec pièce jointe.' : '.'),
+            'response_id' => $response->id,
+            'attachment_url' => $response->attachmentUrl(),
+        ], 201);
     }
 
     // ---- Client : accepter un devis → réservation créée automatiquement

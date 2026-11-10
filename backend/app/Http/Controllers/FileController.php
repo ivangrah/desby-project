@@ -43,6 +43,31 @@ class FileController extends Controller
         ]);
     }
 
+    // Pièce jointe d'un devis : seul le propriétaire de la demande ou le technicien s'ayant répondu peut y accéder
+    public function quoteAttachment(Request $request, \App\Models\QuoteResponse $quoteResponse): BinaryFileResponse
+    {
+        abort_unless($request->hasValidSignature(), 403, 'Signature invalide.');
+
+        $path = $quoteResponse->getRawOriginal('attachment_path');
+        abort_unless($path, 404);
+
+        if (str_starts_with((string) $path, 'http')) {
+            $rel = str_replace(Storage::disk('public')->url(''), '', $path);
+            abort_unless($rel !== $path && Storage::disk('public')->exists($rel), 404);
+            return response()->file(Storage::disk('public')->path($rel), [
+                'Content-Type' => $quoteResponse->attachment_mime ?: 'application/octet-stream',
+                'Content-Disposition' => 'inline; filename="' . str_replace(['\"', '"'], ['', ''], (string) ($quoteResponse->attachment_name ?: 'document')) . '"',
+            ]);
+        }
+
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path), [
+            'Content-Type' => $quoteResponse->attachment_mime ?: Storage::disk('local')->mimeType($path) ?: 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="' . str_replace(['\"', '"'], ['', ''], (string) ($quoteResponse->attachment_name ?: 'document')) . '"',
+        ]);
+    }
+
     public function message(Request $request, Message $message): BinaryFileResponse
     {
         abort_unless($request->hasValidSignature(), 403, 'Signature invalide.');

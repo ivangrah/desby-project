@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { Skeleton } from '../ui/Skeleton';
@@ -10,7 +10,8 @@ export default function QuoteOpportunities() {
   const [requests, setRequests] = useState(null);
   const [busy, setBusy] = useState(null); // id de la requête en cours d'envoi
   const [openId, setOpenId] = useState(null); // requête dont le formulaire est ouvert
-  const [draft, setDraft] = useState({ amount: '', message: '' });
+  const [draft, setDraft] = useState({ amount: '', message: '', file: null });
+  const fileRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -30,13 +31,15 @@ export default function QuoteOpportunities() {
     }
     setBusy(id);
     try {
-      await api.post(`/artisan/quote-requests/${id}/respond`, {
-        amount: draft.amount ? Number(draft.amount) : undefined,
-        message: draft.message.trim(),
-      });
+      const fd = new FormData();
+      if (draft.amount) fd.append('amount', Number(draft.amount));
+      fd.append('message', draft.message.trim());
+      if (draft.file) fd.append('attachment', draft.file);
+      await api.post(`/artisan/quote-requests/${id}/respond`, fd);
       toast('Votre devis est envoyé.', 'success');
       setOpenId(null);
-      setDraft({ amount: '', message: '' });
+      setDraft({ amount: '', message: '', file: null });
+      if (fileRef.current) fileRef.current.value = '';
       load();
     } catch (err) {
       toast(errorMessage(err, "Envoi impossible."), 'error');
@@ -91,6 +94,15 @@ export default function QuoteOpportunities() {
                   <label className="label-field !text-xs">Message * (min. 10 caractères)</label>
                   <input autoFocus value={draft.message} onChange={(e) => setDraft({ ...draft, message: e.target.value })} className="input-field !py-2.5" placeholder="Ce que vous proposez, vos délais, vos garanties…" />
                 </div>
+              </div>
+              {/* Pièce jointe facultative : devis PDF, photo de la pièce… */}
+              <div>
+                <label className="label-field !text-xs">Pièce jointe (facultatif — JPG, PNG, WebP, PDF — max 10 Mo)</label>
+                <div className="flex items-center gap-3">
+                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="input-field !py-2 !text-sm" onChange={(e) => setDraft({ ...draft, file: e.target.files?.[0] || null })} />
+                  {draft.file && <button type="button" onClick={() => { setDraft({ ...draft, file: null }); if (fileRef.current) fileRef.current.value = ''; }} className="h-9 w-9 rounded-full text-red-500 hover:bg-red-50 flex items-center justify-center" aria-label="Retirer le fichier"><i className="fa-solid fa-trash"></i></button>}
+                </div>
+                {draft.file && <p className="text-[11px] text-navy/55 mt-1"><i className="fa-solid fa-paperclip mr-1"></i>{draft.file.name} <span className="text-navy/35">({Math.round(draft.file.size / 1024)} Ko)</span></p>}
               </div>
               <button disabled={busy === r.id} className="btn-primary w-full !py-3">{busy === r.id ? 'Envoi…' : 'Envoyer mon devis'}</button>
             </form>

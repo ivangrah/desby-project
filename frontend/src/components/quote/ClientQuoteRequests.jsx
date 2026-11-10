@@ -155,6 +155,13 @@ export default function ClientQuoteRequests() {
                             <div className="text-sm font-semibold">{res.artisan?.first_name} {res.artisan?.last_name}</div>
                             <div className="text-xs text-navy/55">{res.amount ? <>Proposition : <strong className="text-bordeaux">{Number(res.amount).toLocaleString('fr-FR')} FCFA</strong></> : 'Devis sur étude'}</div>
                             <p className="text-xs text-navy/60 mt-1">{res.message}</p>
+                            {res.attachment_url && (
+                              <a href={res.attachment_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 mt-2 text-[11px] font-bold text-bordeaux bg-bordeaux-soft hover:bg-bordeaux hover:text-white transition-colors rounded-full px-3 py-1.5 max-w-full" title="Voir la pièce jointe">
+                                <i className={`fa-solid ${(res.attachment_mime || '').includes('pdf') ? 'fa-file-pdf' : 'fa-image'}`}></i>
+                                <span className="truncate max-w-[220px]">{res.attachment_name || 'Pièce jointe'}</span>
+                                <i className="fa-solid fa-arrow-up-right-from-square opacity-70"></i>
+                              </a>
+                            )}
                           </div>
                           {res.status === 'pending' && r.status === 'open' ? (
                             <button disabled={busy} onClick={() => accept(r.id, res.id)} className="btn-primary !py-2 !px-4 text-xs"><i className="fa-solid fa-handshake mr-1.5"></i>Accepter ce devis</button>

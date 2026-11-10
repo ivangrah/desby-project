@@ -72,6 +72,7 @@ Route::post('/portfolios/{portfolio}/view', [PortfolioController::class, 'trackV
 // le contrôle d'accès ; elle expire après 6 h — voir FileController)
 Route::get('/files/kyc/{kyc}/{field}', [\App\Http\Controllers\FileController::class, 'kyc'])->name('files.kyc');
 Route::get('/files/message/{message}', [\App\Http\Controllers\FileController::class, 'message'])->name('files.message');
+Route::get('/files/quote/{quoteResponse}', [\App\Http\Controllers\FileController::class, 'quoteAttachment'])->name('files.quote');
 
 // Routes protégées (Authentifiées)
 Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(function () {
