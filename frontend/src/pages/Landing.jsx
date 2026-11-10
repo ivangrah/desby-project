@@ -320,7 +320,7 @@ const Landing = () => {
       <LandscapeScene />
 
       {/* ═══════════════════════ CTA FINAL ═══════════════════════ */}
-      <section className="relative overflow-hidden brand-surface-bordeaux bg-bordeaux text-white">
+      <section className="relative overflow-hidden text-white bg-[linear-gradient(180deg,#3F101F_0%,#521327_45%,#6b1d2f_100%)]">
         {/* Petit bâtisseur 3D à droite, ingénieur aux plans en face à gauche */}
         <Sticker src={architecturalEngineering} className="hidden lg:block -left-6 bottom-0 w-40 reveal" rotate={3} />
         <Sticker src={builder3d} className="-right-3 bottom-0 hidden lg:block w-36 reveal" rotate={-4} />

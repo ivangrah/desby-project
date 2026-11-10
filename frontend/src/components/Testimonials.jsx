@@ -71,10 +71,10 @@ export default function Testimonials() {
   const active = TESTIMONIALS[index];
 
   return (
-    <section className="relative overflow-hidden bg-navy text-white">
+    <section className="relative overflow-hidden brand-surface-bordeaux bg-bordeaux text-white">
       {/* Halo bordeaux discret pour ancrer la marque */}
-      <div className="pointer-events-none absolute -top-32 -right-32 h-[420px] w-[420px] rounded-full bg-bordeaux/30 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-24 -left-24 h-[360px] w-[360px] rounded-full bg-sun/[0.08] blur-[100px]" />
+      <div className="pointer-events-none absolute -top-32 -right-32 h-[420px] w-[420px] rounded-full bg-sun/[0.09] blur-[120px]" />
+      <div className="pointer-events-none absolute -bottom-24 -left-24 h-[360px] w-[360px] rounded-full bg-black/25 blur-[100px]" />
       <img
         src={creativeBg}
         alt=""

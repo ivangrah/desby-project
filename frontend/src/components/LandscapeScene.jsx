@@ -148,6 +148,8 @@ export default function LandscapeScene() {
         {/* Collines, de la plus lointaine à la plus proche */}
         {HILLS.map((h) => <path key={h.id} id={`ls-${h.id}`} d={h.d} fill={h.fill} />)}
       </svg>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-28 z-10 bg-[linear-gradient(180deg,#6b1d2f,transparent)]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-10 bg-[linear-gradient(180deg,transparent,#3F101F)]" aria-hidden="true" />
 
       <OffersPromo />
     </section>

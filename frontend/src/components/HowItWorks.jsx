@@ -74,7 +74,7 @@ export default function HowItWorks() {
     <section
       id="how-it-works"
       ref={rootRef}
-      className="relative overflow-hidden brand-surface-bordeaux bg-bordeaux border-y border-bordeaux-dark"
+      className="relative overflow-hidden brand-surface-bordeaux bg-bordeaux"
     >
       <PhotoSticker
         src={climPhoto}
