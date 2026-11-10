@@ -4,7 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import { Skeleton } from '../ui/Skeleton';
 import { Section, Pill, Modal, Field, Toggle, fcfa } from './ui';
 
-const BLANK = { audience: 'artisan', favorites_limit: null, bookings_limit: null, offers_limit: null, code: '', name: '', description: '', price: 5000, duration_days: 30, portfolio_limit: 10, boosts_count: 0, badge: true, search_boost: true, analytics: false, priority_support: false, guarantee: false, perks: [{ text: '', included: true }], is_popular: false, is_active: true, sort_order: 10 };
+const BLANK = { audience: 'artisan', favorites_limit: null, bookings_limit: null, offers_limit: null, code: '', name: '', description: '', price: 5000, duration_days: 30, portfolio_limit: 10, boosts_count: 0, badge: true, search_boost: true, analytics: false, priority_support: false, guarantee: false, video_calls: false, perks: [{ text: '', included: true }], is_popular: false, is_active: true, sort_order: 10 };
 
 export default function PlansAdmin() {
   const toast = useToast();
@@ -63,7 +63,7 @@ export default function PlansAdmin() {
                 </>) : (<>
                   <li><i className="fa-solid fa-images w-5"></i>{p.portfolio_limit} réalisations</li>
                   <li><i className="fa-solid fa-rocket w-5"></i>{p.boosts_count} boost(s)/mois</li>
-                  <li className="flex flex-wrap gap-1 pt-1">{p.badge && <Pill tone="green">Badge</Pill>}{p.search_boost && <Pill tone="green">Mise en avant</Pill>}{p.analytics && <Pill tone="green">Statistiques</Pill>}{p.priority_support && <Pill tone="green">Support</Pill>}{p.guarantee && <Pill tone="bordeaux">Garantie 30 jours</Pill>}</li>
+                  <li className="flex flex-wrap gap-1 pt-1">{p.badge && <Pill tone="green">Badge</Pill>}{p.search_boost && <Pill tone="green">Mise en avant</Pill>}{p.analytics && <Pill tone="green">Statistiques</Pill>}{p.priority_support && <Pill tone="green">Support</Pill>}{p.guarantee && <Pill tone="bordeaux">Garantie 30 jours</Pill>}{p.video_calls && <Pill tone="green">Appels vidéo</Pill>}</li>
                 </>)}
               </ul>
               <div className="flex items-center justify-between mt-5 pt-4 border-t border-navy/5 text-sm"><span className="font-semibold"><i className="fa-solid fa-user-check text-vert mr-1.5"></i>{p.subscribers} abonné{p.subscribers > 1 ? 's' : ''}</span></div>
@@ -111,6 +111,7 @@ export default function PlansAdmin() {
               {edit.audience === 'artisan' && <Toggle on={edit.analytics} onChange={(v) => setEdit({ ...edit, analytics: v })} label="Statistiques détaillées" />}
               {edit.audience === 'artisan' && <Toggle on={!!edit.guarantee} onChange={(v) => setEdit({ ...edit, guarantee: v })} label="Intervention garantie 30 jours" />}
               <Toggle on={edit.priority_support} onChange={(v) => setEdit({ ...edit, priority_support: v })} label="Support prioritaire" />
+              <Toggle on={!!edit.video_calls} onChange={(v) => setEdit({ ...edit, video_calls: v })} label="Appels vidéo (visio depuis la discussion)" />
             </div>
 
             <div>

@@ -51,6 +51,7 @@ class PlanController extends Controller
             'analytics' => ['boolean'],
             'priority_support' => ['boolean'],
             'guarantee' => ['boolean'], // intervention garantie 30 jours (offres technicien)
+            'video_calls' => ['boolean'], // appels vidéo depuis la messagerie
             'perks' => ['nullable', 'array', 'max:12'],
             'perks.*.text' => ['required', 'string', 'max:140'],
             'perks.*.included' => ['required', 'boolean'],

@@ -9,7 +9,7 @@ class Plan extends Model
     protected $fillable = [
         'code', 'audience', 'name', 'description', 'price', 'duration_days', 'portfolio_limit', 'boosts_count',
         'favorites_limit', 'bookings_limit', 'offers_limit', 'is_default',
-        'badge', 'search_boost', 'analytics', 'priority_support', 'guarantee', 'desby_card', 'poster_profile', 'perks', 'is_popular', 'is_active', 'sort_order',
+        'badge', 'search_boost', 'analytics', 'priority_support', 'guarantee', 'desby_card', 'poster_profile', 'video_calls', 'perks', 'is_popular', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
@@ -25,6 +25,7 @@ class Plan extends Model
         'guarantee' => 'boolean',
         'desby_card' => 'boolean',
         'poster_profile' => 'boolean',
+        'video_calls' => 'boolean',
         'is_popular' => 'boolean',
         'is_active' => 'boolean',
         'is_default' => 'boolean',

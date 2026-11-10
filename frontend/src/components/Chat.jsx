@@ -139,6 +139,7 @@ export default function Chat({ partnerKey, quickReplies = false }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [quoting, setQuoting] = useState(null);
   const [loading, setLoading] = useState(false);
   const [newChat, setNewChat] = useState(false);
 
@@ -389,21 +390,53 @@ export default function Chat({ partnerKey, quickReplies = false }) {
     setSending(true);
     try {
       let res;
+      const quoteId = quoting?.id;
       if (file) {
         const fd = new FormData();
         fd.append('conversation_id', active.id);
         if (body) fd.append('content', body);
         fd.append('attachment', file);
+        if (quoteId) fd.append('reply_to_id', quoteId);
         res = await api.post('/messages', fd);
       } else {
-        res = await api.post('/messages', { conversation_id: active.id, content: body });
+        res = await api.post('/messages', { conversation_id: active.id, content: body, reply_to_id: quoteId || undefined });
       }
-      setMessages((prev) => [...prev, res.data.data]);
+      const created = res.data.data;
+      const withQuote = quoting ? { ...created, reply_to: quoting._snapshot } : created;
+      setMessages((prev) => [...prev, withQuote]);
       setText('');
+      setQuoting(null);
       loadConversations();
     } catch (e) {
       toast(errorMessage(e, "Le message n'a pas pu être envoyé."), 'error');
     } finally { setSending(false); }
+  };
+
+  // Index des messages par id (pour le rendu des citations)
+  const byId = useMemo(() => Object.fromEntries(messages.map((m) => [m.id, m])), [messages]);
+
+  const startQuote = (m) => {
+    const snippet = {
+      id: m.id,
+      sender_name: m.sender_id === user.id ? 'Vous' : `${partner(active)?.first_name} ${partner(active)?.last_name?.[0] ?? ''}.`.trim(),
+      snippet: String(m.content || (m.type === 'image' ? '📷 Image' : m.type === 'quote' ? 'Devis' : m.type === 'offer' ? 'Offre' : m.type === 'audio' ? '🎤 Message vocal' : m.type === 'video' ? '📹 Appel vidéo' : 'Message')).replace(/\s+/g, ' ').slice(0, 90),
+    };
+    setQuoting({ ...m, _snapshot: snippet });
+  };
+
+  // Appel vidéo (Pro technicien / Premium client) — ouvre un salon Jitsi et le copie dans la discussion
+  const startVideoCall = async () => {
+    try {
+      const r = await api.post(`/conversations/${active.id}/video-call`);
+      const { room_url } = r.data;
+      window.open(room_url, '_blank', 'noopener,noreferrer');
+      const r2 = await api.get(`/conversations/${active.id}/messages`);
+      setMessages(r2.data.messages || []);
+      loadConversations();
+      toast('Salon créé — votre interlocuteur a été notifié.', 'success');
+    } catch (e) {
+      toast(errorMessage(e, "Appel vidéo impossible."), 'error');
+    }
   };
 
   const sendOffer = async (e) => {
@@ -572,7 +605,10 @@ export default function Chat({ partnerKey, quickReplies = false }) {
               <button className="sm:hidden h-9 w-9 rounded-full hover:bg-vert-soft" onClick={() => setActive(null)} aria-label="Retour"><i className="fa-solid fa-arrow-left"></i></button>
               <Avatar p={partner(active)} size="h-10 w-10" />
               <div className="min-w-0"><div className="font-heading font-bold leading-tight truncate">{partner(active).first_name} {partner(active).last_name}</div><div className="text-xs text-navy/40">{partnerKey === 'artisan' ? 'Technicien' : 'Client'}</div></div>
-              <span className="ml-auto flex items-center gap-1.5 text-xs text-navy/40"><span className="h-2 w-2 rounded-full bg-vert-bright"></span>En direct</span>
+              <span className="ml-auto flex items-center gap-2">
+                <button type="button" onClick={startVideoCall} className="h-10 w-10 rounded-full flex items-center justify-center bg-bordeaux text-white hover:bg-bordeaux-dark transition-colors" title="Démarrer un appel vidéo avec Votre interlocuteur" aria-label="Appel vidéo"><i className="fa-solid fa-video text-sm"></i></button>
+                <span className="hidden xs:flex items-center gap-1.5 text-xs text-navy/40"><span className="h-2 w-2 rounded-full bg-vert-bright"></span>En direct</span>
+              </span>
             </div>
 
             <div className="flex-grow min-h-0 p-5 overflow-y-auto space-y-3 flex flex-col">
@@ -613,6 +649,22 @@ export default function Chat({ partnerKey, quickReplies = false }) {
                           )}
                         </div>
                         <div className="px-4 pb-2 text-right text-[10px] text-navy/35">{timeOf(m.created_at)}</div>
+                      </motion.div>
+                    );
+                  }
+
+                  // Appel vidéo démarré depuis la discussion
+                  if (m.type === 'video') {
+                    return (
+                      <motion.div key={m.id} initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} className={`shrink-0 w-[min(88%,320px)] rounded-2xl bg-white shadow-card border-2 overflow-hidden ${mine ? 'self-end border-vert/30' : 'self-start border-navy/10'}`}>
+                        <div className={`px-4 py-2.5 flex items-center gap-2 text-xs font-bold ${mine ? 'bg-vert text-white' : 'bg-navy text-white'}`}>
+                          <i className="fa-solid fa-video"></i>{mine ? 'Votre appel vidéo' : `Appel vidéo de ${partner(active).first_name}`}
+                        </div>
+                        <div className="p-4 space-y-2">
+                          <p className="text-sm text-navy/70">Un salon d'appel vidéo sécurisé a été ouvert pour cette discussion.</p>
+                          <a href={m.content} target="_blank" rel="noopener noreferrer" className="btn-outline w-full !py-2.5 text-sm flex items-center justify-center gap-2 !border-vert !text-vert hover:!bg-vert hover:!text-white"><i className="fa-solid fa-video"></i>Rejoindre l'appel vidéo</a>
+                          <div className="flex items-center justify-between text-[10px] text-navy/35"><span className="flex items-center gap-1"><i className="fa-solid fa-shield-halved text-vert"></i>Lien privé et éphémère</span><span>{timeOf(m.created_at)}</span></div>
+                        </div>
                       </motion.div>
                     );
                   }
@@ -678,7 +730,14 @@ export default function Chat({ partnerKey, quickReplies = false }) {
 
                   return (
                     <motion.div key={m.id} initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                      className={`shrink-0 max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${mine ? 'bg-bordeaux text-white self-end rounded-br-md' : 'bg-white text-navy self-start rounded-bl-md shadow-soft'}`}>
+                      className={`relative group shrink-0 max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${mine ? 'bg-bordeaux text-white self-end rounded-br-md' : 'bg-white text-navy self-start rounded-bl-md shadow-soft'}`}>
+                      <button type="button" onClick={() => startQuote(m)} aria-label="Répondre à ce message" className={`absolute -top-2 ${mine ? '-left-2 sm:-left-3' : '-right-2 sm:-right-3'} h-7 w-7 rounded-full bg-navy text-white flex items-center justify-center opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity`}><i className="fa-solid fa-reply text-[10px]"></i></button>
+                      {m.reply_to && (
+                        <div className={`rounded-xl px-3 py-1.5 mb-1 border-l-4 ${mine ? 'bg-white/10 border-white/40' : 'bg-navy/5 border-bordeaux/40'}`}>
+                          <div className="text-[9px] font-extrabold uppercase tracking-widest opacity-80">{m.reply_to.sender_name || (m.reply_to_id && byId[m.reply_to_id] ? (byId[m.reply_to_id].sender_id === user.id ? 'Vous' : `${partner(active)?.first_name}`) : 'Message cité')}</div>
+                          <p className="text-[11px] leading-snug opacity-90 line-clamp-2">{m.reply_to.snippet || '/'}</p>
+                        </div>
+                      )}
                       {m.type === 'image' && safeUrl(m.file_url) && <a href={safeUrl(m.file_url)} target="_blank" rel="noopener noreferrer"><img src={safeUrl(m.file_url)} alt="" referrerPolicy="no-referrer" className="rounded-xl mb-1.5 max-h-52 object-cover" /></a>}
                       {m.type === 'audio' && safeUrl(m.file_url) && <audio controls preload="none" className="block mb-1.5 max-w-[230px]" src={safeUrl(m.file_url)} />}
                       {m.type === 'file' && safeUrl(m.file_url) && <a href={safeUrl(m.file_url)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 underline mb-1"><i className="fa-solid fa-file-pdf"></i>Document joint</a>}
@@ -853,6 +912,26 @@ export default function Chat({ partnerKey, quickReplies = false }) {
               <div className="shrink-0 px-4 pt-2 flex gap-2 overflow-x-auto bg-white border-t border-navy/5">
                 {REPLIES.map((r) => (
                   <button key={r} onClick={() => send({ content: r })} className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border border-navy/10 hover:bg-navy hover:text-white transition-colors">{r}</button>
+                ))}
+              </div>
+            )}
+
+            {/* Prévisualisation de la citation en cours */}
+            {quoting && (
+              <div className="shrink-0 px-4 pt-2.5 pb-1.5 bg-white border-t border-navy/5 flex items-center gap-3">
+                <div className="flex-1 min-w-0 rounded-xl border-l-4 border-bordeaux bg-bordeaux-soft/40 px-3 py-1.5">
+                  <div className="text-[9px] font-extrabold uppercase tracking-widest text-bordeaux">Répondre à {quoting._snapshot?.sender_name || 'ce message'}</div>
+                  <p className="text-xs text-navy/70 truncate mt-0.5">{quoting._snapshot?.snippet}</p>
+                </div>
+                <button type="button" onClick={() => setQuoting(null)} className="h-9 w-9 shrink-0 rounded-full hover:bg-vert-soft text-navy/60" aria-label="Annuler la réponse"><i className="fa-solid fa-xmark"></i></button>
+              </div>
+            )}
+
+            {/* Raccourcis émojis (à la WhatsApp) */}
+            {!recording && (
+              <div className="shrink-0 px-4 pt-1.5 pb-0.5 bg-white flex items-center gap-1.5 border-t border-navy/5">
+                {['😄', '👍', '🙏', '❤️', '🔥', '😅'].map((em) => (
+                  <button key={em} type="button" onClick={() => setText((t) => (t + ' ' + em).replace(/^\s+/, ''))} className="h-8 w-8 rounded-full hover:bg-vert-soft text-base leading-none transition-transform hover:scale-125" aria-label={`Émoji ${em}`}>{em}</button>
                 ))}
               </div>
             )}

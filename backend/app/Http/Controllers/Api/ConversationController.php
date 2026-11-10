@@ -58,9 +58,30 @@ class ConversationController extends Controller
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
-        $messages = Message::where('conversation_id', $conversation->id)
+        $messages = Message::with('sender:id,first_name,last_name')
+            ->where('conversation_id', $conversation->id)
             ->orderBy('created_at', 'asc')
             ->get();
+
+        // Snapshot du message cité (rendu « En réponse à … »)
+        $replyIds = $messages->pluck('reply_to_id')->filter()->unique()->values();
+        $replies = $replyIds->isNotEmpty()
+            ? Message::with('sender:id,first_name,last_name')->whereIn('id', $replyIds)->get()->keyBy('id')
+            : collect();
+
+        $messages = $messages->map(function ($m) use ($replies) {
+            $arr = $m->toArray();
+            if ($m->reply_to_id && ($r = $replies->get($m->reply_to_id))) {
+                $arr['reply_to'] = [
+                    'id' => $r->id,
+                    'sender_id' => $r->sender_id,
+                    'sender_name' => $r->sender ? trim($r->sender->first_name . ' ' . mb_substr((string) $r->sender->last_name, 0, 1) . '.') : '?',
+                    'snippet' => \Illuminate\Support\Str::limit((string) preg_replace('/\s+/', ' ', strip_tags((string) $r->content)), 90),
+                    'type' => $r->type,
+                ];
+            }
+            return $arr;
+        });
 
         // Marquer comme lus les messages reçus
         Message::where('conversation_id', $conversation->id)
@@ -82,6 +103,7 @@ class ConversationController extends Controller
             'content' => ['required_without_all:attachment,offer_amount,quote_items', 'nullable', 'string', 'max:2000'],
             'attachment' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf,audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/aac,audio/3gpp', 'max:5120'],
             'booking_id' => ['nullable', 'exists:bookings,id'],
+            'reply_to_id' => ['nullable', 'integer', 'exists:messages,id'],
             'offer_amount' => ['nullable', 'integer', 'min:1', 'max:100000000'],
             // Devis détaillé : lignes chiffrées. Le total n'est PAS pris du client,
             // il est recalculé côté serveur à partir de ces lignes.
@@ -99,6 +121,7 @@ class ConversationController extends Controller
 
         $user = $request->user();
         $quoteItems = $request->quote_items ?: null;
+        $replyToId = $request->reply_to_id;
 
         // Seul un technicien peut établir un devis
         if ($quoteItems && $user->role !== 'artisan') {
@@ -112,6 +135,21 @@ class ConversationController extends Controller
             return response()->json(['message' => 'Un devis doit être joint au format PDF.'], 422);
         }
         $conversationId = $request->conversation_id;
+
+        if ($replyToId) {
+            $replyMessage = Message::find($replyToId);
+            if (!$replyMessage) {
+                return response()->json(['message' => 'Message cité introuvable.'], 422);
+            }
+            if (!$conversationId && $replyMessage->conversation_id) {
+                $replyMessageIn = $replyMessage->conversation_id;
+                $conversationId = $replyMessageIn;
+            }
+            $replyConv = $replyMessage->conversation;
+            if ($conversationId && (int) $replyConv?->id !== (int) $conversationId) {
+                return response()->json(['message' => 'Impossible de citer un message d\'une autre discussion.'], 422);
+            }
+        }
 
         if (!$conversationId) {
             $other = User::findOrFail($request->artisan_id);
@@ -218,6 +256,7 @@ class ConversationController extends Controller
             'offer_status' => $offerAmount ? 'pending' : null,
             'quote_items' => $quoteItems,
             'booking_id' => $bookingId,
+            'reply_to_id' => $replyToId,
         ]);
 
         $recipientId = $conversation->client_id === $user->id ? $conversation->artisan_id : $conversation->client_id;
@@ -398,6 +437,57 @@ class ConversationController extends Controller
         return response()->json([
             'message' => $accepted ? ($isQuote ? 'Devis accepté.' : 'Offre acceptée.') : ($isQuote ? 'Devis refusé.' : 'Offre refusée.'),
             'data' => $message->fresh(),
+        ]);
+    }
+
+    // Appel vidéo (Formule Pro technicien / Premium client) — WebRTC via Jitsi
+    public function videoCall(Request $request, Conversation $conversation)
+    {
+        $user = $request->user();
+        $this->authorizeConversation($request, $conversation);
+
+        $otherId = $conversation->client_id === $user->id ? $conversation->artisan_id : $conversation->client_id;
+        $other = User::find($otherId);
+        if (!$other) {
+            return response()->json(['message' => 'Interlocuteur introuvable.'], 404);
+        }
+
+        // L'appel est ouvert si au moins l'un des deux participants dispose du droit vidéo
+        $mine = \App\Services\Entitlements::can($user, 'video_calls');
+        $theirs = \App\Services\Entitlements::can($other, 'video_calls');
+        if (!$mine && !$theirs) {
+            $isClient = $user->role === 'client';
+            return response()->json([
+                'message' => $isClient
+                    ? 'Les appels vidéo sont réservés à la formule Premium (client) et Pro (technicien). Passez en Premium pour débloquer la vidéo.'
+                    : 'Les appels vidéo sont réservés à la formule Pro (technicien) et Premium (client). Passez en Pro pour débloquer la vidéo.',
+                'upgrade' => true,
+            ], 403);
+        }
+
+        $room = 'Desby-' . strtolower((string) \Illuminate\Support\Str::uuid());
+        $roomUrl = 'https://meet.jit.si/' . $room;
+
+        $message = Message::create([
+            'conversation_id' => $conversation->id,
+            'sender_id' => $user->id,
+            'content' => $roomUrl,
+            'type' => 'video',
+        ]);
+
+        $conversation->update(['last_message_at' => now()]);
+
+        \App\Services\Notifier::send($other,
+            'video.call',
+            'Appel vidéo',
+            $user->first_name . ' vous invite à un appel vidéo — rejoignez-le depuis la discussion.',
+            $other->role === 'artisan' ? '/artisan/dashboard/messages' : '/dashboard/messages');
+
+        return response()->json([
+            'room_url' => $roomUrl,
+            'room' => $room,
+            'message' => "Lien d'appel créé.",
+            'data' => $message,
         ]);
     }
 

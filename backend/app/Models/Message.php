@@ -22,6 +22,7 @@ class Message extends Model
         'offer_status',
         'quote_items',
         'booking_id',
+        'reply_to_id',
         'read_at',
     ];
 
