@@ -63,6 +63,7 @@ class Entitlements
                 'favorites' => $user->favoriteArtisans()->count(),
                 'bookings' => Booking::where('client_id', $user->id)->whereIn('status', ['en_attente', 'confirmee', 'en_cours'])->count(),
                 'offers' => Message::where('sender_id', $user->id)->where('type', 'offer')->where('created_at', '>=', now()->startOfMonth())->count(),
+                'video' => Message::where('sender_id', $user->id)->where('type', 'video')->where('created_at', '>=', now()->startOfMonth())->count(),
             ];
         }
 
@@ -70,6 +71,7 @@ class Entitlements
         return [
             'portfolio' => $profile ? $profile->portfolios()->count() : 0,
             'boosts' => (int) optional(static::subscription($user))->boosts_used,
+            'video' => Message::where('sender_id', $user->id)->where('type', 'video')->where('created_at', '>=', now()->startOfMonth())->count(),
         ];
     }
 

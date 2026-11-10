@@ -453,16 +453,25 @@ class ConversationController extends Controller
         }
 
         // L'appel est ouvert si au moins l'un des deux participants dispose du droit vidéo
-        $mine = \App\Services\Entitlements::can($user, 'video_calls');
+        $plan = \App\Services\Entitlements::plan($user);
+        $mine = $plan ? (bool) $plan->video_calls : false;
         $theirs = \App\Services\Entitlements::can($other, 'video_calls');
         if (!$mine && !$theirs) {
             $isClient = $user->role === 'client';
             return response()->json([
                 'message' => $isClient
-                    ? 'Les appels vidéo sont réservés à la formule Premium (client) et Pro (technicien). Passez en Premium pour débloquer la vidéo.'
-                    : 'Les appels vidéo sont réservés à la formule Pro (technicien) et Premium (client). Passez en Pro pour débloquer la vidéo.',
+                    ? 'Les appels vidéo sont réservés à la formule Plus (2/mois) et Premium (illimités). Passez en Plus pour débloquer la vidéo.'
+                    : 'Les appels vidéo sont réservés à la formule Premium (2/mois) et Pro (illimités). Passez en Pro pour débloquer la vidéo.',
                 'upgrade' => true,
             ], 403);
+        }
+
+        // Quota du mois (null = illimité si le plan en donne droit)
+        if ($mine) {
+            $blocked = \App\Services\Entitlements::blocked($user, 'video_calls_limit', 'video', 'appels vidéo ce mois-ci');
+            if ($blocked) {
+                return response()->json(['message' => $blocked, 'upgrade' => true], 403);
+            }
         }
 
         $room = 'Desby-' . strtolower((string) \Illuminate\Support\Str::uuid());

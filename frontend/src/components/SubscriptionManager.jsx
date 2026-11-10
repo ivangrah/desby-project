@@ -169,11 +169,13 @@ export default function SubscriptionManager() {
             <Meter icon="fa-heart" label="Techniciens en favoris" used={safeUsage.favorites ?? 0} limit={plan.favorites_limit} />
             <Meter icon="fa-calendar-check" label="Demandes ouvertes" used={safeUsage.bookings ?? 0} limit={plan.bookings_limit} />
             <Meter icon="fa-tag" label="Offres de prix ce mois-ci" used={safeUsage.offers ?? 0} limit={plan.offers_limit} />
+            {!!plan.video_calls && <Meter icon="fa-video" label="Appels vidéo ce mois-ci" used={safeUsage.video ?? 0} limit={plan.video_calls_limit ?? null} />}
           </>) : (<>
             <Meter icon="fa-images" label="Réalisations du portfolio" used={safeUsage.portfolio ?? 0} limit={plan.portfolio_limit} />
             <Meter icon="fa-rocket" label="Boosts utilisés" used={safeUsage.boosts ?? 0} limit={plan.boosts_count > 0 ? plan.boosts_count : 0} />
+            {!!plan.video_calls && <Meter icon="fa-video" label="Appels vidéo ce mois-ci" used={safeUsage.video ?? 0} limit={plan.video_calls_limit ?? null} />}
           </>)}
-          {[['badge', isClient ? 'Badge « Client Premium »' : 'Badge sur le profil', 'fa-medal'], ...(isClient ? [] : [['search_boost', 'Mise en avant dans la recherche', 'fa-arrow-trend-up'], ['analytics', 'Statistiques détaillées', 'fa-chart-line'], ['guarantee', 'Garantie Satisfait ou Refait 30 jours', 'fa-shield-halved']]), ['priority_support', 'Support prioritaire', 'fa-headset']].map(([k, label, icon]) => (
+          {[['video_calls', 'Appels vidéo', 'fa-video'], ['badge', isClient ? 'Badge « Client Plus »' : 'Badge sur le profil', 'fa-medal'], ...(isClient ? [] : [['search_boost', 'Mise en avant dans la recherche', 'fa-arrow-trend-up'], ['analytics', 'Statistiques détaillées', 'fa-chart-line'], ['guarantee', 'Garantie Satisfait ou Refait 30 jours', 'fa-shield-halved']]), ['priority_support', 'Support prioritaire', 'fa-headset']].map(([k, label, icon]) => (
             <div key={k} className={`rounded-2xl border p-4 flex items-center gap-3 ${plan[k] ? 'border-vert-line bg-vert-pale' : 'border-navy/10 opacity-60'}`}>
               <span className={`h-10 w-10 rounded-xl flex items-center justify-center ${plan[k] ? 'bg-vert text-white' : 'bg-vert-soft text-navy/30'}`}><i className={`fa-solid ${icon}`}></i></span>
               <div className="flex-1 text-sm font-semibold">{label}</div>

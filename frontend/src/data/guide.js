@@ -73,9 +73,27 @@ export const GUIDES = {
         steps: [
           'Ouvrez **Messagerie** puis **Nouvelle discussion** : vos contacts apparaissent en premier, vous pouvez aussi chercher un technicien par nom, métier ou ville.',
           'Joignez une photo du problème ou un document avec le **trombone** (jpg, png, webp ou pdf, 5 Mo maximum).',
+          'Cliquez sur le bouton **Appel vidéo** (en haut de la discussion) : un salon privé s’ouvre dans une nouvelle fenêtre. Un message « Appel vidéo » apparaît dans le fil avec un bouton **Rejoindre l’appel**.',
+          'Les appels vidéo dépendent de votre formule : **2 par mois** en Essentiel/Plus Plancher et **illimités en Premium Client** (voir « Mon abonnement »).',
           'Un compteur rouge signale les messages non lus ; les coches indiquent quand le technicien a lu votre message.',
         ],
-        tips: ['Envoyer une photo du problème permet souvent au technicien de vous donner un prix plus précis dès le premier échange.'],
+        tips: ['Envoyer une photo du problème permet souvent au technicien de vous donner un prix plus précis dès le premier échange.', 'Le badge « Client Plus »/« Client VIP » (en Plus ou Premium) indique au technicien que vous êtes prioritaire dans sa file : il vous rappelle en priorité.'],
+        link: { label: 'Ouvrir la messagerie', to: '/dashboard/messages' },
+      },
+      {
+        id: 'visio', icon: 'fa-video', title: 'Appels vidéo depuis la messagerie',
+        summary: 'Démarrer un salon privé avec votre technicien, sans quitter l’application.',
+        steps: [
+          'Dans **Messagerie**, ouvrez une discussion puis cliquez sur le bouton **Appel vidéo** (en haut de la conversation).',
+          'Un **salon privé** s’ouvre dans une nouvelle fenêtre (solution sécurisée Jitsi, lien non devinable).',
+          'Un message **Appel vidéo** apparaît dans le fil de discussion avec le bouton **Rejoindre l’appel vidéo** : votre interlocuteur (technicien ou client) clique et rejoint en un clic.',
+          'La personne avec qui vous discutez reçoit aussi une **notification** immédiate.',
+          'Le compteur « Appels vidéo ce mois-ci » apparaît dans **Mon abonnement** ; le quota se remet à zéro chaque mois.',
+        ],
+        tips: [
+          'Le bouton ouvre le salon **en autonome** : vous pouvez vous déplacer dans l’app sans couper l’appel.',
+          'Le salon est éphémère : chaque appel crée un nouveau lien, jamais réutilisé.',
+        ],
         link: { label: 'Ouvrir la messagerie', to: '/dashboard/messages' },
       },
       {
@@ -104,12 +122,13 @@ export const GUIDES = {
         id: 'abonnement', icon: 'fa-crown', title: 'Mon abonnement',
         summary: 'Essentiel, Plus ou Premium : limites et avantages.',
         steps: [
-          'Ouvrez **Mon abonnement** pour voir votre formule, votre utilisation (favoris, demandes ouvertes, offres de prix du mois) et les offres disponibles.',
+          'Ouvrez **Mon abonnement** pour voir votre formule, votre utilisation (favoris, demandes ouvertes, offres de prix du mois et appels vidéo) et les offres disponibles.',
+          'Formules : **Essentiel** (gratuit — 5 favoris, 2 demandes ouvertes, 3 offres/mois), **Plus** (25 favoris, 5 demandes ouvertes, 15 offres/mois, **2 appels vidéo**, badge « Client Plus »), **Premium** (tout en illimité, **appels vidéo illimités**, badge « Client VIP » et support prioritaire).',
           'Pour changer de formule ou renouveler, cliquez sur le bouton de l’offre puis **Payer** : vous êtes redirigé vers le guichet sécurisé Genius Pay (Orange Money, MTN, Moov, Wave…).',
           'Le paiement est **ponctuel** : aucun prélèvement automatique. Vos jours restants sont **reportés** si vous changez de formule.',
           'Vos factures PDF sont disponibles au même endroit. Vous pouvez **résilier** à tout moment : vos avantages restent actifs jusqu’à l’échéance.',
         ],
-        tips: ['Les clients Plus et Premium ont un badge « Client Premium » visible des techniciens, qui répondent en priorité.'],
+        tips: ['Les clients Plus et Premium ont un badge visible des techniciens (« Client Plus » / « Client VIP ») : vos demandes passent en priorité dans leurs réponses.'],
         link: { label: 'Mon abonnement', to: '/dashboard/subscription' },
       },
       {
@@ -267,6 +286,8 @@ export const GUIDES = {
       { q: 'Le technicien a refusé ma demande, que faire ?', a: 'Le motif du refus s’affiche sur la réservation. Choisissez un autre créneau ou un autre technicien : votre demande refusée ne compte plus dans vos demandes ouvertes.' },
       { q: 'Comment annuler une réservation ?', a: 'Dans « Mes réservations », cliquez sur Annuler et indiquez un motif. Vous pouvez annuler tant que l’intervention n’est pas en cours ou terminée.' },
       { q: 'Je ne trouve pas un technicien que je connais.', a: 'Seuls les techniciens dont le dossier a été validé sont visibles. Essayez la recherche par nom, ou demandez-lui de finaliser son profil.' },
+      { q: 'Combien d’appels vidéo puis-je faire ?', a: 'Essentiel (gratuit) : pas d’appel vidéo. Plus : **2 appels vidéo par mois**. Premium : **illimités**. Le compteur se remet à zéro chaque mois et vous le voyez dans « Mon abonnement ».' },
+      { q: 'Quelle est la différence entre Essentiel, Plus et Premium ?', a: 'Essentiel (gratuit) : 5 favoris, 2 demandes ouvertes et 3 offres de prix par mois. **Plus** : 25 favoris, 5 demandes ouvertes, 15 offres/mois, **2 appels vidéo par mois**, badge « Client Plus » (priorité des techniciens) et remise fidélité. **Premium** : tout en **illimité**, **appels vidéo illimités**, badge « Client VIP », support prioritaire et remise fidélité jusqu’à -10 %.' },
       { q: 'Comment payer une intervention ?', a: 'Ouvrez « Mes réservations » sur une réservation confirmée et cliquez sur « Payer l’intervention ». Le montant est bloqué en séquestre jusqu’à ce que vous validiez la fin des travaux.' },
       { q: 'Que faire si je ne suis pas satisfait des travaux ?', a: 'Cliquez sur « Signaler un défaut » dans « Mes réservations » (intervention terminée, paiement bloqué). Un litige est ouvert et l’administrateur Desby peut vous rembourser ou faire reprendre les travaux par un autre artisan.' },
       { q: 'Comment fonctionne la fidélité ?', a: 'À partir de 3 interventions terminées, vous êtes « Client fidèle » (-5 %). À 10, vous êtes « Client VIP » (-10 %). La remise s’applique automatiquement sur vos formules payantes.' },
