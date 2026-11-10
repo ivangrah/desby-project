@@ -43,6 +43,8 @@ api.interceptors.response.use(
       emit('kyc_required', { kyc_status: response.data.kyc_status });
     } else if (response.status === 422 && response.data?.upgrade) {
       emit('upgrade', { message: response.data.message });
+    } else if (response.status === 403 && response.data?.upgrade) {
+      emit('upgrade', { message: response.data.message });
     } else if (response.status >= 500) {
       emit('server', { status: response.status });
     }
