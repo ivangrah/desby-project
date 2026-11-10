@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import EmptyFigure from '../ui/EmptyFigure';
 
 const EMPTY_FORM = { title: '', description: '', client_name: '', location: '', year: '', category_id: '', is_featured: false };
 
@@ -165,7 +166,7 @@ export default function PortfolioManager() {
 
       {items.length === 0 ? (
         <div className="card text-center py-16 text-navy/45">
-          <i className="fa-regular fa-images text-5xl mb-4 block"></i>
+          <EmptyFigure className="mx-auto mb-3 h-28 w-28" />
           <p className="font-semibold">Votre portfolio est vide.</p>
           <p className="text-sm mt-1">Ajoutez votre première réalisation pour compléter votre profil.</p>
         </div>

@@ -25,6 +25,7 @@ import GuideBanner from '../components/GuideBanner';
 import KycBanner from '../components/KycBanner';
 import KycModal from '../components/KycModal';
 import { DEFAULT_AVATAR } from '../constants/avatar';
+import EmptyFigure from '../components/ui/EmptyFigure';
 
 const TABS = [
   { id: 'overview', label: "Vue d'ensemble" },
@@ -419,7 +420,7 @@ const ArtisanDashboard = () => {
               <button onClick={() => changeTab('bookings')} className="text-xs font-bold text-bordeaux hover:underline shrink-0">Voir tout <i className="fa-solid fa-arrow-right ml-0.5"></i></button>
             </div>
             {list.length === 0 ? (
-              <p className="text-sm text-navy/45 py-6 text-center"><i className="fa-regular fa-envelope-open text-2xl mb-2 block opacity-60"></i>Aucune demande pour le moment.<br /><span className="text-xs">Complétez votre profil et votre portfolio pour attirer des clients.</span></p>
+              <p className="text-sm text-navy/45 py-6 text-center"><EmptyFigure className="mx-auto mb-2 h-20 w-20" />Aucune demande pour le moment.<br /><span className="text-xs">Complétez votre profil et votre portfolio pour attirer des clients.</span></p>
             ) : (
               <ul className="divide-y divide-navy/5">
                 {[...list]
@@ -534,7 +535,7 @@ const ArtisanDashboard = () => {
       {currentTab === 'bookings' && (
         <div className="space-y-4">
           {bookings === null ? <SkeletonList /> : list.length === 0 ? (
-            <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-envelope-open text-5xl mb-4 block"></i><p className="font-semibold">Aucune demande reçue pour le moment.</p><p className="text-sm mt-1">Complétez votre profil et votre portfolio pour attirer des clients.</p></div>
+            <div className="card text-center py-16 text-navy/45"><EmptyFigure className="mx-auto mb-3 h-28 w-28" /><p className="font-semibold">Aucune demande reçue pour le moment.</p><p className="text-sm mt-1">Complétez votre profil et votre portfolio pour attirer des clients.</p></div>
           ) : (
             <div className="space-y-4 stagger">
               {list.map((b) => (

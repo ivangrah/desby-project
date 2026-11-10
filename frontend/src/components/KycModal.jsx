@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api, { errorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import keyMark from '../assets/key-navy.png';
 
 const DOC_TYPES = [
   { key: 'cni', label: 'Carte Nationale d\'Identité', icon: 'fa-id-card', needsBack: true, desc: 'Recto et verso de votre CNI ivoirienne' },
@@ -215,9 +216,17 @@ export default function KycModal({ open, onClose, onSuccess }) {
             {/* Header */}
             <div className="shrink-0 px-7 pt-7 pb-4">
               <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h3 className="font-heading text-2xl font-bold text-navy">Vérification d'identité</h3>
-                  <p className="text-sm text-navy/50 mt-0.5">Sécurisez votre compte en quelques minutes</p>
+                <div className="flex items-center gap-4">
+                  <img
+                    src={keyMark}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-12 w-11 sm:h-14 sm:w-12 object-contain opacity-90 shrink-0"
+                  />
+                  <div>
+                    <h3 className="font-heading text-2xl font-bold text-navy">Vérification d'identité</h3>
+                    <p className="text-sm text-navy/50 mt-0.5">Sécurisez votre compte en quelques minutes</p>
+                  </div>
                 </div>
                 <button onClick={() => { reset(); onClose(); }} className="h-10 w-10 rounded-full hover:bg-vert-soft transition-colors flex items-center justify-center" aria-label="Fermer">
                   <i className="fa-solid fa-xmark text-lg"></i>

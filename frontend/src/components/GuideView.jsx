@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { GUIDES } from '../data/guide';
 import { scrollToTarget } from '../lib/motion';
 import ProgressBar from './ui/ProgressBar';
+import EmptyFigure from './ui/EmptyFigure';
 
 // Texte enrichi minimal : **gras** et `code`
 const Rich = ({ text }) => (
@@ -124,7 +125,7 @@ export default function GuideView({ role, embedded = false }) {
       )}
 
       {nothing ? (
-        <div className="card text-center py-16 text-navy/50"><i className="fa-regular fa-face-frown text-4xl mb-3 block"></i><p className="font-semibold">Aucun résultat pour « {query} ».</p><p className="text-sm mt-1">Essayez un mot plus court ou parcourez le sommaire.</p><button onClick={() => setQuery('')} className="btn-outline mt-5">Voir tout le guide</button></div>
+        <div className="card text-center py-16 text-navy/50"><EmptyFigure className="mx-auto mb-3 h-24 w-24" /><p className="font-semibold">Aucun résultat pour « {query} ».</p><p className="text-sm mt-1">Essayez un mot plus court ou parcourez le sommaire.</p><button onClick={() => setQuery('')} className="btn-outline mt-5">Voir tout le guide</button></div>
       ) : (
         <div className="grid lg:grid-cols-[250px_minmax(0,1fr)] gap-6 items-start">
           {/* Sommaire */}

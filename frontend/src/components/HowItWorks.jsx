@@ -9,6 +9,7 @@ import { PhotoSticker } from '../components/ui/Sticker';
 import climPhoto from '../assets/intervention-clim.jpg';
 // Image de la carte « portrait » (femme de chantier), détourée
 import forewoman from '../assets/worker-plans-orange.png';
+import houseToolsMark from '../assets/house-tools-cream.png';
 
 // Sticker 3D flottant (GLB)
 const GLBSticker = lazy(() => import('../components/GLBSticker'));
@@ -76,6 +77,15 @@ export default function HowItWorks() {
       ref={rootRef}
       className="relative overflow-hidden brand-surface-bordeaux bg-bordeaux"
     >
+      {/* Macaron maison-outils Desby (filigrane) */}
+      <img
+        src={houseToolsMark}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        draggable="false"
+        className="pointer-events-none select-none hidden md:block absolute -right-8 top-8 w-56 lg:w-72 opacity-[0.12] -rotate-6"
+      />
       <PhotoSticker
         src={climPhoto}
         caption="Dépannage clim"

@@ -5,6 +5,7 @@ import { Sticker, PhotoSticker } from '../components/ui/Sticker';
 import plumberSticker from '../assets/plumber-sticker.png';
 import electrician from '../assets/electrician.jpg';
 import creativeBg from '../assets/creative-bg.jpeg';
+import handshakeMark from '../assets/handshake-cream.png';
 
 const TESTIMONIALS = [
   {
@@ -82,6 +83,15 @@ export default function Testimonials() {
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.12] mix-blend-soft-light"
       />
 
+      {/* Macaron poignée de main Desby (filigrane « confiance ») */}
+      <img
+        src={handshakeMark}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        draggable="false"
+        className="pointer-events-none select-none hidden sm:block absolute top-6 right-4 lg:right-16 w-32 lg:w-44 opacity-[0.14] rotate-6"
+      />
       <Sticker
         src={plumberSticker}
         className="hidden min-[1400px]:block -left-4 bottom-10 w-32"

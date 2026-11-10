@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext';
 import api, { errorMessage } from '../services/api';
 import { Skeleton } from '../components/ui/Skeleton';
 import { DEFAULT_AVATAR } from '../constants/avatar';
+import EmptyFigure from '../components/ui/EmptyFigure';
 
 // Fil d'actu des techniciens : réalisations, chantiers récents, likes
 const timeAgo = (iso) => {
@@ -139,7 +140,7 @@ export default function Fil() {
       {posts === null ? (
         <div className="space-y-4"><Skeleton className="h-36" /><Skeleton className="h-36" /><Skeleton className="h-36" /></div>
       ) : posts.length === 0 ? (
-        <div className="card text-center py-14 text-navy/50"><i className="fa-regular fa-newspaper text-4xl mb-3 block"></i>Le fil est encore vide. La première publication pourrait être la vôtre — <Link to="/register" className="text-bordeaux font-semibold hover:underline">devenez Desby pro</Link>.</div>
+        <div className="card text-center py-14 text-navy/50"><EmptyFigure className="mx-auto mb-3 h-28 w-28" />Le fil est encore vide. La première publication pourrait être la vôtre — <Link to="/register" className="text-bordeaux font-semibold hover:underline">devenez Desby pro</Link>.</div>
       ) : (
         <div className="space-y-4">
           <AnimatePresence initial={false}>

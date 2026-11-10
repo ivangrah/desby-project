@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { Skeleton } from '../ui/Skeleton';
+import EmptyFigure from '../ui/EmptyFigure';
 
 // Côté technicien : les demandes publiées dans MES catégories, pour répondre par un devis
 export default function QuoteOpportunities() {
@@ -55,7 +56,7 @@ export default function QuoteOpportunities() {
       {requests === null ? (
         <div className="space-y-4"><Skeleton className="h-36" /><Skeleton className="h-36" /></div>
       ) : requests.length === 0 ? (
-        <div className="card text-center py-12 text-navy/50"><i className="fa-solid fa-inbox text-3xl mb-3 block"></i>Aucune demande ouverte dans vos catégories pour le moment.</div>
+        <div className="card text-center py-12 text-navy/50"><EmptyFigure className="mx-auto mb-3 h-24 w-24" />Aucune demande ouverte dans vos catégories pour le moment.</div>
       ) : requests.map((r) => (
         <div key={r.id} className="card space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">

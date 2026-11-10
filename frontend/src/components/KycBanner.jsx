@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import keyMark from '../assets/key-cream.png';
 
 const STATUS_CONFIG = {
   none: {
@@ -56,9 +57,17 @@ export default function KycBanner({ kycStatus = 'none', rejectionReason, onVerif
         initial={{ opacity: 0, y: -20, height: 0 }}
         animate={{ opacity: 1, y: 0, height: 'auto' }}
         exit={{ opacity: 0, y: -20, height: 0 }}
-        className={`${cfg.bg} ${cfg.text} rounded-2xl p-5 sm:p-6 mb-6 shadow-elevated overflow-hidden`}
+        className={`relative ${cfg.bg} ${cfg.text} rounded-2xl p-5 sm:p-6 mb-6 shadow-elevated overflow-hidden`}
       >
-        <div className="flex items-start gap-4">
+        <img
+          src={keyMark}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          draggable="false"
+          className="pointer-events-none select-none hidden sm:block absolute right-3 top-1/2 -translate-y-1/2 h-20 sm:h-24 opacity-20"
+        />
+        <div className="flex items-start gap-4 relative">
           {/* Icon */}
           <div className="shrink-0 h-12 w-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
             <i className={`fa-solid ${cfg.icon} text-xl`}></i>
