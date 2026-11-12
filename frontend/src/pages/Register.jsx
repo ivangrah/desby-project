@@ -586,8 +586,8 @@ const Register = () => {
             type="button"
             ref={continueBtnRef}
             onClick={step === maxSteps ? handleRegister : handleNext}
-            disabled={submitting}
-            className="btn-primary !px-8 !py-2.5"
+            disabled={submitting || (step === maxSteps && !acceptedTerms)}
+            className="btn-primary !px-8 !py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {step === maxSteps ? 'Finaliser l\'inscription' : 'Continuer'}
           </button>
