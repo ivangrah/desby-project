@@ -67,7 +67,7 @@ Route::get('/artisans/{id}', [ArtisanController::class, 'show']);
 Route::get('/artisans/{userId}/slots', [AvailabilityController::class, 'slots']);
 // Catalogue tutoriels public (lecture) ; l'achat et la bibliothèque restent authentifiés
 Route::get('/tutorials', [\App\Http\Controllers\Api\TutorialController::class, 'index']);
-Route::get('/tutorials/{tutorial}', [\App\Http\Controllers\Api\TutorialController::class, 'show']);
+Route::get('/tutorials/{tutorial}', [\App\Http\Controllers\Api\TutorialController::class, 'show'])->whereNumber('tutorial');
 // Compteur de vues d'une réalisation du portfolio (consultation publique)
 Route::post('/portfolios/{portfolio}/view', [PortfolioController::class, 'trackView'])->middleware('throttle:30,1');
 
@@ -211,7 +211,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
 
     // Tutoriels : bibliothèque et achat (catalogue public défini hors auth)
     Route::get('/tutorials/purchases', [\App\Http\Controllers\Api\TutorialController::class, 'purchases']);
-    Route::post('/tutorials/{tutorial}/purchase', [\App\Http\Controllers\Api\TutorialController::class, 'purchase'])->middleware('throttle:20,1');
+    Route::post('/tutorials/{tutorial}/purchase', [\App\Http\Controllers\Api\TutorialController::class, 'purchase'])->whereNumber('tutorial')->middleware('throttle:20,1');
 
     // Espace artisan : gestion de ses tutoriels
     Route::middleware('role:artisan')->group(function () {
