@@ -199,7 +199,8 @@ const Search = () => {
               {/* Métier : pastilles */}
               <div>
                 <label className="filter-label">Métier</label>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible pb-1 snap-x">
+                
                   {categories.map((cat) => {
                     const on = String(selectedCat) === String(cat.id);
                     return (
@@ -207,7 +208,7 @@ const Search = () => {
                         type="button"
                         key={cat.id}
                         onClick={() => { resetPage(); setSelectedCat(on ? '' : String(cat.id)); }}
-                        className={`inline-flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-full text-xs font-bold border-2 transition-all duration-300 active:scale-95 ${on ? 'bg-bordeaux border-bordeaux text-white shadow-soft' : 'border-navy/10 text-navy/70 hover:border-bordeaux/50 hover:text-bordeaux'}`}
+                        className={`inline-flex items-center gap-2 pl-2.5 pr-3.5 py-1.5 sm:py-2 shrink-0 snap-start rounded-full text-[11px] sm:text-xs font-bold border-2 transition-all duration-300 active:scale-95 ${on ? 'bg-bordeaux border-bordeaux text-white shadow-soft' : 'border-navy/10 text-navy/70 hover:border-bordeaux/50 hover:text-bordeaux'}`}
                         aria-pressed={on}
                       >
                         <span className={`text-[11px] ${on ? 'text-white' : 'text-bordeaux'}`}>{getCategoryIcon(cat.icon)}</span>{cat.name}

@@ -8,6 +8,7 @@ import Tabs from '../components/ui/Tabs';
 import { StatusBadge } from '../components/ui/Badge';
 import { SkeletonList, SkeletonStats } from '../components/ui/Skeleton';
 import Chat from '../components/Chat';
+import KebabMenu from '../components/ui/KebabMenu';
 import ContactsPanel from '../components/ContactsPanel';
 import DangerZone from '../components/DangerZone';
 import ClientQuoteRequests from '../components/quote/ClientQuoteRequests';
@@ -459,10 +460,10 @@ const ClientDashboard = () => {
                 </div>
                 <div className="flex md:flex-col flex-wrap gap-2 shrink-0 md:w-44">
                   {['en_attente', 'confirmee'].includes(b.status) && (
-                    <button onClick={() => setCancel(b.id)} className="btn-outline !py-2.5 text-sm !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white">Annuler</button>
+                    <button onClick={() => setCancel(b.id)} className="btn-outline !py-2 sm:!py-2.5 sm:!px-4 text-sm !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white" title="Annuler la réservation"><i className="fa-solid fa-xmark sm:mr-1.5"></i><span className="hidden sm:inline">Annuler</span></button>
                   )}
                   {['confirmee', 'en_cours'].includes(b.status) && (
-                    <button disabled={busy} onClick={() => complete(b.id)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-flag-checkered"></i> Terminer</button>
+                    <button disabled={busy} onClick={() => complete(b.id)} className="btn-primary !py-2 sm:!py-2.5 sm:!px-4 text-sm" title="Terminer l'intervention"><i className="fa-solid fa-flag-checkered sm:mr-1.5"></i><span className="hidden sm:inline">Terminer</span></button>
                   )}
                   {b.status === 'en_cours' && tracking[b.id] && (
                     <div className="w-full rounded-2xl bg-bordeaux-soft p-4 text-navy mt-2">
@@ -478,9 +479,9 @@ const ClientDashboard = () => {
                   )}
                   {['confirmee', 'en_cours'].includes(b.status) && (
                     <>
-                      <button disabled={busy} onClick={() => shareClientLocation(b)} className="btn-outline !py-2.5 text-sm !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white w-full">
-                        <i className={`fa-solid ${clientLocationSharedAt[b.id] ? 'fa-refresh' : 'fa-location-dot'} mr-1`}></i>
-                        {clientLocationSharedAt[b.id] ? 'Mettre à jour ma position' : 'Partager ma position'}
+                      <button disabled={busy} onClick={() => shareClientLocation(b)} className="btn-outline !py-2 sm:!py-2.5 text-sm !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white w-full">
+                        <i className={`fa-solid ${clientLocationSharedAt[b.id] ? 'fa-refresh' : 'fa-location-dot'} mr-1.5`}></i>
+                        {clientLocationSharedAt[b.id] ? 'Ma position ✓' : 'Ma position'}
                       </button>
                       {clientLocationSharedAt[b.id] && (
                         <span className="text-[11px] font-semibold text-vert w-full text-center block mt-1">
@@ -494,7 +495,7 @@ const ClientDashboard = () => {
                     </>
                   )}
                   {b.status === 'terminee' && !b.review && (
-                    <button onClick={() => setReview({ bookingId: b.id })} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-star"></i> Laisser un avis</button>
+                    <button onClick={() => setReview({ bookingId: b.id })} className="btn-primary !py-2 sm:!py-2.5 sm:!px-4 text-sm" title="Laisser un avis"><i className="fa-solid fa-star sm:mr-1.5"></i><span className="hidden sm:inline">Laisser un avis</span></button>
                   )}
                   {(((b.escrow_status === 'none') || (b.escrow_status === 'held' && Number(b.deposit_amount || 0) > 0)) && ['confirmee', 'en_cours', 'terminee'].includes(b.status)) && (() => {
                     const total = Number(b.estimated_price || 0);
@@ -522,15 +523,17 @@ const ClientDashboard = () => {
                   })()}
                   {b.status === 'terminee' && b.escrow_status === 'held' && (
                     <>
-                      <button onClick={() => reportDefect(b)} className="btn-outline !py-2.5 text-sm !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white"><i className="fa-solid fa-triangle-exclamation"></i> Signaler un défaut</button>
+                      <KebabMenu align="left" ariaLabel="Signaler un défaut" actions={[
+                        { label: 'Signaler un défaut (garantie)', icon: 'fa-triangle-exclamation', onClick: () => reportDefect(b), danger: true },
+                      ]} />
                       <button disabled={busy} onClick={() => releaseFunds(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-lock-open"></i> Valider & libérer les fonds</button>
                     </>
                   )}
                   {b.status === 'terminee' && (
-                    <>
-                      <button onClick={() => downloadFacture(b)} className="btn-outline !py-2.5 text-sm !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white"><i className="fa-solid fa-file-invoice-dollar"></i> Télécharger la facture</button>
-                      <button onClick={() => downloadReport(b)} className="btn-outline !py-2.5 text-sm !border-navy/15 !text-navy/60 hover:!bg-vert-soft hover:!text-vert hover:!border-vert"><i className="fa-solid fa-file-signature"></i> Rapport intervention</button>
-                    </>
+                    <KebabMenu align="left" ariaLabel="Actions facture / rapport" actions={[
+                      { label: 'Télécharger la facture', icon: 'fa-file-invoice-dollar', onClick: () => downloadFacture(b) },
+                      { label: "Rapport d'intervention", icon: 'fa-file-signature', onClick: () => downloadReport(b) },
+                    ]} />
                   )}
                   {b.review && <span className="text-sm text-vert font-bold self-center"><i className="fa-solid fa-star text-sun"></i> Évalué ({b.review.rating}/5)</span>}
                 </div>

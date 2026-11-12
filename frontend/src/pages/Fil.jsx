@@ -7,6 +7,7 @@ import api, { errorMessage } from '../services/api';
 import { Skeleton } from '../components/ui/Skeleton';
 import { DEFAULT_AVATAR } from '../constants/avatar';
 import EmptyFigure from '../components/ui/EmptyFigure';
+import LongPress from '../components/ui/LongPress';
 
 // Fil d'actu des techniciens : réalisations, chantiers récents, likes
 const timeAgo = (iso) => {
@@ -159,7 +160,7 @@ export default function Fil() {
                       <p className="text-[11px] text-navy/40 mt-0.5">{timeAgo(p.created_at)}</p>
                     </div>
                     {p.can_delete && (
-                      <button onClick={() => remove(p)} className="h-8 w-8 rounded-full text-navy/30 hover:text-red-500 hover:bg-red-50 transition-colors" aria-label="Supprimer"><i className="fa-solid fa-trash-can text-xs"></i></button>
+                      <LongPress onConfirm={() => remove(p)} className="h-8 w-8 rounded-full text-navy/30 hover:text-red-600 bg-red-50/40 transition-colors" tone="danger" aria-label="Maintiens pour supprimer la publication"><i className="fa-solid fa-trash-can text-xs"></i></LongPress>
                     )}
                   </div>
                   <p className="mt-3 text-navy/85 whitespace-pre-line break-words leading-relaxed">{p.content}</p>

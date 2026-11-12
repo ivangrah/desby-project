@@ -162,7 +162,7 @@ const DashboardLayout = () => {
       </aside>
 
       {/* ===== Menu coulissant (mobile) ===== */}
-      <aside className={`no-print brand-surface-bordeaux fixed lg:hidden inset-y-0 left-0 w-72 bg-bordeaux text-white flex flex-col z-40 overflow-hidden transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`no-print brand-surface-bordeaux fixed lg:hidden inset-y-0 left-0 w-64 max-w-[80vw] bg-bordeaux text-white flex flex-col z-40 overflow-hidden transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${menuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="relative h-20 flex items-center px-6">
           <Link to="/" className="flex items-center gap-3">
             <img src={logo} alt="Desby" className="h-10 w-10 rounded-full object-cover ring-2 ring-white/10" />
@@ -202,14 +202,14 @@ const DashboardLayout = () => {
       {/* ===== Colonne principale ===== */}
       <div className="flex-grow flex flex-col overflow-hidden min-w-0">
         {/* Barre haute : recherche façon « command bar » + actions + chip utilisateur */}
-        <header className="no-print relative z-30 h-[72px] flex items-center gap-3 sm:gap-4 px-3 sm:px-5 bg-white/85 backdrop-blur border-b border-bordeaux/10">
+        <header className="no-print relative z-30 h-12 sm:h-14 lg:h-[72px] flex items-center gap-2 sm:gap-3 lg:gap-4 px-2 sm:px-4 lg:px-5 bg-white/85 backdrop-blur border-b border-bordeaux/10">
           <span aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-[3px] w-full bg-gradient-to-r from-bordeaux via-sun to-bordeaux"></span>
-          <button className="lg:hidden h-11 w-11 rounded-2xl bg-bordeaux-soft text-bordeaux flex items-center justify-center shrink-0" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu">
+          <button className="lg:hidden h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl bg-bordeaux-soft text-bordeaux flex items-center justify-center shrink-0" onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu">
             <i className="fa-solid fa-bars"></i>
           </button>
 
           <form onSubmit={submitSearch} role="search" className="relative flex-1 max-w-xl">
-            <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-navy/35 pointer-events-none"></i>
+            <i className="fa-solid fa-magnifying-glass absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-[11px] sm:text-[13px] text-navy/35 pointer-events-none"></i>
             <input
               ref={searchRef}
               value={query}
@@ -217,7 +217,7 @@ const DashboardLayout = () => {
               type="text"
               aria-label="Rechercher un métier, une prestation, un technicien…"
               placeholder="Rechercher…"
-              className="w-full h-10 pl-10 pr-11 rounded-xl border border-navy/10 bg-white text-sm font-medium text-navy placeholder:text-navy/35 shadow-soft focus:outline-none focus:border-bordeaux/40 focus:ring-2 focus:ring-bordeaux/15 transition-all"
+              className="w-full h-8 sm:h-10 pl-9 sm:pl-10 pr-9 sm:pr-11 rounded-lg sm:rounded-xl border border-navy/10 bg-white text-[13px] sm:text-sm font-medium text-navy placeholder:text-navy/35 shadow-soft focus:outline-none focus:border-bordeaux/40 focus:ring-2 focus:ring-bordeaux/15 transition-all"
             />
             <kbd aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 h-7 px-2 rounded-lg border border-navy/10 bg-bordeaux-soft/50 text-[10px] font-extrabold text-navy/60 items-center gap-1 hidden sm:flex select-none">⌘K</kbd>
           </form>
@@ -227,12 +227,12 @@ const DashboardLayout = () => {
               <h1 key={location.pathname} className="font-heading text-base font-bold text-navy animate-fade-up">{pageTitle(location.pathname)}</h1>
             </div>
             <NotificationBell onCounts={setCounts} />
-            <Link to="/" title="Voir le site public" aria-label="Voir le site public" className="h-11 w-11 rounded-2xl bg-white border border-navy/10 text-navy/60 hover:text-bordeaux hover:border-bordeaux/30 flex items-center justify-center transition-all">
+            <Link to="/" title="Voir le site public" aria-label="Voir le site public" className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl bg-white border border-navy/10 text-navy/60 hover:text-bordeaux hover:border-bordeaux/30 flex items-center justify-center transition-all">
               <i className="fa-solid fa-house"></i>
             </Link>
-            <Link to={profilePath} title="Mon profil" className="flex items-center gap-1.5 sm:gap-2 h-10 pl-1.5 pr-1.5 sm:pr-3 rounded-2xl bg-gradient-to-br from-bordeaux to-[#4E1522] text-white shadow-glow hover:-translate-y-0.5 transition-all">
+            <Link to={profilePath} title="Mon profil" className="flex items-center gap-1 sm:gap-2 h-9 sm:h-10 pl-1 sm:pl-1.5 pr-1 sm:pr-3 rounded-xl sm:rounded-2xl bg-gradient-to-br from-bordeaux to-[#4E1522] text-white shadow-glow hover:-translate-y-0.5 transition-all">
               <img src={user.avatar || DEFAULT_AVATAR} alt="" className="h-8 w-8 rounded-xl object-cover ring-1 ring-white/40" />
-              <span className="hidden sm:flex flex-col items-start leading-tight">
+              <span className="hidden md:flex flex-col items-start leading-tight">
                 <span className="text-[11px] font-extrabold max-w-[70px] lg:max-w-[90px] xl:max-w-[110px] truncate">{user.first_name} {user.last_name?.[0]}.</span>
                 <span className="text-[9px] font-bold uppercase tracking-widest text-sun">{roleLabel}</span>
               </span>
@@ -240,7 +240,7 @@ const DashboardLayout = () => {
           </div>
         </header>
 
-        <main className="flex-grow p-3 sm:p-6 lg:p-7 overflow-y-auto">
+        <main className="flex-grow p-2 sm:p-4 lg:p-6 overflow-y-auto">
           <div key={location.pathname} className="max-w-6xl mx-auto animate-fade-in">
             <Outlet />
           </div>

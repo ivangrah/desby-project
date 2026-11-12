@@ -17,6 +17,7 @@ import StatsPanel from '../components/artisan/StatsPanel';
 import ReviewsPanel from '../components/artisan/ReviewsPanel';
 import AvatarUploader from '../components/AvatarUploader';
 import DesbyCard from '../components/DesbyCard';
+import KebabMenu from '../components/ui/KebabMenu';
 import DangerZone from '../components/DangerZone';
 import ForumPanel from '../components/artisan/ForumPanel';
 import SubscriptionManager from '../components/SubscriptionManager';
@@ -554,29 +555,29 @@ const ArtisanDashboard = () => {
                     {b.estimated_price && <p className="text-sm font-bold text-bordeaux"><i className="fa-solid fa-coins w-5"></i>{Number(b.estimated_price).toLocaleString('fr-FR')} FCFA</p>}
                     {b.cancellation_reason && <p className="text-xs text-red-600">Motif : {b.cancellation_reason}</p>}
                   </div>
-                  <div className="flex md:flex-col flex-wrap gap-2 shrink-0 md:w-44">
+                  <div className="flex md:flex-col flex-wrap items-center gap-1.5 shrink-0 md:w-40">
                     {b.status === 'en_attente' && (
                       <>
-                        <button onClick={() => { setAcceptTarget(b); setAcceptPrice(b.estimated_price || ''); }} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-check"></i> Accepter</button>
-                        <button onClick={() => setRefuseTarget(b.id)} className="btn-outline !py-2.5 text-sm !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white"><i className="fa-solid fa-xmark"></i> Refuser</button>
+                        <button onClick={() => { setAcceptTarget(b); setAcceptPrice(b.estimated_price || ''); }} className="btn-primary !py-2 text-sm sm:!py-2.5 sm:!px-4 sm:min-w-[130px]" title="Accepter la demande"><i className="fa-solid fa-check sm:mr-2"></i><span className="hidden sm:inline">Accepter</span><span className="sm:hidden">OK</span></button>
+                        <button onClick={() => setRefuseTarget(b.id)} className="btn-outline !py-2 text-sm sm:!py-2.5 sm:!px-4 sm:min-w-[130px] !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white" title="Refuser la demande"><i className="fa-solid fa-xmark sm:mr-2"></i><span className="hidden sm:inline">Refuser</span></button>
                       </>
                     )}
                     {b.status === 'confirmee' && (
-                      <button disabled={busy} onClick={() => startIntervention(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-play"></i> Démarrer</button>
+                      <button disabled={busy} onClick={() => startIntervention(b)} className="btn-primary !py-2 text-sm sm:!py-2.5 sm:!px-4 sm:min-w-[130px]" title="Démarrer l'intervention"><i className="fa-solid fa-play sm:mr-2"></i><span className="hidden sm:inline">Démarrer</span></button>
                     )}
                     {(b.status === 'confirmee' || b.status === 'terminee') && (
-                      <button onClick={() => downloadDevis(b)} className="btn-outline !py-2.5 text-sm !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white"><i className="fa-solid fa-file-pdf"></i> Générer le devis</button>
+                      <button onClick={() => downloadDevis(b)} className="btn-outline !py-2 text-sm sm:!py-2.5 sm:!px-4 sm:min-w-[130px] !border-bordeaux !text-bordeaux hover:!bg-bordeaux hover:!text-white" title="Générer le devis PDF"><i className="fa-solid fa-file-pdf sm:mr-2"></i><span className="hidden sm:inline">Devis</span></button>
                     )}
                     {b.status === 'terminee' && (
-                      <>
-                        <button onClick={() => downloadFacture(b)} className="btn-primary !py-2.5 text-sm"><i className="fa-solid fa-file-invoice-dollar"></i> Générer la facture</button>
-                        <button onClick={() => downloadReport(b)} className="btn-outline !py-2.5 text-sm !border-navy/15 !text-navy/60 hover:!bg-vert-soft hover:!text-vert hover:!border-vert"><i className="fa-solid fa-file-signature"></i> Rapport intervention</button>
-                      </>
+                      <button onClick={() => downloadFacture(b)} className="btn-primary !py-2 text-sm sm:!py-2.5 sm:!px-4 sm:min-w-[130px]" title="Générer la facture PDF"><i className="fa-solid fa-file-invoice-dollar sm:mr-2"></i><span className="hidden sm:inline">Facture</span></button>
                     )}
-                    {b.status === 'terminee' && (
-                      clientRated[b.id]
-                        ? <span className="text-xs text-vert font-bold self-center"><i className="fa-solid fa-circle-check mr-1"></i>Client évalué</span>
-                        : <button onClick={() => { setClientRatingBooking(b); setClientRating(5); setClientRatingComment(''); }} className="btn-outline !py-2.5 text-sm !border-sun !text-[#a07400] hover:!bg-sun-soft"><i className="fa-solid fa-star"></i> Noter le client</button>
+                    <KebabMenu align="left" ariaLabel="Plus d'actions" actions={[
+                      (b.status === 'confirmee' || b.status === 'terminee') && { label: 'Générer le devis', icon: 'fa-file-pdf', onClick: () => downloadDevis(b) },
+                      b.status === 'terminee' && { label: 'Rapport intervention', icon: 'fa-file-signature', onClick: () => downloadReport(b) },
+                      b.status === 'terminee' && !clientRated[b.id] && { label: 'Noter le client', icon: 'fa-star', onClick: () => { setClientRatingBooking(b); setClientRating(5); setClientRatingComment(''); } },
+                    ].filter(Boolean)} />
+                    {b.status === 'terminee' && clientRated[b.id] && (
+                      <span className="text-xs text-vert font-bold"><i className="fa-solid fa-circle-check mr-1"></i>Évalué</span>
                     )}
                     {b.escrow_status === 'held' && b.status === 'terminee' && (
                       <span className="text-xs text-navy/55 font-semibold self-center">En attente de validation du client pour la libération des fonds.</span>

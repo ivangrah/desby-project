@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { Skeleton } from '../ui/Skeleton';
 import { DEFAULT_AVATAR } from '../../constants/avatar';
+import LongPress from '../ui/LongPress';
 
 // Forum techniciens — layout 3 colonnes inspiré de « Bootstrap Forum »
 // Gauche : forums · Centre : fil · Droite : contributeurs / recommandés
@@ -412,7 +413,7 @@ export default function ForumPanel() {
                 <button onClick={() => reportThread(activeThread)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Signaler" title="Signaler le sujet"><i className="fa-solid fa-flag text-xs"></i></button>
                 {activeThread.can_pin && <button onClick={() => togglePin(activeThread.id)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Épingler"><i className="fa-solid fa-thumbtack text-xs"></i></button>}
                 {activeThread.can_lock && <button onClick={() => toggleLock(activeThread.id)} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Verrouiller"><i className={`fa-solid ${activeThread.locked ? 'fa-lock-open' : 'fa-lock'} text-xs`}></i></button>}
-                {activeThread.can_delete && <button onClick={() => deleteThread(activeThread.id)} className="h-8 w-8 rounded-full text-red-500 hover:bg-red-50" aria-label="Supprimer" title="Supprimer le sujet"><i className="fa-solid fa-trash-can text-xs"></i></button>}
+                {activeThread.can_delete && <LongPress onConfirm={() => deleteThread(activeThread.id)} className="h-8 w-8 rounded-full bg-red-50 text-red-500 hover:text-red-700 hover:bg-red-100" tone="danger" aria-label="Maintiens pour supprimer le sujet" disabled={false}><i className="fa-solid fa-trash-can text-xs"></i></LongPress>}
                 <button onClick={closeThreadModal} className="h-8 w-8 rounded-full hover:bg-vert-soft" aria-label="Fermer" title="Fermer"><i className="fa-solid fa-xmark"></i></button>
               </div>
             </div>
@@ -453,7 +454,7 @@ export default function ForumPanel() {
                         <div className="flex items-center gap-2">
                           <span className="text-[10px] font-bold">{r.artisan?.first_name} {r.artisan?.last_name?.[0]}.</span>
                           <button onClick={() => toggleLike('reply', r.id)} className={`text-[10px] font-semibold ml-auto flex items-center gap-1 ${r.liked ? 'text-bordeaux' : 'text-navy/45 hover:text-bordeaux'}`}><i className={`fa-${r.liked ? 'solid' : 'regular'} fa-heart text-[10px]`}></i>{r.like_count}</button>
-                          {(isAdmin || r.can_delete) && <button onClick={() => deleteReply(r.id)} className="text-[9px] text-red-400 hover:text-red-600"><i className="fa-solid fa-trash-can"></i></button>}
+                          {(isAdmin || r.can_delete) && <LongPress onConfirm={() => deleteReply(r.id)} className="h-7 w-7 rounded-full bg-red-50/70 text-[10px] text-red-400 hover:text-red-700" tone="danger" aria-label="Maintiens pour supprimer la réponse"><i className="fa-solid fa-trash-can"></i></LongPress>}
                         </div>
                         <p className="text-xs text-navy/80 whitespace-pre-line">{r.body}</p>
                         {r.photo && <img src={r.photo} alt="" className="mt-1 rounded-lg max-h-32 border border-navy/5" />}
