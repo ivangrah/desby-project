@@ -29,8 +29,18 @@ class ValidateHostAndOrigin
         if (in_array($request->method(), self::STATE_CHANGING, true)) {
             $origin = $request->headers->get('Origin');
 
-            if (is_string($origin) && $origin !== '' && ! $this->originAllowed($origin)) {
-                return response()->json(['message' => 'Origine non autorisée.'], 403);
+            if (is_string($origin) && $origin !== '') {
+                if (! $this->originAllowed($origin)) {
+                    return response()->json(['message' => 'Origine non autorisée.'], 403);
+                }
+            } elseif ((bool) config('security.require_origin', false)) {
+                // Renforcement optionnel : exiger une origine navigateur connue sur les requêtes mutantes
+                // (peut être activé en production pour les clients web ; les clients API sans Origin doivent alors être exemptés)
+                $referer = $request->headers->get('Referer');
+                $refererOrigin = is_string($referer) && $referer !== '' ? (parse_url($referer, PHP_URL_SCHEME).'://'.parse_url($referer, PHP_URL_HOST)) : null;
+                if (!$refererOrigin || ! $this->originAllowed($refererOrigin)) {
+                    return response()->json(['message' => 'Origine requise.'], 403);
+                }
             }
         }
 

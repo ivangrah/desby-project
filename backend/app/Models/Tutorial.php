@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Tutorial extends Model
 {
-    protected $fillable = ['artisan_id', 'category_id', 'title', 'description', 'video_path', 'thumbnail_path', 'price', 'purchase_count', 'rating', 'status', 'rejection_reason'];
+    protected $fillable = ['artisan_id', 'category_id', 'title', 'description', 'video_path', 'thumbnail_path', 'price'];
+
+    protected $guarded = ['id'];
 
     protected function casts(): array
     {

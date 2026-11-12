@@ -65,6 +65,9 @@ Route::get('/categories/{category}', [CategoryController::class, 'show']);
 Route::get('/artisans', [ArtisanController::class, 'index']);
 Route::get('/artisans/{id}', [ArtisanController::class, 'show']);
 Route::get('/artisans/{userId}/slots', [AvailabilityController::class, 'slots']);
+// Catalogue tutoriels public (lecture) ; l'achat et la bibliothèque restent authentifiés
+Route::get('/tutorials', [\App\Http\Controllers\Api\TutorialController::class, 'index']);
+Route::get('/tutorials/{tutorial}', [\App\Http\Controllers\Api\TutorialController::class, 'show']);
 // Compteur de vues d'une réalisation du portfolio (consultation publique)
 Route::post('/portfolios/{portfolio}/view', [PortfolioController::class, 'trackView'])->middleware('throttle:30,1');
 
@@ -73,6 +76,7 @@ Route::post('/portfolios/{portfolio}/view', [PortfolioController::class, 'trackV
 Route::get('/files/kyc/{kyc}/{field}', [\App\Http\Controllers\FileController::class, 'kyc'])->name('files.kyc');
 Route::get('/files/message/{message}', [\App\Http\Controllers\FileController::class, 'message'])->name('files.message');
 Route::get('/files/quote/{quoteResponse}', [\App\Http\Controllers\FileController::class, 'quoteAttachment'])->name('files.quote');
+Route::get('/files/tutorial/{tutorial}', [\App\Http\Controllers\FileController::class, 'tutorial'])->name('files.tutorial');
 
 // Routes protégées (Authentifiées)
 Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(function () {
@@ -205,10 +209,8 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/bookings/{booking}/pay-deposit', [DepositController::class, 'payDeposit'])->middleware('throttle:payments');
     Route::get('/bookings/{booking}/intervention-report', [InterventionReportController::class, 'show'])->middleware('throttle:30,1');
 
-    // Catalogue de tutoriels (routes statiques avant {tutorial})
-    Route::get('/tutorials', [\App\Http\Controllers\Api\TutorialController::class, 'index']);
+    // Tutoriels : bibliothèque et achat (catalogue public défini hors auth)
     Route::get('/tutorials/purchases', [\App\Http\Controllers\Api\TutorialController::class, 'purchases']);
-    Route::get('/tutorials/{tutorial}', [\App\Http\Controllers\Api\TutorialController::class, 'show']);
     Route::post('/tutorials/{tutorial}/purchase', [\App\Http\Controllers\Api\TutorialController::class, 'purchase'])->middleware('throttle:20,1');
 
     // Espace artisan : gestion de ses tutoriels

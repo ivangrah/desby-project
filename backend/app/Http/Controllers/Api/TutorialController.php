@@ -10,10 +10,36 @@ use App\Services\Entitlements;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 // Catalogue public de tutoriels vidéo publiés par des artisans vérifiés.
 class TutorialController extends Controller
 {
+    private function authUser(Request $request)
+    {
+        return $request->user() ?: auth('sanctum')->user();
+    }
+
+    private function thumbnailUrl(?string $path): ?string
+    {
+        if (!$path) return null;
+        if (str_starts_with($path, 'http')) return $path;
+        return Storage::disk('public')->url($path);
+    }
+
+    private function videoUrl(Tutorial $tutorial): ?string
+    {
+        $path = $tutorial->getRawOriginal('video_path') ?: $tutorial->video_path;
+        if (!$path) return null;
+        // URL signée courte durée : le fichier vidéo est privé et n'est pas servi via /storage
+        if (!str_starts_with((string) $path, 'http') && (Storage::disk('local')->exists($path) || !Storage::disk('public')->exists($path))) {
+            return URL::temporarySignedRoute('files.tutorial', now()->addMinutes(30), ['tutorial' => $tutorial->id]);
+        }
+        // Compatibilité anciens fichiers publics
+        if (str_starts_with((string) $path, 'http')) return $path;
+        return Storage::disk('public')->url($path);
+    }
+
     public function index(Request $request)
     {
         $q = Tutorial::with(['author:id,first_name,last_name,avatar', 'category:id,name,slug'])
@@ -37,7 +63,7 @@ class TutorialController extends Controller
                 'title' => $t->title,
                 'description' => $t->description,
                 'price' => $t->price,
-                'thumbnail' => $t->thumbnail_path ? Storage::disk('public')->url($t->thumbnail_path) : null,
+                'thumbnail' => $this->thumbnailUrl($t->thumbnail_path),
                 'rating' => $t->rating,
                 'purchase_count' => $t->purchase_count,
                 'author' => ['first_name' => $t->author?->first_name, 'last_name' => $t->author?->last_name, 'avatar' => $t->author?->avatar],
@@ -50,12 +76,12 @@ class TutorialController extends Controller
 
     public function show(Request $request, Tutorial $tutorial)
     {
-        $user = $request->user();
+        $user = $this->authUser($request);
         $isOwner = $tutorial->artisan_id === $user?->id;
         $isAdmin = $user?->role === 'admin';
-        $owned = $tutorial->price === 0
+        $owned = ($tutorial->status === 'published' && $tutorial->price === 0)
             || $isOwner || $isAdmin
-            || TutorialPurchase::where('tutorial_id', $tutorial->id)->where('user_id', $user?->id)->where('status', 'completed')->exists();
+            || ($user && TutorialPurchase::where('tutorial_id', $tutorial->id)->where('user_id', $user->id)->where('status', 'completed')->exists());
 
         $canPublish = $tutorial->status === 'published';
         if (!$canPublish && !$isOwner && !$isAdmin) {
@@ -75,8 +101,8 @@ class TutorialController extends Controller
                 'category' => $tutorial->category ? ['id' => $tutorial->category->id, 'name' => $tutorial->category->name] : null,
                 'author' => ['first_name' => $tutorial->author?->first_name, 'last_name' => $tutorial->author?->last_name, 'avatar' => $tutorial->author?->avatar],
                 'owned' => $owned,
-                'thumbnail' => $tutorial->thumbnail_path ? Storage::disk('public')->url($tutorial->thumbnail_path) : null,
-                'video_url' => $owned ? Storage::disk('public')->url($tutorial->video_path) : null,
+                'thumbnail' => $this->thumbnailUrl($tutorial->thumbnail_path),
+                'video_url' => $owned ? $this->videoUrl($tutorial) : null,
                 'created_at' => $tutorial->created_at?->toIso8601String(),
             ],
         ]);
@@ -109,7 +135,8 @@ class TutorialController extends Controller
         ]);
 
         $dir = 'tutorials/'.$user->id;
-        $videoPath = $request->file('video')->store($dir, 'public');
+        // Vidéo sur disque privé (accès uniquement via URL signée) ; vignette publique pour le catalogue
+        $videoPath = $request->file('video')->store($dir, 'local');
         $thumbPath = $request->hasFile('thumbnail') ? $request->file('thumbnail')->store($dir.'/thumbs', 'public') : null;
 
         $tutorial = Tutorial::create([
@@ -120,8 +147,8 @@ class TutorialController extends Controller
             'video_path' => $videoPath,
             'thumbnail_path' => $thumbPath,
             'price' => $data['price'],
-            'status' => 'draft', // validation admin obligatoire avant publication
         ]);
+        $tutorial->forceFill(['status' => 'draft', 'purchase_count' => 0, 'rating' => 0])->save();
 
         return response()->json(['message' => 'Tutoriel soumis pour validation.', 'tutorial_id' => $tutorial->id], 201);
     }
@@ -159,7 +186,8 @@ class TutorialController extends Controller
                 'purchase_count' => $t->purchase_count,
                 'rejection_reason' => $t->rejection_reason,
                 'category' => $t->category ? ['name' => $t->category->name] : null,
-                'thumbnail' => $t->thumbnail_path ? Storage::disk('public')->url($t->thumbnail_path) : null,
+                'thumbnail' => $this->thumbnailUrl($t->thumbnail_path),
+                'video_url' => $this->videoUrl($t),
             ]),
         ]);
     }
@@ -170,7 +198,8 @@ class TutorialController extends Controller
         $user = $request->user();
         abort_unless($user->role === 'artisan' && $tutorial->artisan_id === $user->id, 403);
         if ($tutorial->video_path) {
-            Storage::disk('public')->delete($tutorial->video_path);
+            Storage::disk('local')->delete($tutorial->video_path);
+            Storage::disk('public')->delete($tutorial->video_path); // compatibilité anciens fichiers
         }
         if ($tutorial->thumbnail_path) {
             Storage::disk('public')->delete($tutorial->thumbnail_path);
@@ -190,10 +219,13 @@ class TutorialController extends Controller
         }
         if ($tutorial->price === 0) {
             // Gratuit : enregistré directement
-            TutorialPurchase::updateOrCreate(
+            $purchase = TutorialPurchase::updateOrCreate(
                 ['user_id' => $user->id, 'tutorial_id' => $tutorial->id],
                 ['status' => 'completed', 'amount' => 0, 'paid_at' => now(), 'platform_fee' => 0, 'artisan_amount' => 0, 'payment_reference' => 'free-'.$tutorial->id.'-'.$user->id]
             );
+            if ($purchase->wasRecentlyCreated || $purchase->wasChanged('status')) {
+                $tutorial->increment('purchase_count');
+            }
             return response()->json(['message' => 'Tutoriel gratuit ajouté à vos achats.', 'unlocked' => true]);
         }
         if (TutorialPurchase::where('user_id', $user->id)->where('tutorial_id', $tutorial->id)->where('status', 'completed')->exists()) {
@@ -259,8 +291,8 @@ class TutorialController extends Controller
                 'status' => $t->status,
                 'rejection_reason' => $t->rejection_reason,
                 'purchase_count' => $t->purchase_count,
-                'video_url' => $t->video_path ? Storage::disk('public')->url($t->video_path) : null,
-                'thumbnail' => $t->thumbnail_path ? Storage::disk('public')->url($t->thumbnail_path) : null,
+                'video_url' => $t->video_path ? $this->videoUrl($t) : null,
+                'thumbnail' => $this->thumbnailUrl($t->thumbnail_path),
                 'category' => $t->category ? ['name' => $t->category->name] : null,
                 'author' => $t->author ? [
                     'id' => $t->author->id,

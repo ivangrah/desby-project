@@ -29,4 +29,17 @@ return [
     */
     'auto_harden_permissions' => (bool) env('SECURITY_AUTO_HARDEN_PERMISSIONS', true),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Exiger une origine sur les requêtes mutantes
+    |--------------------------------------------------------------------------
+    |
+    | Défense en profondeur contre les requêtes cross-site forgées côté serveur :
+    | si activé, une requête POST/PUT/PATCH/DELETE sans en-tête Origin (ou Referer
+    | de confiance) est refusée. À activer en production pour les clients web ;
+    | laissez désactivé si des clients API légitimes n'envoient pas d'Origin.
+    |
+    */
+    'require_origin' => (bool) env('SECURITY_REQUIRE_ORIGIN', false),
+
 ];
