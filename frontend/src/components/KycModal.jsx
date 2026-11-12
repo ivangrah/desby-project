@@ -146,7 +146,7 @@ export default function KycModal({ open, onClose, onSuccess }) {
   const selectedDoc = DOC_TYPES.find((d) => d.key === docType);
 
   const canProceedStep1 = !!docType;
-  const canProceedStep2 = files.front && (!selectedDoc?.needsBack || files.back);
+  const canProceedStep2 = files.front && (!selectedDoc?.needsBack || files.back) && files.selfie;
 
   const submit = async () => {
     setSubmitting(true);
@@ -171,10 +171,39 @@ export default function KycModal({ open, onClose, onSuccess }) {
         return;
       }
 
-      const tooBig = [front, back, selfie].filter(Boolean).find((f) => f.size > 2 * 1024 * 1024);
+      const list = [front, back, selfie].filter(Boolean);
+      const tooBig = list.find((f) => f.size > 2 * 1024 * 1024);
       if (tooBig) {
         toast(`« ${tooBig.name} » reste trop lourde (max 2 Mo). Choisissez une autre photo.`, 'error');
         return;
+      }
+
+      // Refus précoce : images identiques ou trop petites/illisibles
+      try {
+        const buffers = await Promise.all(list.map((f) => f.arrayBuffer()));
+        const sigs = buffers.map((b) => {
+          const v = new Uint8Array(b);
+          let h = 0;
+          for (let i = 0; i < v.length; i += Math.max(1, Math.floor(v.length / 2048))) h = (h * 31 + v[i]) >>> 0;
+          return `${v.length}:${h}`;
+        });
+        if (new Set(sigs).size !== sigs.length) {
+          toast('Chaque image doit être différente (recto, verso et selfie ne peuvent pas être identiques).', 'error');
+          return;
+        }
+        const dims = await Promise.all(list.map((f) => new Promise((resolve) => {
+          const img = new Image();
+          const url = URL.createObjectURL(f);
+          img.onload = () => { URL.revokeObjectURL(url); resolve({ w: img.naturalWidth, h: img.naturalHeight }); };
+          img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+          img.src = url;
+        })));
+        if (dims.some((d) => !d || Math.min(d.w, d.h) < 400 || Math.max(d.w, d.h) < 600)) {
+          toast('Une des photos est trop petite ou illisible. Utilisez une image nette d\'au moins 600 px sur le côté le plus long.', 'error');
+          return;
+        }
+      } catch {
+        // si la vérification navigateur échoue, le serveur validera
       }
 
       const fd = new FormData();
@@ -294,7 +323,7 @@ export default function KycModal({ open, onClose, onSuccess }) {
                 {/* Step 2: Upload documents */}
                 {step === 1 && selectedDoc && (
                   <motion.div key="s1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
-                    <p className="text-sm text-navy/60">Importez les photos de votre <strong>{selectedDoc.label}</strong>. Les images doivent être lisibles et en bonne qualité.</p>
+                    <p className="text-sm text-navy/60">Importez des photos réelles et lisibles de votre <strong>{selectedDoc.label}</strong> (pas de capture d’écran, pas d’image trouvée sur internet) ainsi qu’un selfie avec ce document.</p>
 
                     <div className={`grid ${selectedDoc.needsBack ? 'sm:grid-cols-2' : ''} gap-4`}>
                       <FileDropZone
@@ -314,17 +343,17 @@ export default function KycModal({ open, onClose, onSuccess }) {
                     </div>
 
                     <FileDropZone
-                      label="Selfie avec document"
-                      hint="Tenez votre document à côté de votre visage"
+                      label="Selfie avec votre document"
+                      hint="Tenez le document choisi à côté de votre visage (photo nette et lisible)"
                       file={files.selfie}
                       onFile={(f) => setFiles((p) => ({ ...p, selfie: f }))}
-                      required={false}
+                      required={true}
                     />
 
                     <div className="bg-vert-soft/50 rounded-xl p-4 flex items-start gap-3">
                       <i className="fa-solid fa-shield-halved text-vert mt-0.5"></i>
                       <p className="text-xs text-navy/60 leading-relaxed">
-                        Vos documents sont traités de manière confidentielle et ne seront utilisés que pour la vérification de votre identité.
+                        Envoyez uniquement des photos réelles et lisibles du document sélectionné et un selfie vous montrant avec ce document. Les fichiers non conformes, illisibles ou suspects sont automatiquement refusés avant examen.
                       </p>
                     </div>
                   </motion.div>
@@ -353,12 +382,10 @@ export default function KycModal({ open, onClose, onSuccess }) {
                             <span className="font-bold text-vert"><i className="fa-solid fa-circle-check mr-1"></i>{files.back?.name}</span>
                           </div>
                         )}
-                        {files.selfie && (
-                          <div className="flex items-center justify-between">
-                            <span className="text-navy/50">Selfie</span>
-                            <span className="font-bold text-vert"><i className="fa-solid fa-circle-check mr-1"></i>{files.selfie?.name}</span>
-                          </div>
-                        )}
+                        <div className="flex items-center justify-between">
+                          <span className="text-navy/50">Selfie avec document</span>
+                          <span className="font-bold text-vert"><i className="fa-solid fa-circle-check mr-1"></i>{files.selfie?.name}</span>
+                        </div>
                       </div>
                     </div>
 
@@ -372,7 +399,7 @@ export default function KycModal({ open, onClose, onSuccess }) {
                     <div className="bg-sun-soft/50 rounded-xl p-4 flex items-start gap-3">
                       <i className="fa-solid fa-info-circle text-sun mt-0.5"></i>
                       <p className="text-xs text-navy/60 leading-relaxed">
-                        En soumettant ces documents, vous confirmez qu'ils sont authentiques et vous appartiennent. La vérification prend généralement moins de 24 heures.
+                        En soumettant ces documents, vous confirmez qu'ils sont authentiques, qu'ils vous appartiennent et correspondent au type choisi. Les dossiers non conformes ou suspects sont refusés. La vérification prend généralement moins de 24 heures.
                       </p>
                     </div>
                   </motion.div>

@@ -10,6 +10,7 @@ use App\Services\Notifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class KycController extends Controller
 {
@@ -18,18 +19,20 @@ class KycController extends Controller
     {
         $data = $request->validate([
             'document_type' => ['required', 'in:cni,passport,permis,attestation'],
-            'front' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'back' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'selfie' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'front' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'back' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'selfie' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'document_type.in' => 'Type de document inconnu.',
             'front.required' => 'Le recto du document est requis.',
-            'front.image' => 'Le recto doit être une image.',
             'front.mimes' => 'Format du recto invalide (JPG, PNG ou WebP).',
             'front.max' => 'Le recto ne doit pas dépasser 2 Mo.',
             'front.uploaded' => 'Le recto n\'a pas pu être envoyé (image trop lourde). Réessayez avec une photo plus légère.',
+            'back.mimes' => 'Format du verso invalide (JPG, PNG ou WebP).',
             'back.max' => 'Le verso ne doit pas dépasser 2 Mo.',
             'back.uploaded' => 'Le verso n\'a pas pu être envoyé (image trop lourde). Réessayez avec une photo plus légère.',
+            'selfie.required' => 'Un selfie tenant votre document est requis pour confirmer votre identité.',
+            'selfie.mimes' => 'Format du selfie invalide (JPG, PNG ou WebP).',
             'selfie.max' => 'Le selfie ne doit pas dépasser 2 Mo.',
             'selfie.uploaded' => 'Le selfie n\'a pas pu être envoyé (image trop lourde). Réessayez avec une photo plus légère.',
         ]);
@@ -46,11 +49,27 @@ class KycController extends Controller
             return response()->json(['message' => 'Le verso du document est requis pour ce type de pièce.'], 422);
         }
 
+        $labels = ['front' => 'recto', 'back' => 'verso', 'selfie' => 'selfie'];
+        $hashes = [];
+        foreach (['front', 'back', 'selfie'] as $field) {
+            if (!$request->hasFile($field)) continue;
+            $file = $request->file($field);
+            $this->assertValidKycImage($file, $labels[$field]);
+            $hash = hash_file('sha256', $file->getRealPath());
+            if (in_array($hash, $hashes, true)) {
+                throw ValidationException::withMessages([$field => ['Chaque image doit être différente (recto, verso et selfie ne peuvent pas être identiques).']]);
+            }
+            $hashes[] = $hash;
+        }
+
         $dir = 'kyc/' . $user->id;
         // Disque privé : les documents d'identité ne sont jamais accessibles sans
         // contrôle — ils sont servis par une URL signée à durée limitée
-        $store = function ($file, string $sub) use ($dir) {
-            return $file ? $file->store($dir, 'local') : null;
+        $store = function ($file) use ($dir) {
+            if (!$file) return null;
+            $ext = $this->safeKycExtension($file);
+            $name = bin2hex(random_bytes(16)) . '.' . $ext;
+            return $file->storeAs($dir, $name, 'local');
         };
 
         // Une nouvelle soumission remplace les anciens dossiers (refusés ou obsolètes)
@@ -76,9 +95,9 @@ class KycController extends Controller
         $document = KycDocument::create([
             'user_id' => $user->id,
             'document_type' => $data['document_type'],
-            'front_url' => $store($request->file('front'), 'front'),
-            'back_url' => $store($request->file('back'), 'back'),
-            'selfie_url' => $store($request->file('selfie'), 'selfie'),
+            'front_url' => $store($request->file('front')),
+            'back_url' => $store($request->file('back')),
+            'selfie_url' => $store($request->file('selfie')),
             'status' => 'pending',
         ]);
 
@@ -131,6 +150,64 @@ class KycController extends Controller
         $documents = $query->get();
 
         return response()->json(['data' => $documents]);
+    }
+
+    // Validation stricte d'une image KYC : fichier réellement image, type autorisé,
+    // dimensions lisibles, pas un fichier déguisé. (La conformité au type de document
+    // choisi reste vérifiée par l'administrateur lors de la revue.)
+    private function assertValidKycImage($file, string $label): void
+    {
+        $path = $file->getRealPath();
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $detected = $finfo ? finfo_file($finfo, $path) : null;
+        if ($finfo) finfo_close($finfo);
+
+        if (!$detected || !in_array($detected, $allowedMimes, true)) {
+            throw ValidationException::withMessages([$label === 'recto' ? 'front' : ($label === 'verso' ? 'back' : 'selfie') => ["Le fichier du {$label} n'est pas une image valide (JPG, PNG ou WebP requis)."]]);
+        }
+
+        $info = @getimagesize($path);
+        if ($info === false) {
+            $field = $label === 'recto' ? 'front' : ($label === 'verso' ? 'back' : 'selfie');
+            throw ValidationException::withMessages([$field => ["L'image du {$label} est corrompue ou illisible. Prenez une nouvelle photo."]]);
+        }
+
+        [$width, $height, $type] = $info;
+        $allowedTypes = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
+        if (!in_array($type, $allowedTypes, true)) {
+            $field = $label === 'recto' ? 'front' : ($label === 'verso' ? 'back' : 'selfie');
+            throw ValidationException::withMessages([$field => ["Le format du {$label} n'est pas autorisé."]]);
+        }
+
+        $minSide = min($width, $height);
+        $maxSide = max($width, $height);
+        $field = $label === 'recto' ? 'front' : ($label === 'verso' ? 'back' : 'selfie');
+        if ($minSide < 400 || $maxSide < 600) {
+            throw ValidationException::withMessages([$field => ["La photo du {$label} est trop petite pour être lisible. Utilisez une image d'au moins 600 px sur le côté le plus long."]]);
+        }
+        if ($maxSide > 10000 || $minSide > 10000) {
+            throw ValidationException::withMessages([$field => ["La photo du {$label} est trop grande."]]);
+        }
+
+        $ratio = $maxSide / max(1, $minSide);
+        if ($ratio > 8) {
+            throw ValidationException::withMessages([$field => ["La photo du {$label} ne semble pas être un document ou un selfie valide (proportions incorrectes)."]]);
+        }
+    }
+
+    private function safeKycExtension($file): string
+    {
+        $path = $file->getRealPath();
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $detected = $finfo ? finfo_file($finfo, $path) : null;
+        if ($finfo) finfo_close($finfo);
+        return match ($detected) {
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => 'jpg',
+        };
     }
 
     // Approuver ou refuser un dossier
