@@ -49,6 +49,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 '/\bon line \d+/',                        // on line 400
                 '/\bin \/[^\s]+ on line \d+/',            // in /path on line N
                 '/SQLSTATE\[[^\]]+\]/',                   // SQLSTATE[42S02]
+                '/\[[A-Za-z0-9\\._\-]+\]/',               // [App\Models\X] — FQCN entre crochets
+                '/\bapp\\[a-z0-9\\._\-]*/i',              // app\Models\X (slash Espaces dans sourced)
+                '/\bUser\\[A-Za-z_]/',                     // FQCN sans namespace
+                '/\bSymfony\\[A-Za-z_]/',
+                '/\bIlluminate\\[A-Za-z_]/',
             ];
             foreach ($patterns as $pattern) {
                 $message = preg_replace($pattern, '…', $message) ?? $message;
@@ -56,15 +61,49 @@ return Application::configure(basePath: dirname(__DIR__))
             return $message;
         };
 
-        // En production, ou dès que le débogage est désactivé : une erreur serveur
-        // (5xx) ne montre jamais de détail technique. Le détail reste dans les logs.
+        // En production, ou dès que le débogage est désactivé : une réponse JSON
+        // parle français et n'expose aucun détail technique à l'utilisateur.
         $exceptions->respond(function ($response, \Throwable $e, Request $request) use ($scrub) {
             $wantsJson = $request->is('api/*') || $request->expectsJson();
             $hideDetails = app()->isProduction() || !config('app.debug');
+            $status = $response->getStatusCode();
+            $contentType = (string) $response->headers->get('Content-Type');
+            $isJson = str_contains($contentType, 'json');
 
-            if ($wantsJson && $response->getStatusCode() >= 500 && $hideDetails) {
-                return response()->json(['message' => 'Une erreur est survenue. Réessayez dans un instant.'], $response->getStatusCode());
+            // Messages français normalisés par code HTTP — plus aucun détail technique côté plateforme
+            if ($wantsJson && $hideDetails && $isJson && $status >= 400) {
+                $friendly = match (true) {
+                    $status === 400 => 'Requête invalide.',
+                    $status === 401 => 'Non authentifié. Reconnectez-vous.',
+                    $status === 403 => 'Cette action est interdite.',
+                    $status === 404 => 'Élément introuvable ou plus disponible.',
+                    $status === 405 => 'Cette action n’est pas autorisée.',
+                    $status === 409 => 'Conflit avec l’état actuel. Rechargez la page.',
+                    $status === 419 => 'Votre session a expiré. Rechargez la page.',
+                    $status === 429 => 'Trop de requêtes. Patientez un instant.',
+                    $status === 422 => 'Les informations envoyées sont invalides. Vérifiez les champs.',
+                    $status >= 500 => 'Une erreur interne est survenue. Réessayez dans un instant ou contactez le support.',
+                    default => null,
+                };
+                if ($friendly !== null) {
+                    // Les erreurs de validation peuvent conserver le détail des champs, mais jamais de trace technique
+                    if ($status === 422) {
+                        $data = json_decode((string) $response->getContent(), true);
+                        if (is_array($data) && isset($data['errors']) && is_array($data['errors'])) {
+                            $errors = [];
+                            foreach ($data['errors'] as $field => $messages) {
+                                $cleaned = array_map(fn ($m) => $scrub((string) $m), (array) $messages);
+                                $errors[$field] = $cleaned;
+                            }
+                            $response->setContent(json_encode(['message' => $friendly, 'errors' => $errors], JSON_UNESCAPED_UNICODE));
+                            return $response;
+                        }
+                    }
+                    $response->setContent(json_encode(['message' => $friendly], JSON_UNESCAPED_UNICODE));
+                    return $response;
+                }
             }
+
 
             // Filet de sécurité : même en debug local, aucun message 4xx/5xx ne
             // contient de marqueur technique (chemin, classe, trace SQL…)

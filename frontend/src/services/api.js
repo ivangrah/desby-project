@@ -54,7 +54,25 @@ api.interceptors.response.use(
 
 // Message technique ? (chemin de fichier, classe PHP, trace SQL…) Ne doit jamais
 // atteindre l'utilisateur : on retombe sur le message générique.
-const TECHNICAL = /(\w+\\)+\w+::|Argument #\d+|on line \d+|SQLSTATE\[|\/(?:home|var|usr|etc|opt|srv)\//;
+const TECHNICAL = new RegExp([
+  '(\\w+\\\\)+\\w+::',                 // Namespace\\Class::method
+  'Illuminate\\\\',                    // namespace Illuminate\\
+  'Symfony\\\\',                       // namespace Symfony\\
+  'Argument #\\d+',                    // Argument #3
+  'on line \\d+',                      // on line 400
+  '\\bApp\\\\',                        // App\\Models\\…
+  'SQLSTATE\\[',                       // SQLSTATE[…
+  '\\/(?:home|var|usr|etc|opt|srv|var\\/www)(\\/|$)', // chemins serveur
+  // Erreurs navigateur / réseau en anglais
+  'Network Error',
+  'Failed to fetch',
+  'socket hang up',
+  'Max retries exceeded',
+  'timeout( of \\d+ms)?',
+  'ECONNREFUSED',
+  'ERR_INTERNET_DISCONNECTED',
+  'Request failed with status code \\d+',
+].join('|'), 'i');
 
 // Message lisible à partir d'une erreur Axios (validation Laravel incluse)
 export const errorMessage = (error, fallback = 'Une erreur est survenue.') => {

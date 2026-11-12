@@ -287,7 +287,7 @@ const ClientDashboard = () => {
     try {
       await updateProfile(profile);
       toast('Profil mis à jour.');
-    } catch (err) { toast(err.message || 'Mise à jour impossible.', 'error'); } finally { setBusy(false); }
+    } catch (err) { toast(errorMessage(err, 'Mise à jour impossible.'), 'error'); } finally { setBusy(false); }
   };
 
   const search = (e) => {

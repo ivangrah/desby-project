@@ -17,12 +17,6 @@ export default function ServerError({ error, onRetry }) {
         </>
       }
     >
-      {error?.message && (
-        <details className="w-full max-w-md rounded-2xl border border-navy/10 bg-navy/[0.03] px-4 py-3 text-left">
-          <summary className="cursor-pointer select-none text-xs font-semibold text-navy/50">Détail technique</summary>
-          <p className="mt-2 break-words font-mono text-[11px] leading-snug text-red-600">{String(error.message)}</p>
-        </details>
-      )}
     </ErrorScreen>
   );
 }

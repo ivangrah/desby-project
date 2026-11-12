@@ -310,7 +310,7 @@ const ArtisanDashboard = () => {
       });
       toast('Profil mis à jour.');
     } catch (err) {
-      toast(err.message || 'Mise à jour impossible.', 'error');
+      toast(errorMessage(err, 'Mise à jour impossible.'), 'error');
     } finally { setSavingProfile(false); }
   };
 

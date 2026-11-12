@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import IconField from '../components/IconField';
 import AuthShell from '../components/AuthShell';
+import { errorMessage } from '../services/api';
 // Illustration : retirée pour épurer la page de connexion
 // import loginIllustration from '../assets/login-technician.png';
 import GoogleAuth from '../components/GoogleAuth';
@@ -56,7 +57,7 @@ const Login = () => {
       if (err.errors) {
         setFieldErrors(err.errors);
       } else {
-        setFieldErrors({ email: [err.message || 'Erreur de connexion au serveur.'] });
+        setFieldErrors({ email: [errorMessage(err, 'Erreur de connexion au serveur.')] });
       }
     } finally {
       setSubmitting(false);

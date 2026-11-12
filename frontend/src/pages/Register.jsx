@@ -10,7 +10,7 @@ import AuthShell from '../components/AuthShell';
 import registerIllustration from '../assets/register-engineer.png';
 import GoogleAuth from '../components/GoogleAuth';
 import { AnimatePresence, motion } from 'framer-motion';
-import api from '../services/api';
+import api, { errorMessage } from '../services/api';
 import { getCategoryIcon } from '../utils/iconHelper';
 import { gsap, prefersReducedMotion } from '../lib/motion';
 
@@ -259,7 +259,7 @@ const Register = () => {
           setStep(2);
         }
       } else {
-        setFieldErrors({ general: [err.message || 'Erreur lors de l\'inscription. Veuillez réessayer.'] });
+        setFieldErrors({ general: [errorMessage(err, 'Erreur lors de l\'inscription. Veuillez réessayer.')] });
       }
     } finally {
       setSubmitting(false);
