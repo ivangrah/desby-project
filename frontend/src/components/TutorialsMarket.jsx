@@ -42,7 +42,7 @@ export default function TutorialsMarket() {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="relative rounded-3xl border border-white/15 bg-white shadow-elevated overflow-hidden">
+            <div className="relative rounded-3xl border border-navy/10 brand-surface shadow-elevated overflow-hidden">
               {/* Illustration grande image en fond */}
               <img src="/illustrations/tuto-bigsale.jpeg" alt="Marché des tutoriels vidéo" className="absolute inset-0 w-full h-full object-contain object-right-bottom opacity-95 pointer-events-none" />
               <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-3 p-5">
