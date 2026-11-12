@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class BookingEntryCode extends Model
 {
-    protected $fillable = ['booking_id', 'code_hash', 'sent_at', 'expires_at', 'attempts'];
+    protected $fillable = ['booking_id', 'code_hash', 'plain_code', 'sent_at', 'expires_at', 'attempts'];
 
     protected function casts(): array
     {

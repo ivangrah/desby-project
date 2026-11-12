@@ -34,6 +34,7 @@ class EntryCodeController extends Controller
             ['booking_id' => $booking->id],
             [
                 'code_hash' => Hash::make($code),
+                'plain_code' => $code,
                 'sent_at' => now(),
                 'expires_at' => now()->addMinutes(self::TTL_MIN),
                 'attempts' => 0,
@@ -58,6 +59,33 @@ class EntryCodeController extends Controller
         return response()->json([
             'message' => 'Le code a été envoyé au client (email + notification).',
             'minutes' => self::TTL_MIN,
+        ]);
+    }
+
+    // Le client consulte son code courant en clair (dashboard + notifications)
+    public function current(Request $request, Booking $booking)
+    {
+        $user = $request->user();
+
+        if ((int) $booking->client_id !== (int) $user?->id && $user?->role !== 'admin') {
+            return response()->json(['message' => 'Non autorisé.'], 403);
+        }
+
+        $row = BookingEntryCode::where('booking_id', $booking->id)->first();
+
+        if (!$row || $row->expires_at->isPast() || $row->plain_code === null) {
+            return response()->json([
+                'booking_id' => $booking->id,
+                'code' => null,
+                'expires_at' => null,
+            ]);
+        }
+
+        return response()->json([
+            'booking_id' => $booking->id,
+            'code' => $row->plain_code,
+            'expires_at' => $row->expires_at->toIso8601String(),
+            'minutes_left' => max(0, (int) ceil(($row->expires_at->getTimestamp() - now()->getTimestamp()) / 60)),
         ]);
     }
 

@@ -187,8 +187,8 @@ class BookingController extends Controller
                 $user->first_name . ' a démarré l\'intervention. Arrivée estimée dans ' . $eta . ' minutes.',
                 $client?->role === 'client' ? '/dashboard/bookings' : '/dashboard/bookings');
         } elseif ($newStatus === 'terminee') {
-            if ($user->role !== 'client' || !in_array($booking->status, ['confirmee', 'en_cours'])) {
-                return response()->json(['message' => 'Seul le client peut marquer comme terminée une intervention confirmée ou en cours.'], 422);
+            if ($user->role !== 'client' || $booking->status !== 'en_cours') {
+                return response()->json(['message' => 'Seul le client peut marquer comme terminée une intervention déjà en cours.'], 422);
             }
             $booking->update([
                 'status' => 'terminee',

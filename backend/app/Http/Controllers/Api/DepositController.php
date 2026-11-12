@@ -17,8 +17,8 @@ class DepositController extends Controller
         if ((int) $booking->client_id !== (int) $user->id) {
             return response()->json(['message' => 'Seul le client de cette réservation peut payer l\'acompte.'], 403);
         }
-        if (!in_array($booking->status, ['confirmee', 'en_cours'], true)) {
-            return response()->json(['message' => "L'intervention doit être confirmée avant de verser l'acompte."], 422);
+        if (!in_array($booking->status, ['en_cours', 'terminee'], true)) {
+            return response()->json(['message' => "L'acompte n'est versable qu'après le démarrage de l'intervention par le technicien."], 422);
         }
         if ((int) ($booking->deposit_amount ?? 0) > 0) {
             return response()->json(['message' => "L'acompte est déjà versé."], 422);

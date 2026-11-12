@@ -62,6 +62,7 @@ const ClientDashboard = () => {
 
   const [bookings, setBookings] = useState(null);
   const [tracking, setTracking] = useState({});
+  const [entryCode, setEntryCode] = useState({});
   const [clientLocationSharedAt, setClientLocationSharedAt] = useState({}); // bookingId -> timestamp ISO
   const [favorites, setFavorites] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -107,6 +108,26 @@ const ClientDashboard = () => {
   }, []);
 
   useEffect(() => { loadBookings(); }, [currentTab, loadBookings]);
+
+  // Code de démarrage : conserver la vue côté client sans ouvrir les notifications
+  useEffect(() => {
+    const targets = (bookings || []).filter((b) => b.status === 'confirmee');
+    if (targets.length === 0) { setEntryCode({}); return undefined; }
+    let cancelled = false;
+    const fetchCodes = () => {
+      Promise.all(targets.map((b) =>
+        api.get(`/bookings/${b.id}/entry-code/current`).then((r) => [b.id, r.data]).catch(() => [b.id, null])
+      )).then((results) => {
+        if (cancelled) return;
+        const map = {};
+        results.forEach(([id, payload]) => { if (payload) map[id] = payload; });
+        setEntryCode(map);
+      });
+    };
+    fetchCodes();
+    const iv = setInterval(fetchCodes, 20000);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, [bookings]);
   useEffect(() => { loadLoyalty(); }, [loadLoyalty]);
 
   useEffect(() => { if (currentTab === 'favorites') loadFavorites(); }, [currentTab, loadFavorites]);
@@ -457,13 +478,26 @@ const ClientDashboard = () => {
                   {b.escrow_status === 'reprise' && (
                     <p className="text-xs font-semibold text-bordeaux"><i className="fa-solid fa-arrows-rotate mr-1"></i>Reprise planifiée avec un nouveau technicien, à la charge de la plateforme.</p>
                   )}
+                  {b.status === 'confirmee' && !entryCode[b.id] && (
+                    <div className="rounded-2xl border border-dashed border-navy/15 px-4 py-2 text-[11px] text-navy/55 flex items-center gap-2"><i className="fa-solid fa-key text-navy/40"></i> Votre technicien doit demander un code pour démarrer l'intervention.</div>
+                  )}
+                  {b.status === 'confirmee' && entryCode[b.id]?.code && (
+                    <div className="rounded-2xl bg-sun-soft border-2 border-sun/50 px-4 py-3 space-y-1">
+                      <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-navy/60"><i className="fa-solid fa-key text-sun mr-1"></i> Code de démarrage (à donner au technicien)</div>
+                      <div className="flex items-end gap-4 flex-wrap">
+                        <div className="font-heading text-4xl sm:text-5xl font-extrabold text-navy tracking-[0.35em] pl-2 select-all" aria-label="Code de démarrage">{entryCode[b.id].code}</div>
+                        <div className="text-[11px] text-navy/55 pb-1"><i className="fa-regular fa-clock mr-1"></i>Expire dans <strong>{entryCode[b.id].minutes_left} min</strong></div>
+                      </div>
+                      <p className="text-[11px] text-navy/45">Le technicien saisit ce code pour démarrer l'intervention. Il s'auto-détruit après usage.</p>
+                    </div>
+                  )}
                 </div>
                 <div className="flex md:flex-col flex-wrap gap-2 shrink-0 md:w-44">
                   {['en_attente', 'confirmee'].includes(b.status) && (
                     <button onClick={() => setCancel(b.id)} className="btn-outline !py-2 sm:!py-2.5 sm:!px-4 text-sm !border-red-300 !text-red-600 hover:!bg-red-600 hover:!text-white" title="Annuler la réservation"><i className="fa-solid fa-xmark sm:mr-1.5"></i><span className="hidden sm:inline">Annuler</span></button>
                   )}
-                  {['confirmee', 'en_cours'].includes(b.status) && (
-                    <button disabled={busy} onClick={() => complete(b.id)} className="btn-primary !py-2 sm:!py-2.5 sm:!px-4 text-sm" title="Terminer l'intervention"><i className="fa-solid fa-flag-checkered sm:mr-1.5"></i><span className="hidden sm:inline">Terminer</span></button>
+                  {b.status === 'en_cours' && (
+                    <button disabled={busy} onClick={() => complete(b.id)} className="btn-primary !py-2 sm:!py-2.5 sm:!px-4 text-sm" title="Marquer le travail comme terminé"><i className="fa-solid fa-flag-checkered sm:mr-1.5"></i><span className="hidden sm:inline">Terminer</span></button>
                   )}
                   {b.status === 'en_cours' && tracking[b.id] && (
                     <div className="w-full rounded-2xl bg-bordeaux-soft p-4 text-navy mt-2">
@@ -497,7 +531,7 @@ const ClientDashboard = () => {
                   {b.status === 'terminee' && !b.review && (
                     <button onClick={() => setReview({ bookingId: b.id })} className="btn-primary !py-2 sm:!py-2.5 sm:!px-4 text-sm" title="Laisser un avis"><i className="fa-solid fa-star sm:mr-1.5"></i><span className="hidden sm:inline">Laisser un avis</span></button>
                   )}
-                  {(((b.escrow_status === 'none') || (b.escrow_status === 'held' && Number(b.deposit_amount || 0) > 0)) && ['confirmee', 'en_cours', 'terminee'].includes(b.status)) && (() => {
+                  {(((b.escrow_status === 'none') || (b.escrow_status === 'held' && Number(b.deposit_amount || 0) > 0)) && ['en_cours', 'terminee'].includes(b.status)) && (() => {
                     const total = Number(b.estimated_price || 0);
                     const deposit = Number(b.deposit_amount || 0);
                     if (deposit > 0) {

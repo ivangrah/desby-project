@@ -116,8 +116,8 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Seul le client de cette réservation peut payer.'], 403);
         }
 
-        if (!in_array($booking->status, ['confirmee', 'en_cours', 'terminee'], true)) {
-            return response()->json(['message' => 'La réservation doit être confirmée par le technicien avant le paiement.'], 422);
+        if (!in_array($booking->status, ['en_cours', 'terminee'], true)) {
+            return response()->json(['message' => 'Le paiement n\'est possible qu\'après le démarrage de l\'intervention par le technicien.'], 422);
         }
 
         // Solde autorisé quand un acompte a été versé (fonds partiels) ; sinon, seul un état « sans paiement » permet de payer

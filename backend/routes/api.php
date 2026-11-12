@@ -150,6 +150,7 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/reviews/{review}/report', [ReviewController::class, 'report'])->middleware('throttle:reviews');
     Route::post('/bookings/{booking}/client-review', [ClientReviewController::class, 'store'])->middleware('throttle:reviews');
     Route::post('/bookings/{booking}/entry-code/request', [EntryCodeController::class, 'requestCode'])->middleware('throttle:10,1');
+    Route::get('/bookings/{booking}/entry-code/current', [EntryCodeController::class, 'current']);
 
     // Fil d'actu
     Route::get('/feed', [PostController::class, 'index'])->middleware('throttle:90,1');
