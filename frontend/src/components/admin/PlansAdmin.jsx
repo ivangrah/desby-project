@@ -4,7 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import { Skeleton } from '../ui/Skeleton';
 import { Section, Pill, Modal, Field, Toggle, fcfa } from './ui';
 
-const BLANK = { audience: 'artisan', favorites_limit: null, bookings_limit: null, offers_limit: null, code: '', name: '', description: '', price: 5000, duration_days: 30, portfolio_limit: 10, boosts_count: 0, badge: true, search_boost: true, analytics: false, priority_support: false, guarantee: false, video_calls: false, video_calls_limit: 0, perks: [{ text: '', included: true }], is_popular: false, is_active: true, sort_order: 10 };
+const BLANK = { audience: 'artisan', billing_period: 'monthly', favorites_limit: null, bookings_limit: null, offers_limit: null, code: '', name: '', description: '', price: 5000, duration_days: 30, portfolio_limit: 10, boosts_count: 0, badge: true, search_boost: true, analytics: false, priority_support: false, guarantee: false, video_calls: false, video_calls_limit: 0, perks: [{ text: '', included: true }], is_popular: false, is_active: true, sort_order: 10 };
 
 export default function PlansAdmin() {
   const toast = useToast();
@@ -53,7 +53,7 @@ export default function PlansAdmin() {
                 <div><div className="font-heading text-2xl font-bold">{p.name}</div><code className="text-xs text-navy/40">{p.code}</code></div>
                 <div className="flex flex-col items-end gap-1">{p.is_popular && <Pill tone="bordeaux">Populaire</Pill>}{!p.is_active && <Pill tone="neutral">Désactivée</Pill>}</div>
               </div>
-              <div className="mt-3 font-heading text-3xl font-extrabold text-bordeaux">{fcfa(p.price)}<span className="text-sm text-navy/40 font-semibold"> / {p.duration_days >= 3650 ? 'illimité' : `${p.duration_days} j`}</span></div>
+              <div className="mt-3 font-heading text-3xl font-extrabold text-bordeaux">{fcfa(p.price)}<span className="text-sm text-navy/40 font-semibold"> / {p.duration_days >= 3650 ? 'illimité' : p.duration_days >= 365 ? `${Math.floor(p.duration_days / 365)} an(s)` : `${p.duration_days} j`}</span>{p.billing_period === 'annual' && <span className="ml-2 text-[10px] font-extrabold uppercase tracking-widest align-middle bg-sun-soft text-[#a07400] px-2 py-0.5 rounded-full">Annuel</span>}</div>
               <ul className="mt-4 text-xs text-navy/60 space-y-1.5 flex-1">
                 {p.audience === 'client' ? (<>
                   <li><i className="fa-solid fa-heart w-5"></i>{p.favorites_limit ?? '∞'} favoris</li>
@@ -80,6 +80,9 @@ export default function PlansAdmin() {
       <Modal open={!!edit} onClose={() => setEdit(null)} size="max-w-2xl" title={edit?.id ? `Modifier « ${edit.name} »` : 'Nouvelle offre'} subtitle="Les avantages et limites modifiés s'appliquent immédiatement à tous les abonnés ; le nouveau prix vaut pour les prochains paiements.">
         {edit && (
           <form onSubmit={save} className="space-y-5">
+            <Field label="Période d'abonnement *"><div className="inline-flex p-1.5 bg-vert-pale rounded-full">
+              {[['monthly','Mensuel'],['annual','Annuel']].map(([v,l]) => <button key={v} type="button" onClick={() => setEdit({ ...edit, billing_period: v, duration_days: v === 'annual' ? 365 : 30 })} className={`px-4 py-1.5 rounded-full text-xs font-bold ${edit.billing_period === v ? 'bg-navy text-white' : 'text-navy/55'}`}>{l}</button>)}
+            </div></Field>
             <div className="grid sm:grid-cols-2 gap-4">
               <Field label="Nom affiché *"><input required className="input-field" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
               <Field label="Code technique *" hint={`Lettres, chiffres et tirets. Non modifiable ensuite.${edit.audience === 'client' && !edit.id ? ' Conseil : préfixe « client_ ».' : ''}`}><input required disabled={!!edit.id} className="input-field disabled:bg-vert-pale" value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '') })} /></Field>

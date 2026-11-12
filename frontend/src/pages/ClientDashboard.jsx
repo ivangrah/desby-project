@@ -18,6 +18,7 @@ import GuideBanner from '../components/GuideBanner';
 import AvatarUploader from '../components/AvatarUploader';
 import KycBanner from '../components/KycBanner';
 import LoyaltyCard from '../components/LoyaltyCard';
+import TutorialsClientPanel from '../components/TutorialsClientPanel';
 import KycModal from '../components/KycModal';
 import { getCategoryEmojiFallback } from '../utils/iconHelper';
 import { DEFAULT_AVATAR } from '../constants/avatar';
@@ -29,6 +30,7 @@ const TABS = [
   { id: 'messages', label: 'Messagerie' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'favorites', label: 'Favoris' },
+  { id: 'tutorials', label: 'Tutos' },
   { id: 'subscription', label: 'Abonnement' },
   { id: 'profile', label: 'Profil' },
   { id: 'guide', label: 'Guide' },
@@ -585,7 +587,8 @@ const ClientDashboard = () => {
 
       {/* ============ FAVORIS ============ */}
       {currentTab === 'favorites' && (
-        favorites === null ? <SkeletonList count={3} /> : favorites.length === 0 ? (
+        favorites === null ? <SkeletonList count={3} />
+        : favorites.length === 0 ? (
           <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-heart text-5xl mb-4 block"></i><p className="font-semibold">Aucun technicien en favori.</p><p className="text-sm mt-1">Cliquez sur le cœur d'un profil pour le retrouver ici.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Parcourir les techniciens</Link></div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 stagger">
@@ -606,6 +609,9 @@ const ClientDashboard = () => {
           </div>
         )
       )}
+
+      {/* ============ TUTORIELS ============ */}
+      {currentTab === 'tutorials' && <TutorialsClientPanel />}
 
       {/* ============ PROFIL ============ */}
       {currentTab === 'profile' && (

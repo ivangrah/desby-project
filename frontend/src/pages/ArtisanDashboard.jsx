@@ -27,6 +27,7 @@ import KycBanner from '../components/KycBanner';
 import KycModal from '../components/KycModal';
 import { DEFAULT_AVATAR } from '../constants/avatar';
 import EmptyFigure from '../components/ui/EmptyFigure';
+import TutorialsArtisanPanel from '../components/TutorialsArtisanPanel';
 
 const TABS = [
   { id: 'overview', label: "Vue d'ensemble" },
@@ -35,6 +36,7 @@ const TABS = [
   { id: 'messages', label: 'Messagerie' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'portfolio', label: 'Portfolio' },
+  { id: 'tutorials', label: 'Tutoriels' },
   { id: 'availability', label: 'Disponibilités' },
   { id: 'stats', label: 'Statistiques' },
   { id: 'reviews', label: 'Avis' },
@@ -657,6 +659,7 @@ const ArtisanDashboard = () => {
       {currentTab === 'messages' && <Chat partnerKey="client" quickReplies />}
       {currentTab === 'contacts' && <ContactsPanel />}
       {currentTab === 'portfolio' && <PortfolioManager />}
+      {currentTab === 'tutorials' && <TutorialsArtisanPanel />}
       {currentTab === 'availability' && <AvailabilityEditor />}
       {currentTab === 'stats' && <StatsPanel />}
       {currentTab === 'reviews' && <ReviewsPanel />}

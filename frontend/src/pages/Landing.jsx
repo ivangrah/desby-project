@@ -26,6 +26,7 @@ import Testimonials from '../components/Testimonials';
 import Estimator from '../components/Estimator';
 // Panorama parallaxe bordeaux adapté de la démo isladjan (collines, soleil, nuages, oiseau)
 import LandscapeScene from '../components/LandscapeScene';
+import TutorialsMarket from '../components/TutorialsMarket';
 
 const HERO_WORDS = ['de confiance', 'vérifié', 'qualifié', 'certifié'];
 
@@ -309,6 +310,9 @@ const Landing = () => {
 
       {/* ═══════════════════════ METIERS · EXPLORATEUR ═══════════════════════ */}
       <TradesSection categories={categories} totalArtisans={totalArtisans} />
+
+      {/* ═══════════════════════ MARCHÉ DES TUTORIELS ═══════════════════════ */}
+      <TutorialsMarket />
 
       {/* ═══════════════════════ COMMENT ÇA MARCHE ═══════════════════════ */}
       <HowItWorks />

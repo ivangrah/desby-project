@@ -123,15 +123,15 @@ export const useCategories = () => {
 };
 
 // Hook spécialisé pour les plans (Pricing)
-export const usePlans = (audience = 'artisan') => {
+export const usePlans = (audience = 'artisan', period = 'monthly') => {
   const { get, skeletonKey, isLoading } = useApi();
   const [plans, setPlans] = useState([]);
 
   useEffect(() => {
-    get('/plans', { showLoading: true, skeleton: true, params: { audience } }).then(
+    get('/plans', { showLoading: true, skeleton: true, params: { audience, period } }).then(
       (res) => setPlans(res?.plans || [])
     ).catch(() => setPlans([]));
-  }, [get, audience]);
+  }, [get, audience, period]);
 
   return { plans, isLoading, skeletonKey };
 };

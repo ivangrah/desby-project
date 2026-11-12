@@ -19,7 +19,8 @@ const Pricing = () => {
   const [params, setParams] = useSearchParams();
   const ownAudience = user?.role === 'client' ? 'client' : user?.role === 'artisan' ? 'artisan' : null;
   const [audience, setAudience] = useState(params.get('audience') || ownAudience || 'artisan');
-  const { plans, isLoading: plansLoading, skeletonKey: plansSkeleton } = usePlans(audience);
+  const [period, setPeriod] = useState(params.get('period') || 'monthly');
+  const { plans, isLoading: plansLoading, skeletonKey: plansSkeleton } = usePlans(audience, period);
   const [currentCode, setCurrentCode] = useState(null);
 
   useEffect(() => {
@@ -35,7 +36,8 @@ const Pricing = () => {
     });
   }, [ownAudience]);
 
-  const switchAudience = (a) => { setAudience(a); setParams({ audience: a }, { replace: true }); };
+  const switchAudience = (a) => { setAudience(a); setParams({ audience: a, period }, { replace: true }); };
+  const switchPeriod = (p) => { setPeriod(p); setParams({ audience, period: p }, { replace: true }); };
   const manageTo = user?.role === 'artisan' ? '/artisan/dashboard/subscription' : '/dashboard/subscription';
   const mismatch = ownAudience && ownAudience !== audience;
 
@@ -55,12 +57,24 @@ const Pricing = () => {
       />
 
       {/* Choix du public */}
-      <div className="flex justify-center px-4">
+      <div className="flex flex-col items-center gap-3 px-4">
         <div className="inline-flex p-1.5 bg-white rounded-full shadow-soft border border-navy/5 max-w-full overflow-x-auto">
           {AUDIENCES.map((a) => (
-            <button key={a.id} onClick={() => switchAudience(a.id)} className={`relative px-5 sm:px-7 py-3 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${audience === a.id ? 'text-white' : 'text-navy/55 hover:text-navy'}`}>
+            <button key={a.id} onClick={() => switchAudience(a.id)} className={`relative px-5 sm:px-7 py-3 rounded-full text-sm font-bold whitespace-nowrap transition-colors ${audience === a.id ? 'text-white' : 'text-navy/55 hover:text-navy'}`} aria-pressed={audience === a.id}>
               {audience === a.id && <motion.span layoutId="aud-pill" className="absolute inset-0 rounded-full bg-bordeaux" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
               <span className="relative"><i className={`fa-solid ${a.icon} mr-2`}></i>{a.label}</span>
+            </button>
+          ))}
+        </div>
+        {/* Période d'abonnement : mensuel / annuel (un ou deux mois offerts) */}
+        <div className="inline-flex p-1.5 bg-white rounded-full shadow-soft border border-navy/5">
+          {[
+            ['monthly', 'Mensuel', 'fa-calendar'],
+            ['annual',  'Annuel',  'fa-calendar-days'],
+          ].map(([id, label, icon]) => (
+            <button key={id} onClick={() => switchPeriod(id)} className={`relative px-5 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors ${period === id ? 'text-white' : 'text-navy/55 hover:text-navy'}`} aria-pressed={period === id}>
+              {period === id && <motion.span layoutId="period-pill" className="absolute inset-0 rounded-full bg-navy" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
+              <span className="relative"><i className={`fa-solid ${icon} mr-1.5`}></i>{label}{id === 'annual' && <span className="ml-1 text-sun text-[10px] align-super">-17 %</span>}</span>
             </button>
           ))}
         </div>
@@ -82,7 +96,7 @@ const Pricing = () => {
               {isCurrent && <span className="absolute -top-3.5 left-6 bg-bordeaux text-white px-3 py-1 text-xs font-bold uppercase rounded-full">Votre offre</span>}
               <div className="space-y-6">
                 <div><h3 className="font-heading text-2xl font-bold">{plan.name}</h3><p className="text-sm text-navy/50 mt-1">{plan.description}</p></div>
-                <div className="flex items-baseline gap-1"><span className="font-heading text-5xl font-extrabold text-bordeaux">{plan.price === 0 ? '0' : Number(plan.price).toLocaleString('fr-FR')}</span><span className="text-navy/50 font-semibold">FCFA{plan.price > 0 ? ` / ${plan.duration_days === 30 ? 'mois' : `${plan.duration_days} jours`}` : ''}</span></div>
+                <div className="flex items-baseline gap-1"><span className="font-heading text-5xl font-extrabold text-bordeaux">{plan.price === 0 ? '0' : Number(plan.price).toLocaleString('fr-FR')}</span><span className="text-navy/50 font-semibold">FCFA{plan.price > 0 ? ` / ${plan.duration_days >= 365 ? 'an' : 'mois'}` : ''}</span></div>
                 <ul className="space-y-3.5 border-t border-navy/5 pt-6">
                   {(plan.perks || []).map((f, i) => (
                     <li key={i} className="flex items-start text-sm">

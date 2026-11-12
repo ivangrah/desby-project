@@ -300,6 +300,19 @@ class PaymentController extends Controller
 
                 Log::info("Abonnement {$plan} activé avec succès pour l'utilisateur ID: {$transaction->user_id}.");
             }
+
+            // Tutoriel : débloquer après paiement 
+            if ($transaction->kind === 'tutorial' && $transaction->tutorial_id) {
+                $purchase = \App\Models\TutorialPurchase::where('payment_reference', $transaction->reference)->first();
+                if ($purchase) {
+                    $purchase->update(['status' => 'completed', 'paid_at' => now()]);
+                }
+                \App\Models\Tutorial::where('id', $transaction->tutorial_id)->increment('purchase_count');
+                Notifier::send(User::find($transaction->user_id), 'tutorial.purchase', 'Tutoriel débloqué',
+                    \App\Models\Tutorial::find($transaction->tutorial_id)?->title . ' est maintenant disponible dans votre bibliothèque.',
+                    User::find($transaction->user_id)?->role === 'client' ? '/dashboard/tutorials' : '/artisan/dashboard/tutorials');
+                Log::info("Tutoriel {$transaction->tutorial_id} débloqué pour l'utilisateur ID: {$transaction->user_id}.");
+            }
         } elseif (in_array($event, ['payment.failed', 'payment.cancelled', 'payment.expired'], true)) {
             $transaction->update([
                 'status' => 'failed',

@@ -97,6 +97,21 @@ export const GUIDES = {
         link: { label: 'Ouvrir la messagerie', to: '/dashboard/messages' },
       },
       {
+        id: 'tutoriels', icon: 'fa-graduation-cap', title: 'Tutoriels : apprenez ou partagez',
+        summary: 'Achetez des vidéos réalisées par nos techniciens, ou publiez les vôtres.',
+        steps: [
+          'Allez sur **Tutoriels** dans votre espace client (/dashboard/tutorials).',
+          'Parcourez ou recherchez un tutoriel (métier, catégorie, mots-clés) — l’auteur est toujours un technicien **vérifié**.',
+          'Achetez via Mobile Money : le montant est reversé directement à l’auteur (Desby prend 20 % d’entretien).',
+          'Le tutoriel débloqué apparaît dans **Ma bibliothèque** — vous pouvez le revoir à vie.',
+          'Vous êtes technicien ? Postez vos propres vidéos depuis votre espace (/artisan/dashboard/tutorials) : la validation est gérée par l’équipe Desby.',
+        ],
+        tips: [
+          'Le 80 % du prix va à l’auteur, 20 % à Desby (entretien, paiement, garantie) pour faire vivre la plateforme.',
+        ],
+        link: { label: 'Voir les tutoriels', to: '/dashboard/tutorials' },
+      },
+      {
         id: 'terminer', icon: 'fa-flag-checkered', title: 'Terminer et noter',
         summary: 'Clôturer l’intervention et laisser un avis.',
         steps: [
@@ -289,6 +304,7 @@ export const GUIDES = {
       { q: 'Combien d’appels vidéo puis-je faire ?', a: 'Essentiel (gratuit) : pas d’appel vidéo. Plus : **2 appels vidéo par mois**. Premium : **illimités**. Le compteur se remet à zéro chaque mois et vous le voyez dans « Mon abonnement ».' },
       { q: 'Quelle est la différence entre Essentiel, Plus et Premium ?', a: 'Essentiel (gratuit) : 5 favoris, 2 demandes ouvertes et 3 offres de prix par mois. **Plus** : 25 favoris, 5 demandes ouvertes, 15 offres/mois, **2 appels vidéo par mois**, badge « Client Plus » (priorité des techniciens) et remise fidélité. **Premium** : tout en **illimité**, **appels vidéo illimités**, badge « Client VIP », support prioritaire et remise fidélité jusqu’à -10 %.' },
       { q: 'Comment payer une intervention ?', a: 'Ouvrez « Mes réservations » sur une réservation confirmée et cliquez sur « Payer l’intervention ». Le montant est bloqué en séquestre jusqu’à ce que vous validiez la fin des travaux.' },
+      { q: 'Comment acheter un tutoriel vidéo ?', a: 'Ouvrez « Tutoriels » (/dashboard/tutorials), parcourez le catalogue, choisissez une vidéo. Le paiement se fait en Mobile Money Secure via Genius Pay. Le tutoriel est débloqué immédiatement et reste disponible à vie.' },
       { q: 'Que faire si je ne suis pas satisfait des travaux ?', a: 'Cliquez sur « Signaler un défaut » dans « Mes réservations » (intervention terminée, paiement bloqué). Un litige est ouvert et l’administrateur Desby peut vous rembourser ou faire reprendre les travaux par un autre artisan.' },
       { q: 'Comment fonctionne la fidélité ?', a: 'À partir de 3 interventions terminées, vous êtes « Client fidèle » (-5 %). À 10, vous êtes « Client VIP » (-10 %). La remise s’applique automatiquement sur vos formules payantes.' },
       { q: 'Mon paiement d’abonnement n’apparaît pas.', a: 'La confirmation peut prendre quelques minutes. L’écran « Mon abonnement » indique « Paiement en attente » et se met à jour tout seul. Au-delà de 24 h, contactez le support avec la référence du paiement.' },
@@ -345,6 +361,22 @@ export const GUIDES = {
         ],
         tips: ['Le nombre de réalisations dépend de votre formule (3 en gratuit). La jauge « Utilisation » indique ce qu’il vous reste.', 'Des photos nettes, avant/après et bien éclairées augmentent nettement les demandes.'],
         link: { label: 'Mon portfolio', to: '/artisan/dashboard/portfolio' },
+      },
+      {
+        id: 'tutoriels', icon: 'fa-graduation-cap', title: 'Tutoriels : vendez votre savoir',
+        summary: 'Publiez une vidéo, faites-la valider par Desby, encaissez 80 % de chaque vente.',
+        steps: [
+          'Ouvrez l’onglet **Tutoriels** (/artisan/dashboard/tutorials).',
+          'Cliquez sur **Publier** : titre, description, prix, catégorie, vidéo (MP4/MOV/WebM, max 150 Mo).',
+          'L’équipe Desby valide votre publication (contenu, sécurité, conformité) — vous recevez une notification.',
+          'Votre vidéo devient visible sur le catalogue **« Marché des tutos »** pour des milliers de clients.',
+          'Chaque vente est répartie **80 % pour vous, 20 % Desby**. Les reversements sont directement virés sur votre compte Mobile Money.',
+        ],
+        tips: [
+          'Les tutoriels populaires boostent aussi votre profil — plus de clients, plus de bookings.',
+          'Ne publiez pas de contenu dangereux ou trompeur : la modération est stricte.',
+        ],
+        link: { label: 'Gérer mes tutoriels', to: '/artisan/dashboard/tutorials' },
       },
       {
         id: 'disponibilites', icon: 'fa-clock', title: 'Vos disponibilités',

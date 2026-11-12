@@ -18,6 +18,9 @@ class PlanController extends Controller
         if (in_array($request->audience, ['artisan', 'client'])) {
             $q->where('audience', $request->audience);
         }
+        if (in_array($request->period, ['monthly', 'annual'])) {
+            $q->where('billing_period', $request->period);
+        }
         return response()->json(['plans' => $q->get()]);
     }
 

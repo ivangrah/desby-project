@@ -205,6 +205,19 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/bookings/{booking}/pay-deposit', [DepositController::class, 'payDeposit'])->middleware('throttle:payments');
     Route::get('/bookings/{booking}/intervention-report', [InterventionReportController::class, 'show'])->middleware('throttle:30,1');
 
+    // Catalogue de tutoriels (Artisan nullable publish, clients purchase)
+    Route::get('/tutorials', [\App\Http\Controllers\Api\TutorialController::class, 'index']);
+    Route::get('/tutorials/{tutorial}', [\App\Http\Controllers\Api\TutorialController::class, 'show']);
+    Route::get('/tutorials/purchases', [\App\Http\Controllers\Api\TutorialController::class, 'purchases']);
+    Route::post('/tutorials/{tutorial}/purchase', [\App\Http\Controllers\Api\TutorialController::class, 'purchase'])->middleware('throttle:20,1');
+
+    // Espace artisan : gestion de ses tutoriels
+    Route::middleware('role:artisan')->group(function () {
+        Route::post('/artisan/tutorials', [\App\Http\Controllers\Api\TutorialController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/artisan/tutorials', [\App\Http\Controllers\Api\TutorialController::class, 'mine']);
+        Route::delete('/artisan/tutorials/{tutorial}', [\App\Http\Controllers\Api\TutorialController::class, 'destroy'])->middleware('throttle:20,1');
+    });
+
     // Administration (Rôle: admin uniquement)
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/artisans/pending', [AdminController::class, 'getPendingArtisans']);

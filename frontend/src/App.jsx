@@ -23,6 +23,8 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const Guide = lazy(() => import('./pages/Guide'));
+const TutorialsPublic = lazy(() => import('./pages/TutorialsPublic'));
+const TutorialDetail = lazy(() => import('./pages/TutorialDetail'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const Terms = lazy(() => import('./pages/Terms'));
 const Legal = lazy(() => import('./pages/Legal'));
@@ -31,8 +33,8 @@ const NotFound = lazy(() => import('./pages/errors/NotFound'));
 const Forbidden = lazy(() => import('./pages/errors/Forbidden'));
 const Maintenance = lazy(() => import('./pages/errors/Maintenance'));
 
-const CLIENT_TABS = ['bookings', 'demandes', 'messages', 'contacts', 'favorites', 'subscription', 'profile', 'guide'];
-const ARTISAN_TABS = ['bookings', 'demandes', 'messages', 'contacts', 'portfolio', 'availability', 'stats', 'reviews', 'forum', 'profile', 'subscription', 'guide'];
+const CLIENT_TABS = ['bookings', 'demandes', 'messages', 'contacts', 'favorites', 'tutorials', 'subscription', 'profile', 'guide'];
+const ARTISAN_TABS = ['bookings', 'demandes', 'messages', 'contacts', 'portfolio', 'tutorials', 'availability', 'stats', 'reviews', 'forum', 'profile', 'subscription', 'guide'];
 const ADMIN_TABS = ['pending', 'kyc', 'users', 'bookings', 'litiges', 'categories', 'reviews', 'plans', 'billing', 'announcements', 'system', 'guide'];
 
 const App = () => {
@@ -57,6 +59,8 @@ const App = () => {
               <Route path="/search" element={<Search />} />
               <Route path="/guide" element={<Guide />} />
               <Route path="/fil" element={<Fil />} />
+              <Route path="/tutorials" element={<TutorialsPublic />} />
+              <Route path="/tutorials/:id" element={<TutorialDetail />} />
               <Route path="/artisans/:id" element={<ArtisanProfile />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
