@@ -18,33 +18,33 @@ export default function TutorialsMarket() {
   }, []);
 
   return (
-    <section className="relative overflow-hidden bg-vert-palest bg-vert-pale border-y border-vert-line">
+    <section className="relative overflow-hidden brand-surface-bordeaux text-white">
       <div className="max-w-6xl mx-auto px-6 py-20 lg:py-24 relative z-10">
         <div className="grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-5 space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full bg-sun text-navy text-[11px] font-extrabold uppercase tracking-widest px-4 py-2 shadow-soft"><i className="fa-solid fa-graduation-cap"></i> Nouveau</span>
-            <h2 className="font-heading text-4xl sm:text-5xl font-extrabold text-navy leading-[1.05] tracking-tight">
+            <span className="inline-flex items-center gap-2 rounded-full bg-sun text-navy text-[11px] font-extrabold uppercase tracking-widest px-4 py-2 shadow-soft"><i className="fa-solid fa-graduation-cap"></i> Nouveau · Tutos</span>
+            <h2 className="font-heading text-4xl sm:text-5xl font-extrabold text-white leading-[1.05] tracking-tight">
               Les meilleurs tutos<br />
-              <span className="text-bordeaux">de nos artisans.</span>
+              <span className="text-sun">de nos artisans.</span>
             </h2>
-            <p className="text-lg text-navy/70 leading-relaxed max-w-md">
+            <p className="text-lg text-white/80 leading-relaxed max-w-md">
               Apprenez à réparer, entretenir, comprendre — directement auprès des techniciens qui font le métier au quotidien. Les auteurs sont payés à chaque visionnage.
             </p>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-navy/70">
-              <li className="flex items-center gap-2"><i className="fa-solid fa-circle-check text-vert"></i>Artisans vérifiés uniquement</li>
-              <li className="flex items-center gap-2"><i className="fa-solid fa-shield-halved text-vert"></i>Achat sécurisé</li>
-              <li className="flex items-center gap-2"><i className="fa-solid fa-lock text-vert"></i>Vidéos à vie</li>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
+              <li className="flex items-center gap-2"><i className="fa-solid fa-circle-check text-sun"></i>Artisans vérifiés uniquement</li>
+              <li className="flex items-center gap-2"><i className="fa-solid fa-shield-halved text-sun"></i>Achat sécurisé</li>
+              <li className="flex items-center gap-2"><i className="fa-solid fa-lock text-sun"></i>Vidéos à vie</li>
             </ul>
             <div className="flex flex-wrap gap-3">
-              <Link to="/tutorials" className="btn-primary !py-3"><i className="fa-solid fa-graduation-cap mr-2"></i>Voir le catalogue</Link>
-              {user?.role === 'artisan' && <Link to="/artisan/dashboard/tutorials" className="btn-outline !py-3"><i className="fa-solid fa-circle-plus mr-2"></i>Je publie un tuto</Link>}
+              <Link to="/tutorials" className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-sun text-navy font-extrabold hover:bg-white hover:text-navy transition-colors"><i className="fa-solid fa-graduation-cap"></i>Voir le catalogue</Link>
+              {user?.role === 'artisan' && <Link to="/artisan/dashboard/tutorials" className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full border-2 border-white/40 text-white font-semibold hover:bg-white/10 transition-colors"><i className="fa-solid fa-circle-plus"></i>Je publie un tuto</Link>}
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            <div className="relative rounded-3xl border border-vert-line bg-white shadow-card overflow-hidden">
+            <div className="relative rounded-3xl border border-white/15 bg-white shadow-elevated overflow-hidden">
               {/* Illustration grande image en fond */}
-              <img src="/illustrations/tuto-bigsale.jpeg" alt="Marché des tutoriels vidéo" className="absolute inset-0 w-full h-full object-contain object-right-bottom opacity-90 pointer-events-none" />
+              <img src="/illustrations/tuto-bigsale.jpeg" alt="Marché des tutoriels vidéo" className="absolute inset-0 w-full h-full object-contain object-right-bottom opacity-95 pointer-events-none" />
               <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-3 p-5">
                 {items === null ? [...Array(4)].map((_, i) => (
                   <div key={i} className="rounded-2xl h-32 bg-vert-soft animate-pulse" />
@@ -64,13 +64,13 @@ export default function TutorialsMarket() {
                 ))}
                 {items?.length === 0 && (
                   <div className="sm:col-span-2 flex flex-col items-center py-10 text-center">
-                    <img src="/illustrations/tuto-handshake.jpeg" alt="" className="h-28 object-contain opacity-80" />
+                    <img src="/illustrations/tuto-mobilecheckout.jpeg" alt="" className="h-28 object-contain opacity-90" />
                     <p className="font-semibold text-navy/70 mt-2">Premières vidéos disponibles très bientôt</p>
                   </div>
                 )}
               </div>
             </div>
-            <p className="text-[11px] text-navy/40 mt-3 text-right"><i className="fa-solid fa-circle-check text-vert mr-1"></i>Auteurs vérifiés · 80 % reversesc à l’auteur</p>
+            <p className="text-[11px] text-white/60 mt-3 text-right"><i className="fa-solid fa-circle-check text-sun mr-1"></i>Auteurs vérifiés · 80 % versés à l’auteur</p>
           </div>
         </div>
       </div>
