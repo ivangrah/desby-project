@@ -30,16 +30,22 @@ export default function TutorialsArtisanPanel() {
     if (!form.title.trim() || form.description.trim().length < 20 || !form.video) {
       toast('Titre, description (min. 20 caractères) et vidéo sont requis.', 'error'); return;
     }
+    if ((Number(form.price) || 0) < 100) {
+      toast('Le prix minimum est de 100 FCFA.', 'error'); return;
+    }
+    if (form.video.size > 150 * 1024 * 1024) {
+      toast('La vidéo dépasse 150 Mo. Compressez-la avant de réessayer.', 'error'); return;
+    }
     setBusy(true);
     try {
       const fd = new FormData();
       fd.append('title', form.title.trim());
       fd.append('description', form.description.trim());
-      fd.append('price', Number(form.price) || 0);
-      if (form.category_id) fd.append('category_id', form.category_id);
+      fd.append('price', String(Number(form.price) || 0));
+      if (form.category_id) fd.append('category_id', String(form.category_id));
       fd.append('video', form.video);
       if (form.thumbnail) fd.append('thumbnail', form.thumbnail);
-      await api.post('/artisan/tutorials', fd);
+      await api.post('/artisan/tutorials', fd, { timeout: 600000 });
       toast('Tutoriel soumis : l’équipe Desby vérifie avant publication.', 'success');
       setOpenId(null);
       setForm({ title: '', description: '', category_id: '', price: '', video: null, thumbnail: null });
@@ -47,7 +53,10 @@ export default function TutorialsArtisanPanel() {
       if (thumbRef.current) thumbRef.current.value = '';
       load();
     } catch (err) {
-      toast(errorMessage(err, 'Envoi impossible.'), 'error');
+      const msg = err?.response?.status === 413
+        ? 'La vidéo est trop volumineuse pour le serveur. Réduisez sa taille puis réessayez.'
+        : errorMessage(err, 'Envoi impossible. Vérifiez votre connexion et la taille de la vidéo.');
+      toast(msg, 'error');
     } finally { setBusy(false); }
   };
 
@@ -123,7 +132,7 @@ export default function TutorialsArtisanPanel() {
               <div><label className="label-field">Prix (FCFA) *</label><input required type="number" min="100" className="input-field" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="Ex : 5000" /></div>
             </div>
             <div><label className="label-field !text-xs">Vignette (image, max 2 Mo)</label><input ref={thumbRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setForm({ ...form, thumbnail: e.target.files?.[0] || null })} className="text-sm" />{form.thumbnail && <p className="text-[11px] text-vert font-bold mt-1"><i className="fa-solid fa-check"></i> {form.thumbnail.name}</p>}</div>
-            <div><label className="label-field !text-xs">Vidéo * (MP4, WebM, MOV, max 150 Mo)</label><input ref={fileRef} required type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(e) => setForm({ ...form, video: e.target.files?.[0] || null })} className="text-sm" />{form.video && <p className="text-[11px] text-vert font-bold mt-1"><i className="fa-solid fa-circle-check"></i> {form.video.name} ({(form.video.size / 1024 / 1024).toFixed(1)} Mo)</p>}</div>
+            <div><label className="label-field !text-xs">Vidéo * (MP4, WebM, MOV, max 150 Mo)</label><input ref={fileRef} required type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" onChange={(e) => setForm({ ...form, video: e.target.files?.[0] || null })} className="text-sm" />{form.video && <p className="text-[11px] text-vert font-bold mt-1"><i className="fa-solid fa-circle-check"></i> {form.video.name} ({(form.video.size / 1024 / 1024).toFixed(1)} Mo)</p>}<p className="text-[11px] text-navy/45 mt-1">Après envoi, votre tutoriel est vérifié par l’équipe Desby avant d’être visible sur le marché.</p></div>
             <button disabled={busy} className="btn-primary w-full">{busy ? 'Envoi…' : 'Soumettre pour publication'}</button>
           </form>
         </div>

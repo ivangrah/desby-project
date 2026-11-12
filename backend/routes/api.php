@@ -205,10 +205,10 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
     Route::post('/bookings/{booking}/pay-deposit', [DepositController::class, 'payDeposit'])->middleware('throttle:payments');
     Route::get('/bookings/{booking}/intervention-report', [InterventionReportController::class, 'show'])->middleware('throttle:30,1');
 
-    // Catalogue de tutoriels (Artisan nullable publish, clients purchase)
+    // Catalogue de tutoriels (routes statiques avant {tutorial})
     Route::get('/tutorials', [\App\Http\Controllers\Api\TutorialController::class, 'index']);
-    Route::get('/tutorials/{tutorial}', [\App\Http\Controllers\Api\TutorialController::class, 'show']);
     Route::get('/tutorials/purchases', [\App\Http\Controllers\Api\TutorialController::class, 'purchases']);
+    Route::get('/tutorials/{tutorial}', [\App\Http\Controllers\Api\TutorialController::class, 'show']);
     Route::post('/tutorials/{tutorial}/purchase', [\App\Http\Controllers\Api\TutorialController::class, 'purchase'])->middleware('throttle:20,1');
 
     // Espace artisan : gestion de ses tutoriels
@@ -232,9 +232,12 @@ Route::middleware(['auth:sanctum', 'not.suspended', 'verified.email'])->group(fu
         Route::post('/forum-reports/{thread}/moderate', [AdminController::class, 'moderateForumReport']);
         Route::get('/all-categories', [AdminController::class, 'allCategories']);
 
-        // Comptes utilisateurs
+        // Comptes utilisateurs & tutoriels
         Route::get('/kyc/pending', [KycController::class, 'pending']);
         Route::post('/kyc/{kyc}/review', [KycController::class, 'review']);
+        Route::get('/tutorials', [\App\Http\Controllers\Api\TutorialController::class, 'adminIndex']);
+        Route::post('/tutorials/{tutorial}/approve', [\App\Http\Controllers\Api\TutorialController::class, 'adminApprove']);
+        Route::post('/tutorials/{tutorial}/reject', [\App\Http\Controllers\Api\TutorialController::class, 'adminReject']);
         Route::post('/users', [AdminUserController::class, 'store']);
         Route::get('/users/{user}', [AdminUserController::class, 'show']);
         Route::put('/users/{user}', [AdminUserController::class, 'update']);

@@ -35,7 +35,7 @@ const Maintenance = lazy(() => import('./pages/errors/Maintenance'));
 
 const CLIENT_TABS = ['bookings', 'demandes', 'messages', 'contacts', 'favorites', 'tutorials', 'subscription', 'profile', 'guide'];
 const ARTISAN_TABS = ['bookings', 'demandes', 'messages', 'contacts', 'portfolio', 'tutorials', 'availability', 'stats', 'reviews', 'forum', 'profile', 'subscription', 'guide'];
-const ADMIN_TABS = ['pending', 'kyc', 'users', 'bookings', 'litiges', 'categories', 'reviews', 'forum', 'plans', 'billing', 'announcements', 'system', 'guide'];
+const ADMIN_TABS = ['pending', 'kyc', 'users', 'bookings', 'litiges', 'categories', 'reviews', 'forum', 'tutorials', 'plans', 'billing', 'announcements', 'system', 'guide'];
 
 const App = () => {
   const { maintenance, online } = useStatus();

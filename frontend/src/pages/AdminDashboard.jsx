@@ -9,6 +9,7 @@ import LitigesAdmin from '../components/admin/LitigesAdmin';
 import CategoriesAdmin from '../components/admin/CategoriesAdmin';
 import ReviewsAdmin from '../components/admin/ReviewsAdmin';
 import ForumModeration from '../components/admin/ForumModeration';
+import TutorialsAdmin from '../components/admin/TutorialsAdmin';
 import PlansAdmin from '../components/admin/PlansAdmin';
 import BillingAdmin from '../components/admin/BillingAdmin';
 import AnnouncementsAdmin from '../components/admin/AnnouncementsAdmin';
@@ -27,6 +28,7 @@ const TABS = [
   { id: 'categories', label: 'Métiers' },
   { id: 'reviews', label: 'Avis' },
   { id: 'forum', label: 'Forum' },
+  { id: 'tutorials', label: 'Tutoriels' },
   { id: 'plans', label: 'Offres' },
   { id: 'billing', label: 'Facturation' },
   { id: 'announcements', label: 'Messages' },
@@ -51,6 +53,7 @@ const AdminDashboard = () => {
     categories: <CategoriesAdmin />,
     reviews: <ReviewsAdmin />,
     forum: <ForumModeration />,
+    tutorials: <TutorialsAdmin />,
     plans: <PlansAdmin />,
     billing: <BillingAdmin />,
     announcements: <AnnouncementsAdmin />,

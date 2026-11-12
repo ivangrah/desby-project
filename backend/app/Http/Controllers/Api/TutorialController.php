@@ -51,11 +51,14 @@ class TutorialController extends Controller
     public function show(Request $request, Tutorial $tutorial)
     {
         $user = $request->user();
+        $isOwner = $tutorial->artisan_id === $user?->id;
+        $isAdmin = $user?->role === 'admin';
         $owned = $tutorial->price === 0
+            || $isOwner || $isAdmin
             || TutorialPurchase::where('tutorial_id', $tutorial->id)->where('user_id', $user?->id)->where('status', 'completed')->exists();
 
         $canPublish = $tutorial->status === 'published';
-        if (!$canPublish && $tutorial->artisan_id !== $user?->id && $user?->role !== 'admin') {
+        if (!$canPublish && !$isOwner && !$isAdmin) {
             return response()->json(['message' => 'Tutoriel introuvable.'], 404);
         }
 
@@ -67,6 +70,8 @@ class TutorialController extends Controller
                 'price' => $tutorial->price,
                 'purchase_count' => $tutorial->purchase_count,
                 'rating' => $tutorial->rating,
+                'status' => $tutorial->status,
+                'rejection_reason' => $tutorial->rejection_reason,
                 'category' => $tutorial->category ? ['id' => $tutorial->category->id, 'name' => $tutorial->category->name] : null,
                 'author' => ['first_name' => $tutorial->author?->first_name, 'last_name' => $tutorial->author?->last_name, 'avatar' => $tutorial->author?->avatar],
                 'owned' => $owned,
@@ -85,8 +90,13 @@ class TutorialController extends Controller
             return response()->json(['message' => 'Seuls les artisans peuvent publier un tutoriel.'], 403);
         }
         $artisanProfile = \App\Models\ArtisanProfile::where('user_id', $user->id)->first();
-        if (!$artisanProfile || !$artisanProfile->is_approved) {
-            return response()->json(['message' => 'Votre profil doit être validé avant de publier.'], 403);
+        if (!$this->artisanValidated($artisanProfile)) {
+            return response()->json(['message' => 'Votre profil doit être validé avant de publier un tutoriel.'], 403);
+        }
+
+        // upload_max_filesize/post_max_size PHP trop bas → $_FILES vide et pas d'erreur Laravel utile
+        if (!$request->hasFile('video') && (int) $request->server('CONTENT_LENGTH', 0) > 0) {
+            return response()->json(['message' => "La vidéo n'a pas pu être reçue (fichier trop volumineux pour le serveur). Réduisez la taille ou contactez l'administrateur."], 422);
         }
 
         $data = $request->validate([
@@ -95,7 +105,7 @@ class TutorialController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'price' => ['required', 'integer', 'min:100', 'max:1000000'],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'video' => ['required', 'file', 'mimes:mp4,webm,mov', 'max:153600'], // 150 Mo max
+            'video' => ['required', 'file', 'mimetypes:video/mp4,video/webm,video/quicktime,video/x-matroska', 'max:153600'], // 150 Mo max
         ]);
 
         $dir = 'tutorials/'.$user->id;
@@ -225,5 +235,65 @@ class TutorialController extends Controller
             'reference' => $reference,
             'amount' => $tutorial->price,
         ]);
+    }
+
+    // Admin : liste des tutoriels soumis (tous statuts)
+    public function adminIndex(Request $request)
+    {
+        $q = Tutorial::with(['author:id,first_name,last_name,email,phone,avatar', 'category:id,name'])
+            ->orderByRaw("CASE WHEN status = 'draft' THEN 0 WHEN status = 'rejected' THEN 1 ELSE 2 END")
+            ->orderByDesc('id');
+
+        if ($request->filled('status')) {
+            $q->where('status', $request->string('status'));
+        }
+
+        $rows = $q->paginate($request->integer('per_page', 20));
+
+        return response()->json([
+            'tutorials' => collect($rows->items())->map(fn ($t) => [
+                'id' => $t->id,
+                'title' => $t->title,
+                'description' => $t->description,
+                'price' => $t->price,
+                'status' => $t->status,
+                'rejection_reason' => $t->rejection_reason,
+                'purchase_count' => $t->purchase_count,
+                'video_url' => $t->video_path ? Storage::disk('public')->url($t->video_path) : null,
+                'thumbnail' => $t->thumbnail_path ? Storage::disk('public')->url($t->thumbnail_path) : null,
+                'category' => $t->category ? ['name' => $t->category->name] : null,
+                'author' => $t->author ? [
+                    'id' => $t->author->id,
+                    'first_name' => $t->author->first_name,
+                    'last_name' => $t->author->last_name,
+                    'email' => $t->author->email,
+                    'phone' => $t->author->phone,
+                ] : null,
+                'created_at' => $t->created_at?->toIso8601String(),
+            ]),
+            'pagination' => ['current_page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total()],
+            'counts' => [
+                'draft' => Tutorial::where('status', 'draft')->count(),
+                'published' => Tutorial::where('status', 'published')->count(),
+                'rejected' => Tutorial::where('status', 'rejected')->count(),
+            ],
+        ]);
+    }
+
+    // Admin : publier un tutoriel
+    public function adminApprove(Request $request, Tutorial $tutorial)
+    {
+        $tutorial->update(['status' => 'published', 'rejection_reason' => null]);
+        return response()->json(['message' => 'Tutoriel publié.', 'tutorial' => ['id' => $tutorial->id, 'status' => $tutorial->status]]);
+    }
+
+    // Admin : refuser un tutoriel
+    public function adminReject(Request $request, Tutorial $tutorial)
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+        $tutorial->update(['status' => 'rejected', 'rejection_reason' => $data['reason'] ?? 'Non conforme aux règles de publication.']);
+        return response()->json(['message' => 'Tutoriel refusé.', 'tutorial' => ['id' => $tutorial->id, 'status' => $tutorial->status]]);
     }
 }
