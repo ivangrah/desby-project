@@ -115,8 +115,8 @@ class TutorialController extends Controller
         if ($user->role !== 'artisan') {
             return response()->json(['message' => 'Seuls les artisans peuvent publier un tutoriel.'], 403);
         }
-        $artisanProfile = \App\Models\ArtisanProfile::where('user_id', $user->id)->first();
-        if (!$this->artisanValidated($artisanProfile)) {
+        $user->loadMissing('artisanProfile');
+        if (!$this->artisanValidated($user)) {
             return response()->json(['message' => 'Votre profil doit être validé avant de publier un tutoriel.'], 403);
         }
 
