@@ -32,3 +32,6 @@ backend/storage/logs/
 # Cache
 .cache/
 .vercel
+
+# Verrou du MySQL embarque local (chaud)
+backend/storage/mysql.sock.lock
