@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api, { errorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import EmptyFigure from './ui/EmptyFigure';
+import ClientIllustrationImage from './client/illustrations/ClientIllustrationImage';
 
 // Espace client « Tutos » : catalogue + achats
 export default function TutorialsClientPanel() {
@@ -64,7 +64,15 @@ export default function TutorialsClientPanel() {
           </div>
 
           {items === null ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{[...Array(6)].map((_, i) => <div key={i} className="card h-56 animate-pulse" />)}</div>
-            : items.length === 0 ? <div className="card text-center py-12"><EmptyFigure className="mx-auto mb-3 h-24 w-24" /><p className="font-semibold">Aucun tuto trouvé</p></div>
+            : items.length === 0 ? (
+              <div className="card text-center py-10 px-6">
+                <div className="max-w-xs mx-auto space-y-4">
+                  <ClientIllustrationImage src={null} alt="Aucun tutoriel ne correspond à votre recherche" icon="fa-magnifying-glass" ratio="aspect-[16/10]" loading="lazy" className="max-w-[240px] mx-auto" />
+                  <p className="font-semibold">Aucun tuto trouvé</p>
+                  <p className="text-xs text-navy/50">Modifiez votre recherche ou changez de catégorie.</p>
+                </div>
+              </div>
+            )
             : <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{items.map((t) => (
                 <article key={t.id} className="card !p-0 overflow-hidden group flex flex-col hover:-translate-y-0.5 transition-all">
                   <div className="relative aspect-video bg-navy/5 flex items-center justify-center overflow-hidden">
@@ -94,7 +102,17 @@ function OwnedList() {
   const [rows, setRows] = useState(null);
   useEffect(() => { api.get('/tutorials/purchases').then((r) => setRows(r.data.purchases || [])).catch(() => setRows([])); }, []);
   if (rows === null) return <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{[...Array(3)].map((_, i) => <div key={i} className="card h-48 animate-pulse" />)}</div>;
-  if (rows.length === 0) return <div className="card text-center py-10 text-navy/55"><i className="fa-solid fa-photo-film text-4xl text-sun mb-2"></i><p className="font-semibold">Aucun tuto acheté pour le moment.</p><p className="text-xs mt-1">Allez dans la boutique et débloquez votre premier tuto.</p></div>;
+  if (rows.length === 0) {
+    return (
+      <div className="card text-center py-10 px-6 text-navy/55">
+        <div className="max-w-xs mx-auto space-y-4">
+          <ClientIllustrationImage src={null} alt="Bibliothèque de tutoriels achetés vide" icon="fa-photo-film" ratio="aspect-[16/10]" loading="lazy" className="max-w-[240px] mx-auto" />
+          <p className="font-semibold">Aucun tuto acheté pour le moment.</p>
+          <p className="text-xs">Allez dans la boutique et débloquez votre premier tuto.</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {rows.map((t) => (

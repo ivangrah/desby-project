@@ -4,8 +4,11 @@ import api, { errorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { Skeleton } from '../ui/Skeleton';
 import { DEFAULT_AVATAR } from '../../constants/avatar';
+import ClientContextHelp from '../client/illustrations/ClientContextHelp';
+import { getClientFeature } from '../client/illustrations/clientFeatures';
 
 const STATUS_LABEL = { open: ['Ouverte', 'bg-sun-soft text-sun-dark'], closed: ['Devis accepté', 'bg-vert-soft text-vert'], cancelled: ['Annulée', 'bg-navy/10 text-navy/50'] };
+const DEVIS_ESCROW_HELP = getClientFeature('devis-escrow');
 
 // Espace client : publier un besoin et recevoir des prix de plusieurs techniciens
 export default function ClientQuoteRequests() {
@@ -83,6 +86,7 @@ export default function ClientQuoteRequests() {
 
   return (
     <div className="space-y-6">
+      <ClientContextHelp feature={DEVIS_ESCROW_HELP} />
       {/* Publier un besoin */}
       <form onSubmit={submit} className="card space-y-4">
         <div>

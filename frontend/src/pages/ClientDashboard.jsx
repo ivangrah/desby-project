@@ -20,6 +20,8 @@ import KycBanner from '../components/KycBanner';
 import LoyaltyCard from '../components/LoyaltyCard';
 import TutorialsClientPanel from '../components/TutorialsClientPanel';
 import KycModal from '../components/KycModal';
+import ClientFeaturesSection from '../components/client/illustrations/ClientFeaturesSection';
+import ClientIllustrationImage from '../components/client/illustrations/ClientIllustrationImage';
 import { getCategoryEmojiFallback } from '../utils/iconHelper';
 import { DEFAULT_AVATAR } from '../constants/avatar';
 
@@ -448,13 +450,21 @@ const ClientDashboard = () => {
             </div>
           </aside>
           </div>{/* fin grid */}
+          <ClientFeaturesSection />
         </div>
       )}
 
       {/* ============ RÉSERVATIONS ============ */}
       {currentTab === 'bookings' && (
         bookings === null ? <SkeletonList /> : list.length === 0 ? (
-          <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-calendar text-5xl mb-4 block"></i><p className="font-semibold">Aucune réservation.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Trouver un technicien</Link></div>
+          <div className="card text-center py-10 sm:py-16 px-6 text-navy/45">
+            <div className="max-w-md mx-auto space-y-4">
+              <ClientIllustrationImage src="/images/desby/sos-panne.jpg" alt="Cliente signalant une panne avec l'application Desby et un technicien disponible à proximité" icon="fa-bolt" ratio="aspect-[16/10]" loading="lazy" className="max-w-sm mx-auto" />
+              <p className="font-semibold text-navy/70">Aucune réservation pour le moment.</p>
+              <p className="text-sm text-navy/50">Photographiez la panne : des techniciens vérifiés près de chez vous peuvent intervenir.</p>
+              <Link to="/search" className="btn-primary mt-2 inline-flex">Trouver un technicien</Link>
+            </div>
+          </div>
         ) : (
           <div className="space-y-4 stagger">
             {list.map((b) => (
@@ -589,7 +599,14 @@ const ClientDashboard = () => {
       {currentTab === 'favorites' && (
         favorites === null ? <SkeletonList count={3} />
         : favorites.length === 0 ? (
-          <div className="card text-center py-16 text-navy/45"><i className="fa-regular fa-heart text-5xl mb-4 block"></i><p className="font-semibold">Aucun technicien en favori.</p><p className="text-sm mt-1">Cliquez sur le cœur d'un profil pour le retrouver ici.</p><Link to="/search" className="btn-primary mt-5 inline-flex">Parcourir les techniciens</Link></div>
+          <div className="card text-center py-10 sm:py-16 px-6 text-navy/45">
+            <div className="max-w-md mx-auto space-y-4">
+              <ClientIllustrationImage src="/images/desby/multi-services.jpg" alt="Techniciens Desby multi-métiers planifiant des entretiens" icon="fa-screwdriver-wrench" ratio="aspect-[16/10]" loading="lazy" className="max-w-sm mx-auto" />
+              <p className="font-semibold text-navy/70">Aucun technicien en favori.</p>
+              <p className="text-sm text-navy/50">Cliquez sur le cœur d'un profil pour le retrouver ici — pratique pour les entretiens réguliers.</p>
+              <Link to="/search" className="btn-primary mt-2 inline-flex">Parcourir les techniciens</Link>
+            </div>
+          </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 stagger">
             {favorites.map((a) => (
