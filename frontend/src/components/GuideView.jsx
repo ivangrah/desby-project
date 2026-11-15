@@ -80,24 +80,55 @@ export default function GuideView({ role, embedded = false }) {
       {/* En-tête + recherche */}
       <div className="card !bg-bordeaux brand-surface-bordeaux text-white !p-7 sm:!p-9 relative overflow-hidden no-print">
         <i className={`fa-solid ${guide.icon} absolute -right-4 -bottom-6 text-[9rem] text-white/[.07]`}></i>
-        <div className="relative max-w-2xl flex items-center justify-between">
-          <div>
-            <span className="eyebrow !text-white/70">Centre d'aide</span>
-            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold mt-2">{guide.title}</h2>
-            <p className="text-white/75 mt-2">{guide.subtitle}</p>
+        <div className="relative max-w-3xl">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <span className="eyebrow !text-white/70">Centre d'aide</span>
+              <h2 className="font-heading text-3xl sm:text-4xl font-extrabold mt-2">{guide.title}</h2>
+              <p className="text-white/75 mt-2">{guide.subtitle}</p>
+            </div>
+            <nav className="flex gap-2 shrink-0">
+              {role !== 'client' && (
+                <button onClick={() => window.location.hash = ''} className="px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors" aria-label="Retour au sommaire">
+                  ← Sommaire
+                </button>
+              )}
+              {role !== 'client' && (
+                <button onClick={() => window.location.hash = ''} className="px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors" aria-label="Changer de guide">
+                  📚 Autres guides
+                </button>
+              )}
+            </nav>
           </div>
-          <nav className="flex gap-2">
-            {role !== 'client' && (
-              <button onClick={() => window.location.hash = ''} className="px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors" aria-label="Retour au sommaire">
-                ← Sommaire
-              </button>
+          <div className="mt-5">
+            <label htmlFor={`guide-search-${role}`} className="sr-only">Rechercher dans le guide</label>
+            <div className="relative">
+              <i className="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-white/50"></i>
+              <input
+                id={`guide-search-${role}`}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher une section, une étape, une question…"
+                className="w-full rounded-2xl bg-white/10 border border-white/20 pl-11 pr-11 py-3 text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-white/40 focus:bg-white/15"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center"
+                  aria-label="Effacer la recherche"
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              )}
+            </div>
+            {q && (
+              <p className="mt-2 text-sm text-white/70">
+                {nothing ? 'Aucun résultat' : `${sections.length} section${sections.length > 1 ? 's' : ''}${faq.length ? ` · ${faq.length} question${faq.length > 1 ? 's' : ''}` : ''}`}
+              </p>
             )}
-            {role !== 'client' && (
-              <button onClick={() => window.location.hash = ''} className="px-3 py-1.5 text-sm text-white/60 hover:text-white transition-colors" aria-label="Changer de guide">
-                📚 Autres guides
-              </button>
-            )}
-          </nav>
+          </div>
         </div>
       </div>
 
